@@ -25,10 +25,14 @@ interface Props {
   onPick?: (key: string) => void;
   maxKey?: string; // last pickable day
   minKey?: string; // first pickable day
+  /** pick mode: end of a selected range (start = selected) */
+  selectedEnd?: string | null;
+  /** days inside logged periods: always shown as a period */
+  logged?: (key: string) => boolean;
 }
 
 /** One month, weeks starting Saturday. Read-only, or a date picker when `onPick` is given. */
-export function MonthCalendar({ year, month, onMonth, settings, show, selected, onPick, maxKey, minKey }: Props) {
+export function MonthCalendar({ year, month, onMonth, settings, show, selected, onPick, maxKey, minKey, selectedEnd, logged }: Props) {
   const days = monthGrid(settings, year, month);
   const rows: (CalDay | null)[][] = [];
   for (let i = 0; i < days.length; i += 7) rows.push(days.slice(i, i + 7));
@@ -50,15 +54,16 @@ export function MonthCalendar({ year, month, onMonth, settings, show, selected, 
         <View key={i} style={styles.row}>
           {r.map((c, j) => {
             if (!c) return <View key={j} style={[styles.cell, { height: cellH }]} />;
-            const kind = c.kind && (show?.[c.kind] ?? true) ? c.kind : null;
+            const k0 = logged?.(c.key) ? 'period' : c.kind;
+            const kind = k0 && (show?.[k0] ?? true) ? k0 : null;
             const st = kind ? DAY_STYLE[kind] : DAY_STYLE.normal;
-            const isSel = selected === c.key;
+            const isSel = selected === c.key || (!!selected && !!selectedEnd && c.key > selected && c.key <= selectedEnd);
             const disabled = !!onPick && ((!!maxKey && c.key > maxKey) || (!!minKey && c.key < minKey));
             const body = (
               <View
                 style={[
                   styles.day,
-                  { height: cellH - 4, backgroundColor: isSel ? C.plum : onPick ? 'transparent' : st.bg },
+                  { height: cellH - 4, backgroundColor: isSel ? C.plum : onPick ? (kind === 'period' ? '#FBDDE5' : 'transparent') : st.bg },
                   !onPick && st.border ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: st.border } : null,
                   c.isToday && styles.today,
                 ]}>

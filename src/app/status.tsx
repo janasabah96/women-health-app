@@ -30,7 +30,7 @@ export default function StatusScreen() {
 
   const choose = async (mode: Mode) => {
     await setItem(KEYS.mode, mode);
-    router.replace(mode === 'cycle' ? '/cycle' : '/pregnancy');
+    router.replace(mode === 'cycle' ? '/cycle' : { pathname: '/pregnancy', params: { ask: '1' } });
   };
 
   return (

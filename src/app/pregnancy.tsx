@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { PREG_TABS, TabBar } from '../components/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -40,7 +41,9 @@ export default function PregnancyHome() {
   const now = new Date();
   const [loaded, setLoaded] = useState(false);
   const [settings, setSettings] = useState<PregnancySettings | null>(null);
-  const [editing, setEditing] = useState(false);
+  // «أنا حامل» always asks for the first day of the last period
+  const params = useLocalSearchParams<{ ask?: string }>();
+  const [editing, setEditing] = useState(params.ask === '1');
   const [name, setName] = useState('');
   const [viewWeek, setViewWeek] = useState<number | null>(null); // browsing other weeks
   const [tab, setTab] = useState<'body' | 'tip'>('body');
@@ -67,6 +70,7 @@ export default function PregnancyHome() {
     return <Setup initial={settings} invalid={!!settings && !g} onSave={save} onCancel={settings && g ? () => setEditing(false) : undefined} />;
   }
 
+  setItem('pregWeek', String(Math.max(4, Math.min(40, g.week))));
   const two = L.columns(320, 2) > 1;
   const week = viewWeek ?? Math.max(4, Math.min(40, g.week));
   const i = weekIndex(week);
@@ -193,6 +197,7 @@ export default function PregnancyHome() {
         )}
         <Text style={styles.disclaimer}>التطبيق للتوعية والمتابعة، وما يغني عن طبيبتكِ.</Text>
       </ScrollView>
+      <TabBar tabs={PREG_TABS} active="baby" />
     </Screen>
   );
 }

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -7,6 +7,9 @@ import { Grid } from '../components/Grid';
 import { DAY_STYLE, MonthCalendar } from '../components/MonthCalendar';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
+import { CYCLE_TABS, TabBar } from '../components/ui';
+import { Period, settingsFrom, sortPeriods } from '../lib/periods';
+import { DATA, readJSON, writeJSON } from '../lib/store';
 import { AR_MONTHS, AR_WEEKDAYS, clampSettings, CycleSettings, DayKind, DEFAULTS, fromKey, LIMITS, Phase, toKey, today } from '../lib/cycle';
 import { TOUCH, useLayout } from '../lib/layout';
 import { getItem, KEYS, setItem } from '../lib/storage';
@@ -35,45 +38,66 @@ export default function CycleHome() {
   const [editing, setEditing] = useState(false);
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [show, setShow] = useState<Partial<Record<DayKind, boolean>>>({});
-  const [adding, setAdding] = useState(false);
+  const params = useLocalSearchParams<{ add?: string }>();
+  const [adding, setAdding] = useState(params.add === '1');
+  const [manual, setManual] = useState<CycleSettings | null>(null);
+  const [periods, setPeriods] = useState<Period[]>([]);
 
   useEffect(() => {
-    getItem(KEYS.cycle).then(v => {
-      if (v) try { setSettings(clampSettings(JSON.parse(v))); } catch { /* bad value: ask again */ }
+    (async () => {
+      let m: CycleSettings | null = null;
+      const v = await getItem(KEYS.cycle);
+      if (v) try { m = clampSettings(JSON.parse(v)); } catch { /* bad value: ask again */ }
+      let list = await readJSON<Period[]>(DATA.periods, []);
+      // older versions kept only start days
+      const old = await readJSON<string[]>(KEYS.periods, []);
+      if (old.length || (m && !list.length)) {
+        list = sortPeriods([...list, ...old.map(s => ({ s })), ...(m ? [{ s: m.lastStart }] : [])]);
+        await writeJSON(DATA.periods, list);
+        await setItem(KEYS.periods, '[]');
+      }
+      setManual(m);
+      setPeriods(list);
+      setSettings(settingsFrom(list, m));
       setLoaded(true);
-    });
+    })();
   }, []);
 
   const save = async (s: CycleSettings) => {
     const c = clampSettings(s);
-    setSettings(c);
+    setManual(c);
     setEditing(false);
     setYm({ y: now.getFullYear(), m: now.getMonth() });
     await setItem(KEYS.cycle, JSON.stringify(c));
+    // the setup's start day is a logged period too
+    const list = sortPeriods([...periods.filter(p => p.s !== c.lastStart), { s: c.lastStart, e: periods.find(p => p.s === c.lastStart)?.e ?? null }]);
+    setPeriods(list);
+    await writeJSON(DATA.periods, list);
+    setSettings(settingsFrom(list, c));
   };
+  const isLogged = (k: string) => periods.some(p => k >= p.s && k <= (p.e || p.s));
   const moveMonth = (d: number) => setYm(({ y, m }) => ({ y: y + Math.floor((m + d) / 12), m: (m + d + 12) % 12 }));
 
   if (!loaded) return <Screen><View /></Screen>;
   if (settings && adding) {
     return (
       <AddPeriod
-        current={settings.lastStart}
-        onSave={async start => {
-          // keep every logged start; the newest one drives the predictions
-          const raw = await getItem(KEYS.periods);
-          let list: string[] = [];
-          try { list = raw ? JSON.parse(raw) : []; } catch { /* start a new list */ }
-          list = [...new Set([...list, settings.lastStart, start])].sort().reverse();
-          await setItem(KEYS.periods, JSON.stringify(list));
+        logged={isLogged}
+        onSave={async (s, e) => {
+          // keep every logged period; the newest one drives the predictions
+          const list = sortPeriods([...periods.filter(p => p.s !== s), { s, e }]);
+          setPeriods(list);
+          await writeJSON(DATA.periods, list);
+          setSettings(settingsFrom(list, manual));
           setAdding(false);
-          await save({ ...settings, lastStart: list[0] });
+          setYm({ y: now.getFullYear(), m: now.getMonth() });
         }}
         onCancel={() => setAdding(false)}
       />
     );
   }
   if (!settings || editing) {
-    return <Setup initial={settings} onSave={save} onCancel={settings ? () => setEditing(false) : undefined} />;
+    return <Setup initial={manual ?? settings} onSave={save} onCancel={settings ? () => setEditing(false) : undefined} />;
   }
 
   const t = today(settings, now);
@@ -112,7 +136,7 @@ export default function CycleHome() {
 
   const calendarCard = (
     <View style={[styles.card, styles.glass, two && { flex: 1 }]}>
-      <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={settings} show={show} />
+      <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={settings} show={show} logged={isLogged} />
       <View style={styles.legend}>
         {LEGEND.map(k => {
           const on = show[k] ?? true;
@@ -161,6 +185,7 @@ export default function CycleHome() {
           {t ? <Fact label="الدورة الجاية" value={`${t.nextStart.getDate()} ${AR_MONTHS[t.nextStart.getMonth()]}`} /> : null}
         </View>
       </ScrollView>
+      <TabBar tabs={CYCLE_TABS} active="home" />
     </Screen>
   );
 }
@@ -223,25 +248,33 @@ function Setup({ initial, onSave, onCancel }: { initial: CycleSettings | null; o
   );
 }
 
-/** Log a period start on any day up to today; the calendar opens on today, selected. */
-function AddPeriod({ current, onSave, onCancel }: { current: string; onSave: (start: string) => void; onCancel: () => void }) {
+/** Log a period: tap the first day, then (optionally) the last day. Opens on today. */
+function AddPeriod({ logged, onSave, onCancel }: { logged: (k: string) => boolean; onSave: (s: string, e: string | null) => void; onCancel: () => void }) {
   const L = useLayout();
   const now = new Date();
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
-  const [picked, setPicked] = useState<string>(toKey(now));
+  const [start, setStart] = useState<string | null>(null);
+  const [end, setEnd] = useState<string | null>(null);
   const moveMonth = (d: number) => setYm(({ y, m }) => ({ y: y + Math.floor((m + d) / 12), m: (m + d + 12) % 12 }));
-  const p = fromKey(picked);
+  const nice = (k: string) => { const p = fromKey(k); return `${p.getDate()} ${AR_MONTHS[p.getMonth()]}`; };
+  const pick = (k: string) => {
+    if (!start || end || k < start) { setStart(k); setEnd(null); }
+    else if (k === start) setEnd(null);
+    else setEnd(k);
+  };
   return (
     <Screen maxWidth="reading">
       <ScrollView contentContainerStyle={[{ padding: L.gutter, gap: 14, flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} showsVerticalScrollIndicator={false}>
         <Text style={styles.setupTitle} accessibilityRole="header">إضافة دورة</Text>
         <View style={[styles.card, styles.glass]}>
-          <Text style={styles.q}>شوكت بدأت الدورة؟</Text>
-          <Text style={styles.hint}>اضغطي على أول يوم نزلت بيه.</Text>
-          <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={null} selected={picked} onPick={setPicked} maxKey={toKey(now)} />
-          {picked === current ? <Text style={styles.warn}>هذا التاريخ مسجّل من قبل.</Text> : null}
+          <Text style={styles.q}>{!start ? 'شوكت بدأت الدورة؟' : 'وشوكت خلصت؟'}</Text>
+          <Text style={styles.hint}>{!start ? 'اضغطي على أول يوم نزلت بيه 🌸' : 'اضغطي على آخر يوم، أو احفظي بدونه إذا بعدها مستمرة.'}</Text>
+          <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={null} selected={start} selectedEnd={end} onPick={pick} maxKey={toKey(now)} logged={logged} />
+          {start && logged(start) ? <Text style={styles.warn}>هذا اليوم ضمن دورة مسجّلة، راح تتحدّث.</Text> : null}
         </View>
-        <PrimaryButton label={`حفظ: ${p.getDate()} ${AR_MONTHS[p.getMonth()]}`} onPress={() => onSave(picked)} />
+        <View style={{ opacity: start ? 1 : 0.5 }} pointerEvents={start ? 'auto' : 'none'}>
+          <PrimaryButton label={start ? `حفظ: ${nice(start)}${end ? ' ← ' + nice(end) : ''}` : 'اختاري تاريخ البداية'} onPress={() => start && onSave(start, end)} />
+        </View>
         <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel}>
           <Text style={styles.cancelText}>إلغاء</Text>
         </Pressable>

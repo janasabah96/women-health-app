@@ -26,3 +26,23 @@ export async function setItem(key: string, value: string): Promise<void> {
     // storage is best-effort; the app keeps working without it
   }
 }
+
+/** every saved key and value, for «تصدير بياناتي» */
+export async function allItems(): Promise<Record<string, string | null>> {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    const pairs = await AsyncStorage.multiGet(keys);
+    return Object.fromEntries(pairs);
+  } catch {
+    return {};
+  }
+}
+
+/** removes everything this app saved on the device */
+export async function clearAll(): Promise<void> {
+  try {
+    await AsyncStorage.clear();
+  } catch {
+    // nothing to clear
+  }
+}
