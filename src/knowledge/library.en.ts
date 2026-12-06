@@ -5,6 +5,16 @@
 export const EN: any = {
   disclaimer: 'This advice and guidance does not replace regular check-ups and seeing your specialist doctor.',
   topics: {
+    keto: { name: 'Keto diet', k: ['keto', 'ketogenic', 'ketosis', 'low carb', 'low-carb'] },
+    smoke: { name: 'Smoking', k: ['smoke', 'smoking', 'smoker', 'cigarette', 'cigarettes', 'shisha', 'hookah', 'nargile', 'vape', 'vaping', 'e-cigarette', 'nicotine', 'tobacco'] },
+    diet: { name: 'Calorie diets and dieting', k: ['diet', 'dieting', 'calorie', 'calories', 'lose weight', 'losing weight', 'weight loss', 'slim', 'eat less', 'cut calories'] },
+    crave: { name: 'Cravings', k: ['craving', 'cravings', 'crave', 'aversion', 'aversions', 'pica', 'eating clay', 'eating ice', 'chewing ice'] },
+    pray: { name: 'Dizziness when praying or after prostration', k: ['pray', 'praying', 'prayer', 'prostrate', 'prostration', 'sujood', 'sujud', 'bowing', 'ruku'] },
+    palp: { name: 'Palpitations', k: ['palpitation', 'palpitations', 'heart racing', 'racing heart', 'heart pounding', 'pounding heart', 'heartbeat', 'heart beat', 'fast heart', 'fluttering'] },
+    keto_post: { name: 'Keto diet and breastfeeding', k: ['keto', 'ketogenic', 'ketosis', 'low carb', 'low-carb'] },
+    smoke_post: { name: 'Smoking and breastfeeding', k: ['smoke', 'smoking', 'smoker', 'cigarette', 'cigarettes', 'shisha', 'hookah', 'nargile', 'vape', 'vaping', 'e-cigarette', 'nicotine', 'tobacco'] },
+    diet_post: { name: 'Dieting after birth', k: ['diet', 'dieting', 'calorie', 'calories', 'lose weight', 'losing weight', 'weight loss', 'slim', 'eat less', 'cut calories'] },
+    pray_post: { name: 'Dizziness when praying or after prostration', k: ['pray', 'praying', 'prayer', 'prostrate', 'prostration', 'sujood', 'sujud', 'bowing', 'ruku'] },
     anemia: { name: 'Anaemia', k: ['anaemia', 'anemia', 'anemic', 'anaemic', 'iron', 'haemoglobin', 'hemoglobin', 'pale'] },
     scar: { name: 'Pain at a previous caesarean scar', k: ['scar', 'c-section', 'c section', 'caesarean', 'cesarean', 'stitches', 'previous operation'] },
     pressure: { name: 'Pelvic pressure near the due date', test: (t: string) => /(pressure|heavy|heaviness|dropped|dropping|low)/.test(t) && /(pelvi|vagina|down there|baby|head)/.test(t), k: ['pelvic pressure', 'pressure in my pelvis', 'baby dropped', 'baby has dropped', 'heaviness down'] },
@@ -23,8 +33,8 @@ export const EN: any = {
     swell: { name: 'Swelling', k: ['swelling', 'swollen', 'puffy', 'oedema', 'edema', 'feet', 'ankles'] },
     const: { name: 'Constipation and piles', k: ['constipation', 'constipated', 'piles', 'haemorrhoids', 'hemorrhoids', 'hard stool', "can't poo"] },
     back: { name: 'Back pain', k: ['back', 'backache', 'sciatica', 'lower back'] },
-    dizzy: { name: 'Dizziness and fainting', k: ['dizzy', 'dizziness', 'faint', 'fainting', 'lightheaded', 'light headed', 'palpitations', 'heart racing'] },
-    breath: { name: 'Shortness of breath', k: ['breath', 'breathless', 'breathing', 'short of breath', 'panting'] },
+    dizzy: { name: 'Dizziness and fainting', k: ['dizzy', 'dizziness', 'faint', 'fainting', 'lightheaded', 'light headed', 'room spinning'] },
+    breath: { name: 'Shortness of breath', k: ['breath', 'breathless', 'breathing', 'short of breath', 'panting', 'suffocat', 'choking feeling', 'can\'t breathe', 'cannot breathe', 'fast breathing', 'breathing fast', 'rapid breathing', 'out of breath'] },
     fever: { name: 'Fever', k: ['fever', 'temperature', 'hot', 'shivering', 'chills'] },
     sleep: { name: 'Sleep and insomnia', k: ['sleep', 'sleeping', 'insomnia', "can't sleep", 'sleep position', 'position'] },
     skin: { name: 'Skin darkening and melasma', k: ['melasma', 'pigmentation', 'dark patches', 'linea nigra', 'dark line', 'darker skin', 'patches'] },
@@ -52,6 +62,103 @@ export const EN: any = {
     fever_who: { name: 'Fever', k: ['fever', 'temperature', 'hot', 'shivering', 'chills'] },
   },
   nodes: {
+    "keto_preg": {
+          "title": "A keto diet is not advised in pregnancy",
+          "body": "Keto cuts carbohydrates so much that the body burns fat and makes substances called ketones. It is not advised during pregnancy.",
+          "causes": "Your baby relies on glucose as the main fuel for brain growth, and pregnant women need at least 175 g of carbohydrate a day according to nutrition references. Cutting carbs hard lowers folate and fibre, studies have linked low carbohydrate intake around early pregnancy with a higher risk of neural tube defects, and there are no studies showing keto is safe for the baby.",
+          "advice": "Don't start keto or any strict diet while pregnant. If you have gestational diabetes or extra weight, moderate, good-quality carbs (whole grains, pulses, vegetables) spread across meals are better, guided by your doctor and dietitian. If you were on keto and found out you're pregnant, tell your doctor."
+    },
+    "keto_post": {
+          "title": "Keto and breastfeeding: take care",
+          "body": "Cutting carbs hard while breastfeeding can cause a rare but serious condition called lactation ketoacidosis.",
+          "causes": "Making milk uses a lot of energy and sugar, so when carbs are very low, ketones build up in the blood. Breastfeeding women need at least 210 g of carbohydrate a day according to nutrition references.",
+          "advice": "If you want to lose weight, do it gradually and in a balanced way, not keto. Go to hospital straight away if you have severe nausea and vomiting, great tiredness, fast breathing, or breath that smells like nail-polish remover."
+    },
+    "smoke_preg": {
+          "title": "Smoking in pregnancy",
+          "body": "Smoking of any kind (cigarettes, shisha, e-cigarettes) affects your baby, and stopping now is the best decision; it helps at any week.",
+          "causes": "Nicotine and carbon monoxide reduce the oxygen reaching your baby. Smoking raises the risk of miscarriage, early birth, low birth weight, placenta problems and sudden infant death. Shisha is not milder than cigarettes, and e-cigarettes contain nicotine too. Other people's smoke (second-hand smoke) also harms.",
+          "advice": "Tell your doctor; there are safe ways to help you stop, and don't use any nicotine replacement without their advice. Keep your home and car smoke-free, and ask your family not to smoke near you."
+    },
+    "smoke_post": {
+          "title": "Smoking and breastfeeding",
+          "body": "Smoking near your baby harms them, and nicotine passes into breast milk. Stopping is best.",
+          "causes": "Cigarette smoke raises the risk of sudden infant death, chest and ear infections, and asthma in the baby. Even so, breastfeeding is still good for your baby even if you still smoke.",
+          "advice": "Don't smoke inside the home or car, or with the baby in your arms. Don't share a bed with your baby if you smoke. Ask your doctor for help to stop."
+    },
+    "diet_preg": {
+          "title": "Calorie diets in pregnancy",
+          "body": "Pregnancy is not the time to lose weight. Counting calories to lose weight is not advised, even if your weight before pregnancy was high.",
+          "causes": "Your body needs extra energy in the second and third trimesters for the baby and placenta to grow. Eating much less is linked with low birth weight and low iron and folate. What matters is healthy weight gain for your pre-pregnancy weight, not loss.",
+          "advice": "Focus on food quality: vegetables, protein, whole grains, and less sugar and fried food. The app's nutrition plan works out your needs and never cuts calories. If your weight is rising faster than expected, talk to your doctor."
+    },
+    "diet_post": {
+          "title": "Dieting after birth",
+          "body": "You can lose weight after birth, but gently and without a strict diet.",
+          "causes": "Your body is recovering, and breastfeeding needs enough food. A strict diet wears you out and can affect your energy.",
+          "advice": "Start once you've recovered and had your postnatal check. Lose weight gradually (about half a kilo a week at most if you're breastfeeding), eat balanced meals, walk every day, and don't take slimming pills or herbs without your doctor."
+    },
+    "wh1": {
+          "bold": "What kind of cravings?",
+          "opts": [
+                "I crave certain foods (sour, sweet, salty) or can't stand some foods",
+                "I crave things that aren't food: clay, soil, lots of ice, starch",
+                "Lots of vomiting and I can't keep drinks down"
+          ]
+    },
+    "wh_ok": {
+          "title": "Pregnancy cravings",
+          "body": "Cravings (wanting certain foods, or going off them) are very common, especially in the first trimester.",
+          "causes": "The exact cause isn't known; changing hormones and your sense of smell and taste play a part. Cravings don't affect your baby's looks or sex, and don't necessarily mean your body is missing something.",
+          "advice": "It's fine to eat what you crave in moderate amounts, and keep most of your food balanced. Watch out for lots of sweet and salty food, especially if you have diabetes or high blood pressure. If you've gone off a healthy food, try another with the same benefit."
+    },
+    "wh_pica": {
+          "title": "Craving things that aren't food (pica)",
+          "body": "Craving clay, soil, lots of ice or starch is called pica, and you should tell your doctor.",
+          "causes": "It's sometimes linked to low iron. Eating clay or soil can pass on germs, parasites or heavy metals such as lead.",
+          "advice": "Don't eat things that aren't food. Tell your doctor so they can check your iron, and don't start a supplement on your own. Try a safe alternative such as sugar-free gum or cold fruit."
+    },
+    "pr1": {
+          "bold": "What is the dizziness like when you pray?",
+          "opts": [
+                "A few moments when I rise from prostration or bowing, then it goes",
+                "I fainted or nearly did, or it comes with bleeding or tummy pain",
+                "It comes with palpitations, or tiredness and paleness"
+          ]
+    },
+    "pray_ok": {
+          "title": "Dizziness after prostration",
+          "body": "Mild dizziness when you rise from prostration or from sitting is common, especially in pregnancy and after birth. It's called a drop in blood pressure on standing.",
+          "causes": "Blood vessels widen and blood pressure drops a little. When your head goes down for prostration and then you stand quickly, blood needs a few seconds to reach the brain. Hunger, too little water, heat and anaemia make it worse.",
+          "advice": "Rise from prostration slowly and pause before carrying on. Drink enough water, and have a light snack before praying if you're hungry. If the dizziness keeps happening and you're afraid of falling, praying on a chair is safer for you. Tell your doctor so they can check your blood pressure and blood."
+    },
+    "palp1": {
+          "bold": "What are the palpitations like?",
+          "opts": [
+                "They come and go, mild, with nothing else",
+                "With shortness of breath, chest pain, or fainting",
+                "Constant or very fast while I'm resting",
+                "With tiredness and paleness"
+          ]
+    },
+    "palp_ok": {
+          "title": "Palpitations in pregnancy",
+          "body": "Feeling your heartbeat is common in pregnancy.",
+          "causes": "Your blood volume rises by about 40–50% in pregnancy, and your heart beats a little faster to carry blood to the baby. Coffee, anxiety, too little water, anaemia or the thyroid can make it worse.",
+          "advice": "Sit and breathe calmly, drink water, cut down on caffeine, and tell your doctor at your next visit so they can decide whether you need a blood test, thyroid test or heart tracing."
+    },
+    "palp_red": {
+          "title": "These palpitations need checking today",
+          "body": "Palpitations with shortness of breath, chest pain or fainting, or constant palpitations at rest, need checking today.",
+          "causes": "Your doctor will check your heart rhythm and rule out a clot in the lung, heart problems or the thyroid.",
+          "advice": "Go to hospital with someone from your family."
+    },
+    "br_anx": {
+          "title": "A choking feeling with stress",
+          "body": "Feeling you can't get enough air, or breathing fast, when you're scared or stressed is common, and can come with tingling in the fingers.",
+          "causes": "Stress makes breathing fast and shallow, and pregnancy hormones make you more aware of breathlessness.",
+          "advice": "Sit down and breathe out slowly, longer than you breathe in, for a few minutes. If it happens often, talk to your doctor. If it doesn't settle when you calm down, or comes with chest pain or blue lips, go to hospital."
+    },
     "anemia1": {
       "bold": "What would you like to know about anaemia?",
       "opts": [
@@ -620,7 +727,9 @@ export const EN: any = {
       "bold": "What is the shortness of breath like?",
       "opts": [
         "Mild, with effort or on the stairs",
-        "At rest, or with chest pain or coughing up blood"
+        "At rest, or with chest pain or coughing up blood",
+        "I breathe fast or feel I'm choking while sitting or lying down",
+        "A choking feeling with fear or stress that goes when I calm down"
       ]
     },
     "br_ok": {

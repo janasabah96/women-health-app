@@ -15,7 +15,7 @@ type Msg =
   | { kind: 'bot'; text: string; bold?: string; opts?: [string, string][] }
   | { kind: 'card'; level: 0 | 1 | 2; title: string; body: string; causes: string; advice: string; ctx: string };
 
-const TRIAL_DAYS = 14;
+const TRIAL_DAYS = 1; // one free day, shared with «غذائي»; then the yearly $10 subscription
 const DAY = 864e5;
 const AGES = [1, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 180, 270];
 const LV = [
@@ -72,7 +72,7 @@ export default function Ask() {
   const [typing, setTyping] = useState(false);
   const [q, setQ] = useState('');
   const [introSeen, setIntroSeen, introLoaded] = useStored<boolean>('askIntroSeen', false);
-  const [start, setStart, startLoaded] = useStored<number>('askStart', 0);
+  const [start, setStart, startLoaded] = useStored<number>('nutriStart', 0);
   const [sub] = useStored<{ plan: string; since: string } | null>(DATA.sub, null);
   const scroll = useRef<any>(null);
 
@@ -163,7 +163,7 @@ export default function Ask() {
         <Dialog>
           <H2>{tr('قبل ما نبدأ 💜', 'Before we start 💜')}</H2>
           <P bold>{LIBRARY.disclaimer}</P>
-          <P>{tr('• «اسأليني» يرتّب أعراضكِ ويطمنكِ، بس ما يشخّص، وما يعطي أدوية أو وصفات.', '• “Ask me” sorts out your symptoms and reassures you, but it doesn\'t diagnose, and never gives medicines or prescriptions.')}{'\n'}{tr('• الأجوبة حسب أسبوع حملكِ، أو عمر طفلكِ بعد الولادة.', '• Answers follow your pregnancy week, or your baby\'s age after birth.')}{'\n'}{tr('• كل جواب بلون: أخضر بسيط، برتقالي يحتاج متابعة، وردي يحتاج مراجعة سريعة.', '• Each answer has a colour: green is mild, orange needs follow-up, pink needs a prompt visit.')}{'\n'}{tr('• إذا حسّيتِ إن حالتكِ ما تتحمّل الانتظار، روحي للمستشفى مباشرة.', '• If you feel your situation can\'t wait, go straight to hospital.')}{'\n'}{tr('• مجانية لمدة', '• Free for')} {TRIAL_DAYS} {tr('يوم، وبعدها تبقى ويّا اشتراك التغذية.', 'days, then it stays with the nutrition subscription.')}</P>
+          <P>{tr('• «اسأليني» يرتّب أعراضكِ ويطمنكِ، بس ما يشخّص، وما يعطي أدوية أو وصفات.', '• “Ask me” sorts out your symptoms and reassures you, but it doesn\'t diagnose, and never gives medicines or prescriptions.')}{'\n'}{tr('• الأجوبة حسب أسبوع حملكِ، أو عمر طفلكِ بعد الولادة.', '• Answers follow your pregnancy week, or your baby\'s age after birth.')}{'\n'}{tr('• كل جواب بلون: أخضر بسيط، برتقالي يحتاج متابعة، وردي يحتاج مراجعة سريعة.', '• Each answer has a colour: green is mild, orange needs follow-up, pink needs a prompt visit.')}{'\n'}{tr('• إذا حسّيتِ إن حالتكِ ما تتحمّل الانتظار، روحي للمستشفى مباشرة.', '• If you feel your situation can\'t wait, go straight to hospital.')}{'\n'}{tr('• مجانية ليوم واحد، وبعدها تنفتح ويّا اشتراك «غذائي» السنوي (10 دولار للسنة، يشمل الخطة الغذائية و«اسأليني»).', '• Free for one day, then it opens with the yearly “My food” subscription ($10 a year, covering the nutrition plan and “Ask me”).')}</P>
           <Btn label={tr('فهمت، نبدأ', 'Got it, let\'s start')} onPress={() => setIntroSeen(true)} />
         </Dialog>
       ) : undefined}>
@@ -180,7 +180,7 @@ export default function Ask() {
           </>
         )}
       </View>
-      {!sub && !locked ? <Text style={styles.trial}>{tr('🎁 تجربة مجانية · باقي', '🎁 Free trial ·')} {daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : tr(`${daysLeft} ${daysLeft <= 10 ? 'أيام' : 'يوم'}`, `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`)}</Text> : null}
+      {!sub && !locked ? <Text style={styles.trial}>{tr('🎁 يومكِ المجاني للتجربة', '🎁 Your free trial day')}</Text> : null}
 
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 6 }} keyboardShouldPersistTaps="handled">
         {msgs.map((m, i) => {
@@ -222,7 +222,7 @@ export default function Ask() {
       {locked ? (
         <View style={styles.lock}>
           <H2>{tr('خلصت التجربة المجانية 💜', 'Your free trial has ended 💜')}</H2>
-          <P>{tr('«اسأليني» صارت جزء من اشتراك التغذية بـ 10$ مرة وحدة، ويشمل فترة الحمل والرضاعة.', '“Ask me” is now part of the nutrition subscription, a one-time $10 that covers pregnancy and breastfeeding.')}</P>
+          <P>{tr('«اسأليني» تنفتح ويّا اشتراك «غذائي» السنوي: 10 دولار للسنة، يشمل الخطة الغذائية و«اسأليني» سوا.', '“Ask me” opens with the yearly “My food” subscription: $10 a year, covering the nutrition plan and “Ask me” together.')}</P>
           <Btn label={tr('اشتركي وكمّلي الأسئلة', 'Subscribe and keep asking')} onPress={() => router.push('/subscribe')} />
         </View>
       ) : (

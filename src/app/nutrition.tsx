@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bullets, Btn, Card, H2, Icon, ICON, P, Page, PREG_TABS } from '../components/ui';
 import { NUTRITION_WEEKS as WEEKS_AR } from '../content/nutritionWeeks';
 import { NUTRITION_WEEKS as WEEKS_EN } from '../content/nutritionWeeks.en';
@@ -18,7 +18,6 @@ const IMG = {
   preg: require('../../assets/images/nutrition/preg.webp'),
   mother: require('../../assets/images/nutrition/mother.webp'),
 };
-const ASSISTANT = 'https://claude.ai/artifact/VaBEHvQFwZa4EHd8jJd4kr';
 const NUTRITION_WEEKS = currentLang() === 'en' ? WEEKS_EN : WEEKS_AR;
 const clampWeek = (w: number) => Math.max(4, Math.min(40, w));
 
@@ -26,6 +25,10 @@ const clampWeek = (w: number) => Math.max(4, Math.min(40, w));
 export default function Nutrition() {
   const [week, setWeek] = useState(22);
   const [sub] = useStored<{ plan: string; since: string } | null>(DATA.sub, null);
+  // «غذائي» is paid: one free day (shared with the plan and «اسأليني»), then the yearly subscription
+  const [start, setStart, startLoaded] = useStored<number>('nutriStart', 0);
+  useEffect(() => { if (startLoaded && !start) setStart(Date.now()); }, [startLoaded, start, setStart]);
+  const locked = !sub && startLoaded && !!start && Date.now() - start >= 864e5;
   useEffect(() => {
     getItem('pregWeek').then(w => { if (Number(w)) setWeek(clampWeek(Number(w))); });
   }, []);
@@ -33,24 +36,31 @@ export default function Nutrition() {
 
   return (
     <Page title={tr('غذائي', 'My food')} tabs={PREG_TABS} active="food">
-      <Card>
-        <View style={styles.weekRow}>
-          <Arrow label={tr('الأسبوع السابق', 'Previous week')} d={ICON.chevR} disabled={week <= 4} onPress={() => setWeek(clampWeek(week - 1))} />
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={styles.small}>{tr('معلومة الأسبوع الغذائية', 'Food fact of the week')}</Text>
-            <Text style={styles.week} accessibilityLiveRegion="polite">{tr('الأسبوع', 'Week')} {week}</Text>
+      {locked ? (
+        <Card tone="#F4EFFB">
+          <H2>{tr('🔒 خلص يومكِ المجاني', '🔒 Your free day is over')}</H2>
+          <P>{tr('معلومة الأسبوع والخطة الغذائية و«اسأليني» تنفتح ويّا الاشتراك السنوي.', 'The weekly fact, the nutrition plan and “Ask me” open with the yearly subscription.')}</P>
+        </Card>
+      ) : (
+        <Card>
+          <View style={styles.weekRow}>
+            <Arrow label={tr('الأسبوع السابق', 'Previous week')} d={ICON.chevR} disabled={week <= 4} onPress={() => setWeek(clampWeek(week - 1))} />
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              <Text style={styles.small}>{tr('معلومة الأسبوع الغذائية', 'Food fact of the week')}</Text>
+              <Text style={styles.week} accessibilityLiveRegion="polite">{tr('الأسبوع', 'Week')} {week}</Text>
+            </View>
+            <Arrow label={tr('الأسبوع التالي', 'Next week')} d={ICON.chevL} disabled={week >= 40} onPress={() => setWeek(clampWeek(week + 1))} />
           </View>
-          <Arrow label={tr('الأسبوع التالي', 'Next week')} d={ICON.chevL} disabled={week >= 40} onPress={() => setWeek(clampWeek(week + 1))} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-          <Text style={{ fontSize: 30 }}>{icon}</Text>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <H2>{title}</H2>
-            <P>{fact}</P>
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+            <Text style={{ fontSize: 30 }}>{icon}</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <H2>{title}</H2>
+              <P>{fact}</P>
+            </View>
           </View>
-        </View>
-        <View style={styles.tip}><P color="#2F5F50"><Text style={{ fontFamily: F.bodySemi }}>{tr('جرّبي هالأسبوع:', 'Try this week:')} </Text>{tip}</P></View>
-      </Card>
+          <View style={styles.tip}><P color="#2F5F50"><Text style={{ fontFamily: F.bodySemi }}>{tr('جرّبي هالأسبوع:', 'Try this week:')} </Text>{tip}</P></View>
+        </Card>
+      )}
 
       <Card tone="#F4EFFB">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -72,24 +82,16 @@ export default function Nutrition() {
             <View style={{ flex: 1, minWidth: 0 }}><P>{t}</P></View>
           </View>
         ))}
+        <P size={12.5} color="#5C4F86">{tr('الـ 10 دولار اشتراك سنوي يشمل «غذائي» و«اسأليني» سوا.', 'The $10 is a yearly subscription covering both “My food” and “Ask me”.')}</P>
         {sub ? (
           <Btn label={tr('افتحي خطتي الغذائية', 'Open my nutrition plan')} onPress={() => router.push('/nutrition-plan')} />
         ) : (
           <>
-            <Btn label={tr('جرّبي أول أسبوع مجاناً · بعدها 10$', 'Try the first week free · then $10')} onPress={() => router.push('/subscribe')} />
-            <Btn kind="ghost" label={tr('شوفي الخطة (تجربة)', 'See the plan (trial)')} onPress={() => router.push('/nutrition-plan')} />
+            <Btn label={locked ? tr('اشتركي بـ 10 دولار للسنة', 'Subscribe for $10 a year') : tr('جرّبي يوم مجاني · بعدها 10 دولار للسنة', 'Try one free day · then $10 a year')} onPress={() => router.push('/subscribe')} />
+            {locked ? null : <Btn kind="ghost" label={tr('شوفي خطتكِ كمثال (يوم مجاني)', 'See your plan as an example (free day)')} onPress={() => router.push('/nutrition-plan')} />}
           </>
         )}
       </Card>
-
-      <Pressable onPress={() => Linking.openURL(ASSISTANT)} accessibilityRole="link" style={styles.link}>
-        <Text style={{ fontSize: 24 }}>🥗</Text>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.linkTitle}>{tr('مساعدة التغذية الذكية', 'Smart nutrition helper')}</Text>
-          <P size={12.5} color={C.muted}>{tr('اكتبي أو صوّري وجبتكِ، وتقيّملكِ السعرات وتوقيت النشويات حسب حالتكِ', 'Type or photograph your meal, and it estimates calories and carb timing for your condition')}</P>
-        </View>
-        <Icon d={ICON.chevL} size={18} />
-      </Pressable>
 
       <Card>
         <H2>{tr('تجنّبي أثناء الحمل', 'Avoid in pregnancy')}</H2>

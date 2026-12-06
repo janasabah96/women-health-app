@@ -63,7 +63,7 @@ export default function LanguageScreen() {
 
         {open && (
           <ScrollView style={[styles.list, { maxHeight: Math.min(330, L.height * 0.42) }]} contentContainerStyle={{ padding: 6 }}>
-            {LANGS.map((l, i) => {
+            {LANGS.filter(l => isReady(l.code)).map((l, i) => {
               const sel = l.code === picked;
               const ok = isReady(l.code);
               return (

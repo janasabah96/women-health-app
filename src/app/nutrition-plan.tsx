@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bullets, Btn, Card, Chips, Disclaimer, Field, H2, Notice, P, Page, ui } from '../components/ui';
-import { SOURCES, trimesterOf, type Condition, type Feeding, type MealKey, type Phase } from '../nutrition/engine';
+import { trimesterOf, type Condition, type Feeding, type MealKey, type Phase } from '../nutrition/engine';
 import { checkDish, parseAllergies, tagsOf } from '../nutrition/foods';
 import { medicationAlerts } from '../nutrition/medications';
 import { menu } from '../nutrition/menu';
@@ -61,7 +61,7 @@ const enDish = (template: string, ar: string, allergic: (k: string) => boolean) 
   if (allergic('lactose')) for (const [r, v] of EN.LACT_EN) x = x.replace(r, v);
   return x;
 };
-const TRIAL_DAYS = 7;
+const TRIAL_DAYS = 1; // one day to see the plan as an example; then the yearly $10 subscription (plan + «اسأليني»)
 const DAY = 864e5;
 const today = () => new Date().toISOString().slice(0, 10);
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -127,8 +127,8 @@ export default function NutritionPlan() {
     return (
       <Page title={tr('خطتي الغذائية', 'My nutrition plan')} back="/nutrition">
         <Card tone="#F4EFFB">
-          <H2>{tr('خلص أسبوع التجربة 💜', 'Your trial week is over 💜')}</H2>
-          <P>{tr('الخطة الغذائية الكاملة جزء من اشتراك التغذية، ويشمل فترة الحمل والرضاعة. معلوماتكِ محفوظة وترجع وياكِ أول ما تشتركين.', 'The full nutrition plan is part of the nutrition subscription, covering pregnancy and breastfeeding. Your details are saved and come back as soon as you subscribe.')}</P>
+          <H2>{tr('خلص يوم التجربة 💜', 'Your trial day is over 💜')}</H2>
+          <P>{tr('الخطة الغذائية الكاملة جزء من اشتراك «غذائي» السنوي: 10 دولار للسنة، ويشمل الخطة و«اسأليني» طول الحمل والرضاعة. معلوماتكِ محفوظة وترجع وياكِ أول ما تشتركين.', 'The full nutrition plan is part of the yearly “My food” subscription: $10 a year, covering the plan and “Ask me” through pregnancy and breastfeeding. Your details are saved and come back as soon as you subscribe.')}</P>
           <Btn label={tr('اشتركي وكمّلي', 'Subscribe and continue')} onPress={() => router.push('/subscribe')} />
         </Card>
       </Page>
@@ -246,7 +246,7 @@ export default function NutritionPlan() {
 
   return (
     <Page title={tr('خطتي الغذائية', 'My nutrition plan')} back="/nutrition">
-      {!sub ? <Notice tone="note" title={isEn ? `🎁 Free trial week · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : `🎁 أسبوع تجربة مجاني · باقي ${daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : `${daysLeft} أيام`}`} /> : null}
+      {!sub ? <Notice tone="note" title={tr('🎁 يوم تجربة مجاني: شوفي خطتكِ كمثال', '🎁 Free trial day: see your plan as an example')} body={tr('بعدها الخطة و«اسأليني» يكملون ويّا الاشتراك السنوي بـ 10 دولار.', 'After that, the plan and “Ask me” continue with the $10 yearly subscription.')} /> : null}
       <Chips options={[['preg', tr('أثناء الحمل', 'During pregnancy')], ['post', tr('بعد الولادة', 'After birth')]]} value={pr.phase} onChange={k => set({ phase: k as Phase })} />
 
       {showForm ? (
@@ -346,7 +346,6 @@ export default function NutritionPlan() {
                 );
               })}
             </View>
-            {!hide ? <P size={11.5} color={C.muted}>{tr('الحساب من', 'Calculated with')} {SOURCES.energy.name} ({SOURCES.energy.edition}{tr('). ما نطرح سعرات أبداً.', '). We never cut calories.')}</P> : null}
           </Card>
 
           {G && preg ? (
