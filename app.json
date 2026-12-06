@@ -3,11 +3,11 @@
     "name": "صحة المرأة",
     "slug": "womens-health-app",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
       "bundleIdentifier": "com.janasabah.womenshealth"
     },
     "android": {

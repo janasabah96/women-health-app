@@ -39,3 +39,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Store readiness rules (every screen)
+
+Full checklist: `docs/platform-guidelines.md`. In short:
+
+- Wrap every screen in `Screen` (safe areas on all edges, centred column with `maxWidth`).
+- Get sizes from `useLayout()` in `src/lib/layout.ts` (size class, `isTablet`, `landscape`, `gutter`); never read dimensions once at import time.
+- Phones: one vertical column. iPad: `Grid` or side-by-side split view; content never stretched edge to edge.
+- Portrait and landscape both supported (`orientation: default`, `supportsTablet: true`).
+- Touch targets ≥ 48 (`TOUCH.min`, `TOUCH.slop` for small icons).
+- No fixed heights on text; rows wrap (`flexShrink: 1`, `minWidth: 0`); respect the system font size.
+- Check iPhone SE, Pro Max, phone landscape, iPad mini, iPad Pro portrait and landscape before done.

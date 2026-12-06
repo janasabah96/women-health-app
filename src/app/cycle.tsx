@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '../components/Screen';
+import { TOUCH } from '../lib/layout';
 import { C, F, shadow } from '../lib/theme';
 
 /** Placeholder: the full cycle home is the next step. */
@@ -22,6 +23,6 @@ const styles = StyleSheet.create({
   box: { margin: 24, marginTop: 80, padding: 24, borderRadius: 24, backgroundColor: C.white, gap: 12, ...shadow() },
   title: { fontFamily: F.title, fontSize: 24, color: C.plum, textAlign: 'center' },
   text: { fontFamily: F.body, fontSize: 14, lineHeight: 24, color: C.soft, textAlign: 'center' },
-  btn: { alignSelf: 'center', paddingHorizontal: 22, height: 44, borderRadius: 22, backgroundColor: C.lilacBg, justifyContent: 'center' },
+  btn: { alignSelf: 'center', paddingHorizontal: 22, minHeight: TOUCH.min, borderRadius: 22, backgroundColor: C.lilacBg, justifyContent: 'center' },
   btnText: { fontFamily: F.bodySemi, color: C.plum },
 });

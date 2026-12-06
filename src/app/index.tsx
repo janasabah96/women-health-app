@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Flower } from '../components/Flower';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
+import { TOUCH, useLayout } from '../lib/layout';
 import { DOTS, findLang, LANGS } from '../lib/languages';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { C, F, shadow } from '../lib/theme';
@@ -13,6 +14,7 @@ import { C, F, shadow } from '../lib/theme';
 export default function LanguageScreen() {
   const [picked, setPicked] = useState('ar');
   const [open, setOpen] = useState(false);
+  const L = useLayout();
 
   useEffect(() => {
     getItem(KEYS.lang).then(v => v && setPicked(v));
@@ -27,14 +29,15 @@ export default function LanguageScreen() {
   };
 
   return (
-    <Screen>
-      <View style={styles.hero}>
+    <Screen maxWidth={L.landscape ? 'content' : 'reading'}>
+      <View style={[{ flex: 1 }, L.landscape && { flexDirection: 'row', alignItems: L.isTablet ? 'center' : 'stretch' }, L.isTablet && !L.landscape && { justifyContent: 'center' }]}>
+      <View style={[styles.hero, L.landscape && { flex: 1, justifyContent: 'center' }]}>
         <Flower />
         <Text style={[styles.greeting, { writingDirection: cur.rtl ? 'rtl' : 'ltr' }]}>{cur.greeting}</Text>
         <Text style={styles.sub}>رفيقتكِ اللطيفة لمتابعة الدورة والحمل</Text>
       </View>
 
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, L.landscape && { marginTop: 12 }, L.isTablet && { flex: 0, flexGrow: 0, flexBasis: 'auto', borderRadius: 28, paddingBottom: 8 }, L.isTablet && L.landscape && { flex: 1 }]}>
         <Text style={styles.h2}>اختاري لغتكِ · Choose your language</Text>
         <Pressable
           onPress={() => setOpen(o => !o)}
@@ -55,7 +58,7 @@ export default function LanguageScreen() {
         </Pressable>
 
         {open && (
-          <ScrollView style={styles.list} contentContainerStyle={{ padding: 6 }}>
+          <ScrollView style={[styles.list, { maxHeight: Math.min(330, L.height * 0.42) }]} contentContainerStyle={{ padding: 6 }}>
             {LANGS.map((l, i) => {
               const sel = l.code === picked;
               return (
@@ -81,11 +84,12 @@ export default function LanguageScreen() {
             })}
           </ScrollView>
         )}
-        <View style={{ flex: 1 }} />
+        <View style={L.isTablet ? { height: 24 } : { flex: 1 }} />
         <View style={styles.footer}>
           <PrimaryButton label={cur.cta} onPress={() => router.push('/welcome')} />
           <Text style={styles.hint}>يمكنكِ تغيير اللغة لاحقاً من الإعدادات</Text>
         </View>
+      </View>
       </View>
     </Screen>
   );
@@ -95,15 +99,15 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingTop: 24, paddingHorizontal: 24, paddingBottom: 12, gap: 4 },
   greeting: { marginTop: 6, fontFamily: F.title, fontSize: 26, lineHeight: 36, textAlign: 'center', color: C.plum },
   sub: { fontFamily: F.body, fontSize: 14, color: C.soft, textAlign: 'center' },
-  sheet: { flex: 1, marginTop: 8, marginHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.78)', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 18, paddingHorizontal: 16, ...shadow('#8B78CE', 0.08, 24, -6) },
+  sheet: { flex: 1, minWidth: 0, marginTop: 8, marginHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.78)', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 18, paddingHorizontal: 16, ...shadow('#8B78CE', 0.08, 24, -6) },
   h2: { fontFamily: F.bodySemi, fontSize: 16, color: C.ink, marginBottom: 10, textAlign: 'left' },
-  current: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: '#9884D2', backgroundColor: 'rgba(255,255,255,0.62)' },
+  current: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: TOUCH.min, borderRadius: 18, borderWidth: 2, borderColor: '#9884D2', backgroundColor: 'rgba(255,255,255,0.62)' },
   codeBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#9B88D9', alignItems: 'center', justifyContent: 'center' },
   codeBadgeText: { color: C.white, fontFamily: F.bodySemi, fontSize: 12 },
   curName: { fontFamily: F.bodySemi, fontSize: 15, color: C.ink, textAlign: 'left' },
   curNote: { fontFamily: F.body, fontSize: 12, color: C.muted, textAlign: 'left' },
-  list: { marginTop: 6, maxHeight: 330, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.92)', ...shadow('#8B78CE', 0.18, 28, 10) },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
+  list: { marginTop: 6, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.92)', ...shadow('#8B78CE', 0.18, 28, 10) },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH.min, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
   dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dotText: { fontSize: 10, fontFamily: F.bodySemi, color: C.ink },
   optName: { flex: 1, fontFamily: F.bodyMedium, fontSize: 14, color: C.ink, textAlign: 'left' },

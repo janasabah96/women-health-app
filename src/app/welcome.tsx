@@ -2,10 +2,11 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
+import { TOUCH, useLayout } from '../lib/layout';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { C, F, shadow } from '../lib/theme';
 
@@ -14,6 +15,9 @@ const FRIEND = require('../../assets/images/friend.webp');
 
 /** Shown once, the first time the app opens: Wiam greets her and asks her name. */
 export default function WelcomeScreen() {
+  const L = useLayout();
+  // avatar size follows the screen: smaller on short phones and in landscape, larger on tablets
+  const avatarH = Math.round(Math.max(150, Math.min(L.isTablet ? 340 : 250, (L.landscape ? L.height * 0.62 : L.height * 0.3))));
   const player = useAudioPlayer(CLIP);
   const status = useAudioPlayerStatus(player);
   const [muted, setMuted] = useState(false);
@@ -81,6 +85,7 @@ export default function WelcomeScreen() {
   return (
     <Screen>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={[{ flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.top}>
           <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="رجوع" style={styles.round}>
             <Svg width={20} height={20} viewBox="0 0 24 24">
@@ -105,7 +110,8 @@ export default function WelcomeScreen() {
           </Pressable>
         </View>
 
-        <Animated.View style={[styles.avatarWrap, { opacity: rise, transform: [{ translateY: riseY }] }]}>
+        <View style={L.landscape ? styles.sideBySide : undefined}>
+        <Animated.View style={[styles.avatarWrap, { width: Math.round(avatarH * 0.78), height: avatarH, opacity: rise, transform: [{ translateY: riseY }] }]}>
           <Animated.View pointerEvents="none" style={[styles.halo, { opacity: status.playing ? haloOpacity : 0, transform: [{ scale: haloScale }] }]} />
           <View style={styles.arch}>
             <Image source={FRIEND} style={styles.friend} contentFit="cover" contentPosition={{ top: '12%' }} accessibilityLabel="صديقتكِ في التطبيق" />
@@ -113,6 +119,8 @@ export default function WelcomeScreen() {
           <Text style={styles.heart} accessibilityElementsHidden>💜</Text>
         </Animated.View>
 
+
+        <View style={L.landscape ? { flex: 1, minWidth: 0 } : undefined}>
         <Animated.View style={[styles.bubble, { opacity: rise }]}>
           <View style={styles.bubbleTip} />
           <Text style={styles.bubbleTitle}>مرحباً يا عزيزتي 🌸</Text>
@@ -120,7 +128,6 @@ export default function WelcomeScreen() {
             سأكونُ صديقتَكِ في رحلتِكِ، وسأكونُ معكِ في كلِّ خطوة. أتمنّى لكِ السعادةَ والطمأنينةَ لقلبِكِ الجميل. لا تتردّدي بسؤالي عن أيِّ شيء، وسأُجيبُكِ.
           </Text>
         </Animated.View>
-
         <View style={styles.nameBlock}>
           <Text style={styles.nameLabel} nativeID="nameLabel">مرحباً يا حلوة، ما اسمكِ؟</Text>
           <TextInput
@@ -137,11 +144,14 @@ export default function WelcomeScreen() {
             onSubmitEditing={start}
           />
         </View>
+        </View>
+        </View>
 
-        <View style={{ flex: 1 }} />
+        <View style={L.isTablet ? { height: 28 } : { flex: 1 }} />
         <View style={styles.footer}>
           <PrimaryButton label="هيّا نبدأ" onPress={start} />
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -149,8 +159,9 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12 },
-  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow('#8B78CE', 0.12, 8, 2) },
-  avatarWrap: { alignSelf: 'center', width: 196, height: 250, marginTop: 6 },
+  round: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow('#8B78CE', 0.12, 8, 2) },
+  avatarWrap: { alignSelf: 'center', marginTop: 6 },
+  sideBySide: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
   halo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderTopLeftRadius: 98, borderTopRightRadius: 98, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, borderWidth: 10, borderColor: '#C9B9EC' },
   arch: { flex: 1, borderTopLeftRadius: 98, borderTopRightRadius: 98, borderBottomLeftRadius: 36, borderBottomRightRadius: 36, overflow: 'hidden', borderWidth: 5, borderColor: C.white, backgroundColor: C.lilacBg, ...shadow('#8B78CE', 0.25, 30, 14) },
   friend: { width: '100%', height: '100%' },
@@ -161,6 +172,6 @@ const styles = StyleSheet.create({
   bubbleText: { marginTop: 4, fontFamily: F.body, fontSize: 13.5, lineHeight: 24, color: '#574A5C', textAlign: 'left' },
   nameBlock: { paddingTop: 18, paddingHorizontal: 22, gap: 8 },
   nameLabel: { fontFamily: F.title, fontSize: 18, color: C.plum, textAlign: 'center' },
-  input: { height: 50, borderRadius: 18, borderWidth: 1.5, borderColor: C.lilacLight, backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: 'center' },
+  input: { minHeight: 50, borderRadius: 18, borderWidth: 1.5, borderColor: C.lilacLight, backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: 'center' },
   footer: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 16 },
 });
