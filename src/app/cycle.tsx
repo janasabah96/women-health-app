@@ -35,6 +35,7 @@ export default function CycleHome() {
   const [editing, setEditing] = useState(false);
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [show, setShow] = useState<Partial<Record<DayKind, boolean>>>({});
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     getItem(KEYS.cycle).then(v => {
@@ -53,6 +54,24 @@ export default function CycleHome() {
   const moveMonth = (d: number) => setYm(({ y, m }) => ({ y: y + Math.floor((m + d) / 12), m: (m + d + 12) % 12 }));
 
   if (!loaded) return <Screen><View /></Screen>;
+  if (settings && adding) {
+    return (
+      <AddPeriod
+        current={settings.lastStart}
+        onSave={async start => {
+          // keep every logged start; the newest one drives the predictions
+          const raw = await getItem(KEYS.periods);
+          let list: string[] = [];
+          try { list = raw ? JSON.parse(raw) : []; } catch { /* start a new list */ }
+          list = [...new Set([...list, settings.lastStart, start])].sort().reverse();
+          await setItem(KEYS.periods, JSON.stringify(list));
+          setAdding(false);
+          await save({ ...settings, lastStart: list[0] });
+        }}
+        onCancel={() => setAdding(false)}
+      />
+    );
+  }
   if (!settings || editing) {
     return <Setup initial={settings} onSave={save} onCancel={settings ? () => setEditing(false) : undefined} />;
   }
@@ -85,8 +104,8 @@ export default function CycleHome() {
           {t && t.late >= 7 ? 'إذا تأخرت أكثر من أسبوع، سوّي فحص حمل أو راجعي طبيبتكِ.' : ph.tip}
         </Text>
       </View>
-      <Pressable onPress={() => save({ ...settings, lastStart: toKey(now) })} accessibilityRole="button" style={styles.logBtn}>
-        <Text style={[styles.logText, { color: ph.ink }]}>بدأت دورتي اليوم</Text>
+      <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={styles.logBtn}>
+        <Text style={[styles.logText, { color: ph.ink }]}>+ إضافة دورة</Text>
       </Pressable>
     </View>
   );
@@ -199,6 +218,33 @@ function Setup({ initial, onSave, onCancel }: { initial: CycleSettings | null; o
             </Pressable>
           ) : null}
         </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+/** Log a period start on any day up to today; the calendar opens on today, selected. */
+function AddPeriod({ current, onSave, onCancel }: { current: string; onSave: (start: string) => void; onCancel: () => void }) {
+  const L = useLayout();
+  const now = new Date();
+  const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() });
+  const [picked, setPicked] = useState<string>(toKey(now));
+  const moveMonth = (d: number) => setYm(({ y, m }) => ({ y: y + Math.floor((m + d) / 12), m: (m + d + 12) % 12 }));
+  const p = fromKey(picked);
+  return (
+    <Screen maxWidth="reading">
+      <ScrollView contentContainerStyle={[{ padding: L.gutter, gap: 14, flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} showsVerticalScrollIndicator={false}>
+        <Text style={styles.setupTitle} accessibilityRole="header">إضافة دورة</Text>
+        <View style={[styles.card, styles.glass]}>
+          <Text style={styles.q}>شوكت بدأت الدورة؟</Text>
+          <Text style={styles.hint}>اضغطي على أول يوم نزلت بيه.</Text>
+          <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={null} selected={picked} onPick={setPicked} maxKey={toKey(now)} />
+          {picked === current ? <Text style={styles.warn}>هذا التاريخ مسجّل من قبل.</Text> : null}
+        </View>
+        <PrimaryButton label={`حفظ: ${p.getDate()} ${AR_MONTHS[p.getMonth()]}`} onPress={() => onSave(picked)} />
+        <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel}>
+          <Text style={styles.cancelText}>إلغاء</Text>
+        </Pressable>
       </ScrollView>
     </Screen>
   );

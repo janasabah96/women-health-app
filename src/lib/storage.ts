@@ -7,6 +7,7 @@ export const KEYS = {
   muted: 'voiceMuted',
   mode: 'userMode', // 'cycle' | 'pregnant'
   cycle: 'cycleSettings', // CycleSettings JSON
+  periods: 'periodStarts', // logged period starts, newest first (JSON string[])
   pregnancy: 'pregnancySettings', // PregnancySettings JSON
 } as const;
 
