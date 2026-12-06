@@ -33,6 +33,7 @@ const FETUS: Record<number, number> = {
   18: require('../../assets/images/fetus/f18.webp'),
 };
 const FRUIT_SPRITE = require('../../assets/images/fruit-sprite.webp'); // 8 × 5 cells, one per week 4–40
+const MF_BG = require('../../assets/images/mf-bg.webp');
 const TRI = ['الأول', 'الثاني', 'الثالث'];
 const dayWord = (n: number) => (n >= 2 && n <= 10 ? 'أيام' : 'يوم');
 
@@ -127,10 +128,13 @@ export default function PregnancyHome() {
         <Text style={[styles.body, { marginTop: 10 }]}>{tab === 'body' ? stage[1] : stage[2]}</Text>
       </View>
 
-      <View style={[styles.card, styles.glass]}>
-        <Text style={styles.h2} accessibilityRole="header">خرافة أم حقيقة؟</Text>
-        <Text style={styles.small}>بطاقة اليوم {g.days} من حملكِ</Text>
-        <Text style={styles.quote}>«{card[0]}»</Text>
+      <View style={[styles.card, styles.mfCard]}>
+        <Image source={MF_BG} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="left center" accessible={false} />
+        <View style={styles.mfText}>
+          <Text style={styles.h2} accessibilityRole="header">خرافة أم حقيقة؟</Text>
+          <Text style={styles.small}>بطاقة اليوم {g.days} من حملكِ</Text>
+          <Text style={styles.quote}>«{card[0]}»</Text>
+        </View>
         {picked === null ? (
           <View style={styles.mfBtns}>
             <Pressable onPress={() => setAnswer({ day: g.days, pick: false })} accessibilityRole="button" style={[styles.mfBtn, { backgroundColor: '#FBE3E7' }]}>
@@ -362,6 +366,8 @@ const styles = StyleSheet.create({
   h2: { fontFamily: F.titleBold, fontSize: 18, color: C.plum },
   quote: { fontFamily: F.bodySemi, fontSize: 15, lineHeight: 25, color: C.ink, marginVertical: 10 },
   mfBtns: { flexDirection: 'row', gap: 10 },
+  mfCard: { backgroundColor: '#FDF3EA', overflow: 'hidden', minHeight: 250, justifyContent: 'space-between', ...shadow('#6E56A8', 0.1, 18, 5) },
+  mfText: { marginEnd: '46%', minHeight: 150, backgroundColor: 'rgba(253,243,234,0.82)', borderRadius: 16, padding: 8 },
   mfBtn: { flex: 1, minHeight: TOUCH.min, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   mfBtnText: { fontFamily: F.bodySemi, fontSize: 15 },
   mfResult: { borderRadius: 18, padding: 12, gap: 6 },

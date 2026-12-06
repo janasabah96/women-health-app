@@ -6,6 +6,8 @@ import { SOURCES, trimesterOf, type Condition, type Feeding, type MealKey, type 
 import { checkDish, parseAllergies, tagsOf } from '../nutrition/foods';
 import { medicationAlerts } from '../nutrition/medications';
 import { menu } from '../nutrition/menu';
+import { foodPhoto } from '../nutrition/photos';
+import { Image } from 'expo-image';
 import { computeNutrition } from '../nutrition/engine';
 import { rebalance } from '../nutrition/plan';
 import { resolve } from '../nutrition/rules';
@@ -129,7 +131,7 @@ export default function NutritionPlan() {
   const ck: string = cui ?? LANG_CUI[lc];
 
   // meals: each target from the engine, dishes scaled to it, rebalanced after a meal is marked eaten
-  let meals: { slot: string; bg: string; head: string; dish: string; icon: string; ings: string; steps: string; macro: string }[] = [];
+  let meals: { slot: string; bg: string; head: string; dish: string; icon: string; photo: number | null; ings: string; steps: string; macro: string }[] = [];
   if (showPlan) {
     const own = CUI[ck][1];
     const pools: Record<MealKey, any[]> = {
@@ -149,8 +151,9 @@ export default function NutritionPlan() {
         .map(o => ({ o, v: checkDish(fix(o[0]), t.key, AL, RS) }))
         .filter(x => x.v.ok && !used.has(x.o[0])
           && !(RS.fruitPerDay !== null && fruitN >= RS.fruitPerDay && tagsOf(x.v.text).includes('fruit'))
-          && !(x.v.limited.length && limitN >= 1));
-      if (!ok.length) return { slot, bg, head, dish: 'ماكو أكلة بهالمطبخ تناسب حساسيتكِ وحالتكِ؛ جربي مطبخ ثاني.', icon: '🍽️', ings: '', steps: '', macro: '' };
+          && !(x.v.limited.length && limitN >= 1))
+        .sort((a, b) => (foodPhoto(b.o[0]) ? 1 : 0) - (foodPhoto(a.o[0]) ? 1 : 0));
+      if (!ok.length) return { slot, bg, head, dish: 'ماكو أكلة بهالمطبخ تناسب حساسيتكِ وحالتكِ؛ جربي مطبخ ثاني.', icon: '🍽️', photo: null, ings: '', steps: '', macro: '' };
       const pick = ok[alt[i] % ok.length], o = pick.o;
       if (tagsOf(pick.v.text).includes('fruit')) fruitN++;
       if (pick.v.limited.length) limitN++;
@@ -166,7 +169,7 @@ export default function NutritionPlan() {
       const note = (pick.v.swapped.length ? `\n(بديل بدون ${pick.v.swapped.map((a: string) => (a === 'gluten' ? 'گلوتين' : 'لاكتوز')).join(' و')})` : '')
         + (pick.v.limited.length ? '\n(مرة وحدة باليوم حسب حالتكِ)' : '');
       return {
-        slot, bg, head, dish, icon: foodIcons(dish)[0] || '🍽️',
+        slot, bg, head, dish, icon: foodIcons(dish)[0] || '🍽️', photo: foodPhoto(dish),
         ings: dish.replace(/^[^:]+:\s*/, '').split(' + ').map(x => '• ' + x.replace(/مفتوح(ة)?/, 'براحتكِ').trim()).join('\n') + note,
         steps: recipeFor(dish).map((x: string, k: number) => `${k + 1}. ${x}`).join('\n'),
         macro: hide ? 'حصة متوازنة: بروتين ونشويات وخضار.'
@@ -340,7 +343,11 @@ export default function NutritionPlan() {
           {meals.map((m, i) => (
             <Card key={i}>
               <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-                <View style={[styles.mealIcon, { backgroundColor: m.bg }]}><Text style={{ fontSize: 26 }}>{m.icon}</Text></View>
+                {m.photo ? (
+                  <Image source={m.photo} style={styles.mealPhoto} contentFit="cover" accessibilityLabel={m.dish} />
+                ) : (
+                  <View style={[styles.mealIcon, { backgroundColor: m.bg }]}><Text style={{ fontSize: 26 }}>{m.icon}</Text></View>
+                )}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={styles.mealHead}>{m.head}</Text>
                   <P>{m.dish}</P>
@@ -429,6 +436,7 @@ const styles = StyleSheet.create({
   ringSub: { fontFamily: F.body, fontSize: 11, color: '#5F7F73' },
   cups: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cup: { width: 48, height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: '#BFE0F3', backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
+  mealPhoto: { width: 76, height: 76, borderRadius: 18 },
   mealIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   mealHead: { fontFamily: F.bodySemi, fontSize: 13, color: '#4E8270' },
   fold: { minHeight: 48, justifyContent: 'center' },

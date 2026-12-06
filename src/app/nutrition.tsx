@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,6 +8,14 @@ import { getItem } from '../lib/storage';
 import { DATA, useStored } from '../lib/store';
 import { C, F } from '../lib/theme';
 
+const IMG = {
+  logo: require('../../assets/images/nutrition/logo.webp'),
+  mealplan: require('../../assets/images/nutrition/mealplan.webp'),
+  daily: require('../../assets/images/nutrition/daily.webp'),
+  macros: require('../../assets/images/nutrition/macros.webp'),
+  preg: require('../../assets/images/nutrition/preg.webp'),
+  mother: require('../../assets/images/nutrition/mother.webp'),
+};
 const ASSISTANT = 'https://claude.ai/artifact/VaBEHvQFwZa4EHd8jJd4kr';
 const clampWeek = (w: number) => Math.max(4, Math.min(40, w));
 
@@ -41,14 +50,25 @@ export default function Nutrition() {
       </Card>
 
       <Card tone="#F4EFFB">
-        <H2>خطتكِ الغذائية الكاملة</H2>
-        <P color={C.muted}>لكِ ولطفلكِ، أثناء الحمل والرضاعة</P>
-        <Bullets items={[
-          'خطة وجبات يومية بأكل عربي مألوف ومتنوّع، وبديل لكل وجبة',
-          'حساب البروتين والكربوهيدرات والدهون والسعرات حسب احتياجكِ وحالتكِ الصحية',
-          'متابعة زيادة وزن صحية أثناء الحمل',
-          'خطة للرضاعة وما بعد الولادة',
-        ]} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Image source={IMG.logo} style={{ width: 64, height: 64 }} contentFit="contain" accessible={false} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <H2>خطتكِ الغذائية الكاملة</H2>
+            <P color={C.muted}>لكِ ولطفلكِ، أثناء الحمل والرضاعة</P>
+          </View>
+        </View>
+        {([
+          [IMG.mealplan, 'خطة وجبات يومية بأكل عربي مألوف ومتنوّع، وبديل لكل وجبة'],
+          [IMG.daily, 'معلومة غذائية جديدة حسب أسبوع حملكِ'],
+          [IMG.macros, 'حساب البروتين والكربوهيدرات والدهون والسعرات حسب احتياجكِ وحالتكِ الصحية'],
+          [IMG.preg, 'متابعة زيادة وزن صحية أثناء الحمل'],
+          [IMG.mother, 'خطة للرضاعة وما بعد الولادة'],
+        ] as const).map(([img, t]) => (
+          <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Image source={img} style={{ width: 36, height: 36 }} contentFit="contain" accessible={false} />
+            <View style={{ flex: 1, minWidth: 0 }}><P>{t}</P></View>
+          </View>
+        ))}
         {sub ? (
           <Btn label="افتحي خطتي الغذائية" onPress={() => router.push('/nutrition-plan')} />
         ) : (
