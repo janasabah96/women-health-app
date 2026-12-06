@@ -1,6 +1,9 @@
 // Pregnancy Nutrition Engine
 // Pure functions only: no UI text, no storage. Every number below comes from a named reference (see SOURCES).
 // It never produces a calorie deficit or a weight-loss target in pregnancy.
+// Condition effects (carb share, meal pattern, flags) come from rules.ts: edit them there.
+
+import { resolve } from './rules.ts';
 
 export type Phase = 'preg' | 'post';
 export type Feeding = 'exclusive' | 'mixed' | 'formula';
@@ -73,9 +76,7 @@ const GWG_TWINS: Record<BmiClass, [number, number] | null> = {
 };
 const T1_GAIN: [number, number] = [0.5, 2]; // total gain in the first trimester
 
-const DIABETES: Condition[] = ['gdm', 'dm', 't1dm', 't2dm'];
-
-// share of the day's targets per meal; with diabetes carbs are spread over 6 eating times
+// share of the day's targets per meal; with diabetes (rules: meals 'sixWithBedtime') carbs are spread over 6 eating times
 const SHARES_STANDARD: [MealKey, number][] = [['breakfast', 0.25], ['snack1', 0.1], ['lunch', 0.3], ['snack2', 0.1], ['dinner', 0.25]];
 const SHARES_DIABETES: [MealKey, number][] = [['breakfast', 0.2], ['snack1', 0.1], ['lunch', 0.25], ['snack2', 0.1], ['dinner', 0.25], ['bedtime', 0.1]];
 
@@ -103,7 +104,7 @@ export function eer(age: number, kg: number, cm: number, activity: number): { kc
 }
 
 // split a whole number total over shares so the parts add up exactly (largest remainder)
-function splitExact(total: number, shares: number[]): number[] {
+export function splitExact(total: number, shares: number[]): number[] {
   const raw = shares.map(s => total * s);
   const out = raw.map(Math.floor);
   let left = total - out.reduce((a, b) => a + b, 0);
@@ -144,23 +145,17 @@ export function computeNutrition(p: Profile): Result {
   const bmiClass = bmiClassOf(bmi);
   const trimester = preg ? trimesterOf(p.gaWeeks as number) : null;
   const multiples = preg && (p.fetuses as number) > 1;
-  const diabetes = DIABETES.some(c => conds.has(c));
+  const rules = resolve(p.conditions || []);
 
   // 3. safety flags
-  if (conds.has('ckd')) flags.push({ level: 'stop', code: 'ckd' });
+  for (const f of rules.flags) if (f.level === 'stop') flags.push(f);
   if (multiples) { flags.push({ level: 'review', code: 'multiples' }); provisional = true; }
   if (age < 19) { flags.push({ level: 'review', code: 'adolescent' }); provisional = true; }
-  if (diabetes) flags.push({ level: 'review', code: 'diabetes' });
-  if (conds.has('htn')) flags.push({ level: 'review', code: 'htn' });
-  if (conds.has('cvd')) flags.push({ level: 'review', code: 'cvd' });
-  if (conds.has('eating')) flags.push({ level: 'review', code: 'eating' });
-  if (conds.has('hyperthyroid')) flags.push({ level: 'review', code: 'hyperthyroid' });
-  if (conds.has('other')) flags.push({ level: 'review', code: 'other' });
-  if (conds.has('hypothyroid')) flags.push({ level: 'info', code: 'hypothyroid' });
-  if (conds.has('anemia')) flags.push({ level: 'info', code: 'anemia' });
-  if (conds.has('pcos')) flags.push({ level: 'info', code: 'pcos' });
+  if (rules.provisional) provisional = true;
+  for (const f of rules.flags) if (f.level !== 'stop' && f.code !== 'no_weight_loss' && f.code !== 'underweight') flags.push(f);
   if (bmiClass === 'over' || bmiClass === 'obese' || conds.has('obesity')) flags.push({ level: 'info', code: 'no_weight_loss' });
   if (bmiClass === 'under' || conds.has('underweight')) flags.push({ level: 'info', code: 'underweight' });
+  if (rules.conflicts.length) flags.push({ level: 'review', code: 'conflict' });
   if (!preg && p.feeding === 'mixed') { flags.push({ level: 'review', code: 'mixed_feeding' }); provisional = true; }
 
   // 4. weight gain monitoring (pregnancy)
@@ -183,7 +178,7 @@ export function computeNutrition(p: Profile): Result {
     if (status === 'below' || status === 'above') flags.push({ level: 'review', code: 'gain_' + status });
   }
 
-  const stopPlan = conds.has('ckd');
+  const stopPlan = rules.stopPlan;
   if (stopPlan) return { ...empty, ok: true, stopPlan, provisional, flags, bmi, bmiClass, trimester, weightGain };
 
   // 5. energy: own needs (pre-pregnancy weight in pregnancy) + stage extra. Never subtracted.
@@ -197,9 +192,9 @@ export function computeNutrition(p: Profile): Result {
   const proteinRef = Math.round(preg ? Math.max(71, 1.1 * refKg) : lact ? Math.max(71, 1.3 * nowKg) : Math.max(46, 0.8 * nowKg));
   // carbohydrate RDA (minimum): pregnancy 175 g, lactation 210 g, otherwise 130 g
   const carbMin = preg ? 175 : lact ? 210 : 130;
-  // carbs: 50% by default; with diabetes 40% (ADA: no single ideal share, individualised), never under the RDA minimum
+  // carbs: share from rules (50% default; diabetes 40%, ADA: no single ideal share, individualised), never under the RDA minimum
   let P = proteinRef;
-  let C = Math.max(carbMin, Math.round((kcal * (diabetes ? 0.4 : 0.5)) / 4));
+  let C = Math.max(carbMin, Math.round((kcal * rules.carbShare) / 4));
   let F = (kcal - 4 * P - 4 * C) / 9;
   // keep fat inside the AMDR (20-35%)
   if (9 * F > 0.35 * kcal) {
@@ -224,7 +219,7 @@ export function computeNutrition(p: Profile): Result {
   const water = preg ? { totalL: 3.0, drinksL: 2.3 } : lact ? { totalL: 3.8, drinksL: 3.1 } : { totalL: 2.7, drinksL: 2.2 };
 
   // 7. per-meal targets that add up exactly to the day
-  const shares = diabetes ? SHARES_DIABETES : SHARES_STANDARD;
+  const shares = rules.meals === 'sixWithBedtime' ? SHARES_DIABETES : SHARES_STANDARD;
   const s = shares.map(x => x[1]);
   const mp = splitExact(P, s), mc = splitExact(C, s), mf = splitExact(F, s), mfib = splitExact(fiberG, s);
   const meals: MealTarget[] = shares.map(([key], i) => ({
