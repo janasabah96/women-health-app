@@ -1,0 +1,113 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { Flower } from '../components/Flower';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { Screen } from '../components/Screen';
+import { DOTS, findLang, LANGS } from '../lib/languages';
+import { getItem, KEYS, setItem } from '../lib/storage';
+import { C, F, shadow } from '../lib/theme';
+
+/** First screen: greeting and language choice. */
+export default function LanguageScreen() {
+  const [picked, setPicked] = useState('ar');
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    getItem(KEYS.lang).then(v => v && setPicked(v));
+  }, []);
+
+  const cur = findLang(picked);
+
+  const pick = (code: string) => {
+    setPicked(code);
+    setOpen(false);
+    setItem(KEYS.lang, code);
+  };
+
+  return (
+    <Screen>
+      <View style={styles.hero}>
+        <Flower />
+        <Text style={[styles.greeting, { writingDirection: cur.rtl ? 'rtl' : 'ltr' }]}>{cur.greeting}</Text>
+        <Text style={styles.sub}>رفيقتكِ اللطيفة لمتابعة الدورة والحمل</Text>
+      </View>
+
+      <View style={styles.sheet}>
+        <Text style={styles.h2}>اختاري لغتكِ · Choose your language</Text>
+        <Pressable
+          onPress={() => setOpen(o => !o)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          style={styles.current}
+        >
+          <View style={styles.codeBadge}>
+            <Text style={styles.codeBadgeText}>{cur.code.toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.curName}>{cur.name}</Text>
+            <Text style={styles.curNote}>{cur.code === 'ar' ? 'مقترحة · لغة جهازكِ' : 'اضغطي لتغيير اللغة'}</Text>
+          </View>
+          <Svg width={20} height={20} viewBox="0 0 24 24" style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+            <Path d="M6 9l6 6 6-6" stroke={C.lilac} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </Pressable>
+
+        {open && (
+          <ScrollView style={styles.list} contentContainerStyle={{ padding: 6 }}>
+            {LANGS.map((l, i) => {
+              const sel = l.code === picked;
+              return (
+                <Pressable
+                  key={l.code}
+                  onPress={() => pick(l.code)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: sel }}
+                  style={({ pressed }) => [styles.opt, (sel || pressed) && { backgroundColor: '#F3EFFB' }]}
+                >
+                  <View style={[styles.dot, { backgroundColor: DOTS[i % 4] }]}>
+                    <Text style={styles.dotText}>{l.code.toUpperCase()}</Text>
+                  </View>
+                  <Text style={styles.optName}>{l.name}</Text>
+                  {l.code === 'ar' && <Text style={styles.optNote}>مقترحة</Text>}
+                  {sel && (
+                    <Svg width={16} height={16} viewBox="0 0 24 24">
+                      <Path d="M5 12l5 5 9-10" stroke={C.lilac} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+        <View style={{ flex: 1 }} />
+        <View style={styles.footer}>
+          <PrimaryButton label={cur.cta} onPress={() => router.push('/welcome')} />
+          <Text style={styles.hint}>يمكنكِ تغيير اللغة لاحقاً من الإعدادات</Text>
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { alignItems: 'center', paddingTop: 24, paddingHorizontal: 24, paddingBottom: 12, gap: 4 },
+  greeting: { marginTop: 6, fontFamily: F.title, fontSize: 26, lineHeight: 36, textAlign: 'center', color: C.plum },
+  sub: { fontFamily: F.body, fontSize: 14, color: C.soft, textAlign: 'center' },
+  sheet: { flex: 1, marginTop: 8, marginHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.78)', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 18, paddingHorizontal: 16, ...shadow('#8B78CE', 0.08, 24, -6) },
+  h2: { fontFamily: F.bodySemi, fontSize: 16, color: C.ink, marginBottom: 10, textAlign: 'left' },
+  current: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: '#9884D2', backgroundColor: 'rgba(255,255,255,0.62)' },
+  codeBadge: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#9B88D9', alignItems: 'center', justifyContent: 'center' },
+  codeBadgeText: { color: C.white, fontFamily: F.bodySemi, fontSize: 12 },
+  curName: { fontFamily: F.bodySemi, fontSize: 15, color: C.ink, textAlign: 'left' },
+  curNote: { fontFamily: F.body, fontSize: 12, color: C.muted, textAlign: 'left' },
+  list: { marginTop: 6, maxHeight: 330, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.92)', ...shadow('#8B78CE', 0.18, 28, 10) },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12 },
+  dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  dotText: { fontSize: 10, fontFamily: F.bodySemi, color: C.ink },
+  optName: { flex: 1, fontFamily: F.bodyMedium, fontSize: 14, color: C.ink, textAlign: 'left' },
+  optNote: { fontFamily: F.body, fontSize: 11, color: C.muted },
+  footer: { paddingTop: 10, paddingBottom: 16, gap: 8 },
+  hint: { fontFamily: F.body, fontSize: 11.5, color: C.soft, textAlign: 'center' },
+});
