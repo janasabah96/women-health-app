@@ -6,6 +6,8 @@ export const KEYS = {
   welcomed: 'welcomed',
   muted: 'voiceMuted',
   mode: 'userMode', // 'cycle' | 'pregnant'
+  cycle: 'cycleSettings', // CycleSettings JSON
+  pregnancy: 'pregnancySettings', // PregnancySettings JSON
 } as const;
 
 export async function getItem(key: string): Promise<string | null> {
