@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "صحة المرأة",
+    "name": "Cycle Care",
     "slug": "womens-health-app",
     "version": "1.0.0",
     "orientation": "default",
@@ -21,7 +21,9 @@
       "package": "com.janasabah.womenshealth"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Cycle Care",
+      "shortName": "Cycle Care"
     },
     "plugins": [
       "expo-router",
