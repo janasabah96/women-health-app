@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Cycle Care",
+    "name": "Girly Care",
     "slug": "womens-health-app",
     "version": "1.0.0",
     "orientation": "default",
@@ -22,8 +22,8 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "Cycle Care",
-      "shortName": "Cycle Care"
+      "name": "Girly Care",
+      "shortName": "Girly Care"
     },
     "plugins": [
       "expo-router",

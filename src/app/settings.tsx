@@ -28,7 +28,7 @@ export default function Settings() {
       const blob = new Blob([text], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'cyclecare-data.json';
+      a.download = 'girlycare-data.json';
       a.click();
       setNote('نزّلنا ملف بياناتكِ 💜');
     } else {

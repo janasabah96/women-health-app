@@ -1,6 +1,6 @@
-// Cycle Care offline support: the app shell and its files are kept after the first visit,
+// Girly Care offline support: the app shell and its files are kept after the first visit,
 // so the app opens without internet. A new deploy changes CACHE and old copies are dropped.
-const CACHE = 'cyclecare-v3';
+const CACHE = 'cyclecare-v4';
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/manifest.webmanifest']))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
