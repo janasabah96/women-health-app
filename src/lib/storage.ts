@@ -5,6 +5,7 @@ export const KEYS = {
   name: 'avatarName',
   welcomed: 'welcomed',
   muted: 'voiceMuted',
+  mode: 'userMode', // 'cycle' | 'pregnant'
 } as const;
 
 export async function getItem(key: string): Promise<string | null> {
