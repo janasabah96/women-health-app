@@ -10,23 +10,24 @@ import { Screen } from '../components/Screen';
 import { CYCLE_TABS, TabBar } from '../components/ui';
 import { Period, settingsFrom, sortPeriods } from '../lib/periods';
 import { DATA, readJSON, writeJSON } from '../lib/store';
-import { AR_MONTHS, AR_WEEKDAYS, clampSettings, CycleSettings, DayKind, DEFAULTS, fromKey, LIMITS, Phase, toKey, today } from '../lib/cycle';
+import { clampSettings, CycleSettings, DayKind, DEFAULTS, fromKey, LIMITS, monthName, Phase, today, toKey, weekdayName } from '../lib/cycle';
 import { TOUCH, useLayout } from '../lib/layout';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { C, F, shadow } from '../lib/theme';
+import { tr, currentLang } from '../lib/i18n';
 
 const FRIEND = require('../../assets/images/friend-cutout.webp');
 
 const PHASE: Record<Phase, { name: string; bg: string; ink: string; msg: string; tip: string }> = {
-  period: { name: 'أيام الدورة', bg: '#FBDDE5', ink: '#7C69B5', msg: 'متعبة شوي.. قربة ماء دافئة وبطانية وكوب مشروب دافئ', tip: 'اشربي سوائل دافئة، ارتاحي، وتناولي أطعمة غنية بالحديد.' },
-  normal: { name: 'فترة متوازنة', bg: '#FBEFE6', ink: C.plum, msg: 'مزاجي متوازن ومرتاحة اليوم', tip: 'حافظي على 8 أكواب ماء ونوم كافٍ.' },
-  fertile: { name: 'فترة الخصوبة', bg: '#EEE8F8', ink: '#6A5C99', msg: 'طاقتي حلوة هالأيام!', tip: 'هاي الأيام احتمال الحمل بيها أعلى، خذيها بالحسبان.' },
-  ovulation: { name: 'يوم التبويض المتوقع', bg: '#E7DFF6', ink: '#6A5C99', msg: 'طاقتي عالية اليوم وأحس بإشراقة!', tip: 'يوم مثالي لرياضة خفيفة أو نشاط تحبّينه.' },
-  pms: { name: 'ما قبل الدورة', bg: '#F9DDD2', ink: '#9A4B26', msg: 'أحس بشوية نعاس وتقلّب مزاج اليوم.. خلينا نرتاح سوا', tip: 'قلّلي الملح والكافيين، وجرّبي مشياً هادئاً 15 دقيقة.' },
+  period: { name: tr('أيام الدورة', 'Period days'), bg: '#FBDDE5', ink: '#7C69B5', msg: tr('متعبة شوي.. قربة ماء دافئة وبطانية وكوب مشروب دافئ', 'A bit tired.. a hot water bottle, a blanket and a warm drink'), tip: tr('اشربي سوائل دافئة، ارتاحي، وتناولي أطعمة غنية بالحديد.', 'Drink warm fluids, rest, and eat iron-rich foods.') },
+  normal: { name: tr('فترة متوازنة', 'Balanced phase'), bg: '#FBEFE6', ink: C.plum, msg: tr('مزاجي متوازن ومرتاحة اليوم', 'My mood is balanced and I feel good today'), tip: tr('حافظي على 8 أكواب ماء ونوم كافٍ.', 'Keep up 8 glasses of water and enough sleep.') },
+  fertile: { name: tr('فترة الخصوبة', 'Fertile window'), bg: '#EEE8F8', ink: '#6A5C99', msg: tr('طاقتي حلوة هالأيام!', 'My energy is lovely these days!'), tip: tr('هاي الأيام احتمال الحمل بيها أعلى، خذيها بالحسبان.', 'Pregnancy is more likely on these days, keep that in mind.') },
+  ovulation: { name: tr('يوم التبويض المتوقع', 'Expected ovulation day'), bg: '#E7DFF6', ink: '#6A5C99', msg: tr('طاقتي عالية اليوم وأحس بإشراقة!', 'My energy is high today and I feel radiant!'), tip: tr('يوم مثالي لرياضة خفيفة أو نشاط تحبّينه.', 'A perfect day for light exercise or something you love.') },
+  pms: { name: tr('ما قبل الدورة', 'Before your period'), bg: '#F9DDD2', ink: '#9A4B26', msg: tr('أحس بشوية نعاس وتقلّب مزاج اليوم.. خلينا نرتاح سوا', 'I feel a bit sleepy and moody today.. let\'s rest together'), tip: tr('قلّلي الملح والكافيين، وجرّبي مشياً هادئاً 15 دقيقة.', 'Cut down on salt and caffeine, and try a calm 15-minute walk.') },
 };
 
 // after a written number: 1 يوم, 2–10 أيام, 11+ يوم
-const dayWord = (n: number) => (n >= 2 && n <= 10 ? 'أيام' : 'يوم');
+const dayWord = (n: number) => (n >= 2 && n <= 10 ? tr('أيام', 'days') : tr('يوم', 'day'));
 
 const LEGEND: Exclude<DayKind, 'normal'>[] = ['period', 'predicted', 'fertile', 'ovulation', 'pms'];
 
@@ -107,29 +108,29 @@ export default function CycleHome() {
     <View style={[styles.card, { backgroundColor: ph.bg }, two && { flex: 1 }]}>
       <View style={styles.phaseRow}>
         <View style={styles.phaseText}>
-          <Text style={[styles.pill, { color: ph.ink }]}>{t?.late ? 'الدورة متأخرة' : ph.name}</Text>
+          <Text style={[styles.pill, { color: ph.ink }]}>{t?.late ? tr('الدورة متأخرة', 'Period is late') : ph.name}</Text>
           {t ? (
             <View style={styles.bigRow}>
               <Text style={[styles.big, { color: ph.ink }]}>{t.late ? t.late : t.phase === 'period' ? t.dayInCycle : t.daysToNext}</Text>
               <Text style={[styles.bigLabel, { color: ph.ink }]}>
-                {t.late ? `${dayWord(t.late)} تأخير` : t.phase === 'period' ? 'اليوم من الدورة' : t.daysToNext === 0 ? 'الدورة متوقعة اليوم' : `${dayWord(t.daysToNext)} على الدورة الجاية`}
+                {t.late ? tr(`${dayWord(t.late)} تأخير`, `${dayWord(t.late)} late`) : t.phase === 'period' ? tr('اليوم من الدورة', 'day of your period') : t.daysToNext === 0 ? tr('الدورة متوقعة اليوم', 'Period expected today') : tr(`${dayWord(t.daysToNext)} على الدورة الجاية`, `${dayWord(t.daysToNext)} until your next period`)}
               </Text>
             </View>
           ) : null}
           <View style={styles.bubble}>
-            <Text style={styles.msg}>{t?.late ? 'تأخرت الدورة شوي.. إذا بدأت سجّليها هنا حتى أحسب الجاية صح.' : ph.msg}</Text>
+            <Text style={styles.msg}>{t?.late ? tr('تأخرت الدورة شوي.. إذا بدأت سجّليها هنا حتى أحسب الجاية صح.', 'Your period is a little late.. when it starts, log it here so I can work out the next one.') : ph.msg}</Text>
           </View>
         </View>
-        <Image source={FRIEND} style={{ width: 92, height: 132 }} contentFit="contain" accessibilityLabel="صديقتكِ في التطبيق" />
+        <Image source={FRIEND} style={{ width: 92, height: 132 }} contentFit="contain" accessibilityLabel={tr('صديقتكِ في التطبيق', 'Your friend in the app')} />
       </View>
       <View style={styles.tipRow}>
         <Drop color={ph.ink} />
         <Text style={styles.tip}>
-          {t && t.late >= 7 ? 'إذا تأخرت أكثر من أسبوع، سوّي فحص حمل أو راجعي طبيبتكِ.' : ph.tip}
+          {t && t.late >= 7 ? tr('إذا تأخرت أكثر من أسبوع، سوّي فحص حمل أو راجعي طبيبتكِ.', 'If it\'s more than a week late, take a pregnancy test or see your doctor.') : ph.tip}
         </Text>
       </View>
       <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={styles.logBtn}>
-        <Text style={[styles.logText, { color: ph.ink }]}>+ إضافة دورة</Text>
+        <Text style={[styles.logText, { color: ph.ink }]}>{tr('+ إضافة دورة', '+ Add period')}</Text>
       </Pressable>
     </View>
   );
@@ -154,17 +155,17 @@ export default function CycleHome() {
           );
         })}
       </View>
-      <Text style={styles.note}>المواعيد تقديرية حسب طول دورتكِ، وكل جسم يختلف شوي.</Text>
+      <Text style={styles.note}>{tr('المواعيد تقديرية حسب طول دورتكِ، وكل جسم يختلف شوي.', 'Dates are estimates based on your cycle length, and every body is a little different.')}</Text>
     </View>
   );
 
   return (
     <Screen maxWidth="wide">
       <View style={[styles.header, { paddingHorizontal: L.gutter }]}>
-        <Text style={styles.date}>{AR_WEEKDAYS[now.getDay()]}، {now.getDate()} {AR_MONTHS[now.getMonth()]}</Text>
+        <Text style={styles.date}>{weekdayName(now.getDay())}{tr('،', ',')} {now.getDate()} {monthName(now.getMonth())}</Text>
         <View style={styles.headBtns}>
-          <IconBtn label="تعديل معلومات الدورة" onPress={() => setEditing(true)} path="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
-          <IconBtn label="تغيير حالتي" onPress={() => router.replace('/status')} path="M4 7h13l-3-3M20 17H7l3 3" />
+          <IconBtn label={tr('تعديل معلومات الدورة', 'Edit cycle details')} onPress={() => setEditing(true)} path="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
+          <IconBtn label={tr('تغيير حالتي', 'Change my status')} onPress={() => router.replace('/status')} path="M4 7h13l-3-3M20 17H7l3 3" />
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: L.gutter, paddingBottom: 24, gap: 12 }} showsVerticalScrollIndicator={false}>
@@ -180,9 +181,9 @@ export default function CycleHome() {
           </>
         )}
         <View style={[styles.card, styles.glass, styles.facts]}>
-          <Fact label="طول الدورة" value={`${settings.cycleLen} ${dayWord(settings.cycleLen)}`} />
-          <Fact label="أيام النزول" value={`${settings.periodLen} ${dayWord(settings.periodLen)}`} />
-          {t ? <Fact label="الدورة الجاية" value={`${t.nextStart.getDate()} ${AR_MONTHS[t.nextStart.getMonth()]}`} /> : null}
+          <Fact label={tr('طول الدورة', 'Cycle length')} value={`${settings.cycleLen} ${dayWord(settings.cycleLen)}`} />
+          <Fact label={tr('أيام النزول', 'Period length')} value={`${settings.periodLen} ${dayWord(settings.periodLen)}`} />
+          {t ? <Fact label={tr('الدورة الجاية', 'Next period')} value={`${t.nextStart.getDate()} ${monthName(t.nextStart.getMonth())}`} /> : null}
         </View>
       </ScrollView>
       <TabBar tabs={CYCLE_TABS} active="home" />
@@ -204,24 +205,24 @@ function Setup({ initial, onSave, onCancel }: { initial: CycleSettings | null; o
 
   const dateCard = (
     <View style={[styles.card, styles.glass, two && { flex: 1 }]}>
-      <Text style={styles.q}>شوكت بدأت آخر دورة؟</Text>
-      <Text style={styles.hint}>اختاري أول يوم نزلت بيه.</Text>
+      <Text style={styles.q}>{tr('شوكت بدأت آخر دورة؟', 'When did your last period start?')}</Text>
+      <Text style={styles.hint}>{tr('اختاري أول يوم نزلت بيه.', 'Pick the first day of bleeding.')}</Text>
       <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={null} selected={picked} onPick={setPicked} maxKey={toKey(now)} />
     </View>
   );
   const lengthsCard = (
     <View style={[styles.card, styles.glass, { gap: 16 }, two && { flex: 1 }]}>
-      <Stepper label="كم يوم تطول دورتكِ عادةً؟" hint="من أول يوم نزول لأول يوم بالدورة الجاية" value={cycleLen} unit="يوم" min={LIMITS.cycle.min} max={LIMITS.cycle.max} onChange={setCycleLen} />
-      {cycleLen > LIMITS.cycle.normalMax ? <Text style={styles.warn}>الدورة الأطول من 35 يوم تستاهل مراجعة طبيبتكِ.</Text> : null}
-      <Stepper label="كم يوم يستمر النزول؟" value={periodLen} unit="أيام" min={LIMITS.period.min} max={LIMITS.period.max} onChange={setPeriodLen} />
-      <Text style={styles.hint}>ما تعرفين بالضبط؟ خليها 28 و5، وتكدرين تعدلينها بعدين.</Text>
+      <Stepper label={tr('كم يوم تطول دورتكِ عادةً؟', 'How long is your cycle usually?')} hint={tr('من أول يوم نزول لأول يوم بالدورة الجاية', 'From the first day of one period to the first day of the next')} value={cycleLen} unit={tr('يوم', 'days')} min={LIMITS.cycle.min} max={LIMITS.cycle.max} onChange={setCycleLen} />
+      {cycleLen > LIMITS.cycle.normalMax ? <Text style={styles.warn}>{tr('الدورة الأطول من 35 يوم تستاهل مراجعة طبيبتكِ.', 'A cycle longer than 35 days is worth checking with your doctor.')}</Text> : null}
+      <Stepper label={tr('كم يوم يستمر النزول؟', 'How many days does bleeding last?')} value={periodLen} unit={tr('أيام', 'days')} min={LIMITS.period.min} max={LIMITS.period.max} onChange={setPeriodLen} />
+      <Text style={styles.hint}>{tr('ما تعرفين بالضبط؟ خليها 28 و5، وتكدرين تعدلينها بعدين.', 'Not sure? Leave it at 28 and 5, you can change it later.')}</Text>
     </View>
   );
 
   return (
     <Screen maxWidth={two ? 'content' : 'reading'}>
       <ScrollView contentContainerStyle={[{ padding: L.gutter, gap: 14, flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Text style={styles.setupTitle} accessibilityRole="header">خلينا نتعرف على دورتكِ</Text>
+        <Text style={styles.setupTitle} accessibilityRole="header">{tr('خلينا نتعرف على دورتكِ', 'Let\'s get to know your cycle')}</Text>
         {two ? (
           <Grid minItem={320} max={2} gap={16}>
             {dateCard}
@@ -235,11 +236,11 @@ function Setup({ initial, onSave, onCancel }: { initial: CycleSettings | null; o
         )}
         <View style={{ gap: 10, marginTop: 4 }}>
           <View style={{ opacity: picked ? 1 : 0.5 }} pointerEvents={picked ? 'auto' : 'none'}>
-            <PrimaryButton label={picked ? 'حفظ' : 'اختاري تاريخ آخر دورة'} onPress={() => picked && onSave({ lastStart: picked, cycleLen, periodLen })} />
+            <PrimaryButton label={picked ? tr('حفظ', 'Save') : tr('اختاري تاريخ آخر دورة', 'Pick the date of your last period')} onPress={() => picked && onSave({ lastStart: picked, cycleLen, periodLen })} />
           </View>
           {onCancel ? (
             <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel}>
-              <Text style={styles.cancelText}>إلغاء</Text>
+              <Text style={styles.cancelText}>{tr('إلغاء', 'Cancel')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -256,7 +257,7 @@ function AddPeriod({ logged, onSave, onCancel }: { logged: (k: string) => boolea
   const [start, setStart] = useState<string | null>(null);
   const [end, setEnd] = useState<string | null>(null);
   const moveMonth = (d: number) => setYm(({ y, m }) => ({ y: y + Math.floor((m + d) / 12), m: (m + d + 12) % 12 }));
-  const nice = (k: string) => { const p = fromKey(k); return `${p.getDate()} ${AR_MONTHS[p.getMonth()]}`; };
+  const nice = (k: string) => { const p = fromKey(k); return `${p.getDate()} ${monthName(p.getMonth())}`; };
   const pick = (k: string) => {
     if (!start || end || k < start) { setStart(k); setEnd(null); }
     else if (k === start) setEnd(null);
@@ -265,18 +266,18 @@ function AddPeriod({ logged, onSave, onCancel }: { logged: (k: string) => boolea
   return (
     <Screen maxWidth="reading">
       <ScrollView contentContainerStyle={[{ padding: L.gutter, gap: 14, flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} showsVerticalScrollIndicator={false}>
-        <Text style={styles.setupTitle} accessibilityRole="header">إضافة دورة</Text>
+        <Text style={styles.setupTitle} accessibilityRole="header">{tr('إضافة دورة', 'Add period')}</Text>
         <View style={[styles.card, styles.glass]}>
-          <Text style={styles.q}>{!start ? 'شوكت بدأت الدورة؟' : 'وشوكت خلصت؟'}</Text>
-          <Text style={styles.hint}>{!start ? 'اضغطي على أول يوم نزلت بيه 🌸' : 'اضغطي على آخر يوم، أو احفظي بدونه إذا بعدها مستمرة.'}</Text>
+          <Text style={styles.q}>{!start ? tr('شوكت بدأت الدورة؟', 'When did your period start?') : tr('وشوكت خلصت؟', 'And when did it end?')}</Text>
+          <Text style={styles.hint}>{!start ? tr('اضغطي على أول يوم نزلت بيه 🌸', 'Tap the first day of bleeding 🌸') : tr('اضغطي على آخر يوم، أو احفظي بدونه إذا بعدها مستمرة.', 'Tap the last day, or save without it if it\'s still going.')}</Text>
           <MonthCalendar year={ym.y} month={ym.m} onMonth={moveMonth} settings={null} selected={start} selectedEnd={end} onPick={pick} maxKey={toKey(now)} logged={logged} />
-          {start && logged(start) ? <Text style={styles.warn}>هذا اليوم ضمن دورة مسجّلة، راح تتحدّث.</Text> : null}
+          {start && logged(start) ? <Text style={styles.warn}>{tr('هذا اليوم ضمن دورة مسجّلة، راح تتحدّث.', 'This day is inside a logged period; it will be updated.')}</Text> : null}
         </View>
         <View style={{ opacity: start ? 1 : 0.5 }} pointerEvents={start ? 'auto' : 'none'}>
-          <PrimaryButton label={start ? `حفظ: ${nice(start)}${end ? ' ← ' + nice(end) : ''}` : 'اختاري تاريخ البداية'} onPress={() => start && onSave(start, end)} />
+          <PrimaryButton label={start ? tr(`حفظ: ${nice(start)}${end ? ' ← ' + nice(end) : ''}`, `Save: ${nice(start)}${end ? ' → ' + nice(end) : ''}`) : tr('اختاري تاريخ البداية', 'Pick the start date')} onPress={() => start && onSave(start, end)} />
         </View>
         <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel}>
-          <Text style={styles.cancelText}>إلغاء</Text>
+          <Text style={styles.cancelText}>{tr('إلغاء', 'Cancel')}</Text>
         </Pressable>
       </ScrollView>
     </Screen>
@@ -289,11 +290,11 @@ function Stepper({ label, hint, value, unit, min, max, onChange }: { label: stri
       <Text style={styles.q}>{label}</Text>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       <View style={styles.stepper}>
-        <StepBtn label={`زيادة ${label}`} sign="+" disabled={value >= max} onPress={() => onChange(Math.min(max, value + 1))} />
+        <StepBtn label={tr(`زيادة ${label}`, `Increase ${label}`)} sign="+" disabled={value >= max} onPress={() => onChange(Math.min(max, value + 1))} />
         <Text style={styles.stepVal} accessibilityLiveRegion="polite">
           {value} <Text style={styles.stepUnit}>{unit}</Text>
         </Text>
-        <StepBtn label={`نقصان ${label}`} sign="−" disabled={value <= min} onPress={() => onChange(Math.max(min, value - 1))} />
+        <StepBtn label={tr(`نقصان ${label}`, `Decrease ${label}`)} sign="−" disabled={value <= min} onPress={() => onChange(Math.max(min, value - 1))} />
       </View>
     </View>
   );
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
   q: { fontFamily: F.bodySemi, fontSize: 15, color: C.ink },
   hint: { fontFamily: F.body, fontSize: 12.5, lineHeight: 20, color: C.muted, marginBottom: 6 },
   warn: { fontFamily: F.body, fontSize: 12.5, lineHeight: 20, color: '#9A4B26' },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.white, borderRadius: 24, padding: 4, borderWidth: 1.5, borderColor: C.lilacLight },
+  stepper: { flexDirection: currentLang() === 'en' ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.white, borderRadius: 24, padding: 4, borderWidth: 1.5, borderColor: C.lilacLight },
   stepBtn: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, backgroundColor: C.lilacBg, alignItems: 'center', justifyContent: 'center' },
   stepSign: { fontFamily: F.bodySemi, fontSize: 22, color: C.plum, lineHeight: 26 },
   stepVal: { fontFamily: F.title, fontSize: 24, color: C.plum },

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Bullets, Btn, Card, H2, Notice, P, Page } from '../components/ui';
 import { useStored } from '../lib/store';
 import { C, F } from '../lib/theme';
+import { tr } from '../lib/i18n';
 
 /**
  * The nutrition plan offer: first week free, then $10 once for pregnancy and breastfeeding.
@@ -15,36 +16,36 @@ export default function Subscribe() {
   const startTrial = () => { if (!start) setStart(Date.now()); router.replace('/nutrition-plan'); };
 
   return (
-    <Page title="خطة غذائي" back="/nutrition">
+    <Page title={tr('خطة غذائي', 'My nutrition plan')} back="/nutrition">
       <Card tone="#F4EFFB">
-        <H2>تغذية جيدة ومفيدة لكِ ولطفلكِ</H2>
-        <P color={C.muted}>كل اللي تحتاجينه حتى تاكلين صح طول الحمل والرضاعة</P>
+        <H2>{tr('تغذية جيدة ومفيدة لكِ ولطفلكِ', 'Good, nourishing food for you and your baby')}</H2>
+        <P color={C.muted}>{tr('كل اللي تحتاجينه حتى تاكلين صح طول الحمل والرضاعة', 'Everything you need to eat well through pregnancy and breastfeeding')}</P>
         <Bullets items={[
-          'خطة وجبات يومية بأكل عربي مألوف ومتنوّع وبديل لكل وجبة',
-          'حساب البروتين والكربوهيدرات والدهون والسعرات حسب احتياجكِ وحالتكِ الصحية',
-          'متابعة زيادة وزن صحية أثناء الحمل',
-          '«اسأليني» لأسئلتكِ أثناء الحمل وبعد الولادة',
-          'خطة للرضاعة وما بعد الولادة',
+          tr('خطة وجبات يومية بأكل عربي مألوف ومتنوّع وبديل لكل وجبة', 'A daily meal plan with familiar, varied dishes and a swap for every meal'),
+          tr('حساب البروتين والكربوهيدرات والدهون والسعرات حسب احتياجكِ وحالتكِ الصحية', 'Protein, carbs, fat and calories worked out for your needs and health'),
+          tr('متابعة زيادة وزن صحية أثناء الحمل', 'Tracking healthy weight gain in pregnancy'),
+          tr('«اسأليني» لأسئلتكِ أثناء الحمل وبعد الولادة', '“Ask me” for your questions in pregnancy and after birth'),
+          tr('خطة للرضاعة وما بعد الولادة', 'A plan for breastfeeding and after birth'),
         ]} />
       </Card>
 
       <Card>
         <View style={styles.price}>
-          <View style={{ flex: 1 }}><Text style={styles.pTitle}>الأسبوع الأول</Text><Text style={styles.pSub}>من أول ما تفتحين الخطة</Text></View>
-          <Text style={styles.pVal}>مجاناً</Text>
+          <View style={{ flex: 1 }}><Text style={styles.pTitle}>{tr('الأسبوع الأول', 'First week')}</Text><Text style={styles.pSub}>{tr('من أول ما تفتحين الخطة', 'from the day you open the plan')}</Text></View>
+          <Text style={styles.pVal}>{tr('مجاناً', 'Free')}</Text>
         </View>
         <View style={styles.price}>
-          <View style={{ flex: 1 }}><Text style={styles.pTitle}>بعدها: الحمل + الرضاعة</Text><Text style={styles.pSub}>دفعة وحدة بدون تجديد</Text></View>
+          <View style={{ flex: 1 }}><Text style={styles.pTitle}>{tr('بعدها: الحمل + الرضاعة', 'Then: pregnancy + breastfeeding')}</Text><Text style={styles.pSub}>{tr('دفعة وحدة بدون تجديد', 'one payment, no renewal')}</Text></View>
           <Text style={styles.pVal}>$10</Text>
         </View>
       </Card>
 
-      <Btn label={start ? 'كمّلي أسبوعكِ المجاني' : 'ابدئي أسبوعكِ المجاني'} onPress={startTrial} />
-      <Btn kind="ghost" label="اشتركي بـ 10$" onPress={() => setAskPay(true)} />
+      <Btn label={start ? tr('كمّلي أسبوعكِ المجاني', 'Continue your free week') : tr('ابدئي أسبوعكِ المجاني', 'Start your free week')} onPress={startTrial} />
+      <Btn kind="ghost" label={tr('اشتركي بـ 10$', 'Subscribe for $10')} onPress={() => setAskPay(true)} />
       {askPay ? (
-        <Notice tone="info" title="الدفع داخل التطبيق راح يتفعّل قريباً" body="هسه تگدرين تستعملين الأسبوع المجاني كامل. أول ما يتفعّل الدفع (زين كاش، كي كارد وغيرها) نخبّركِ هنا." />
+        <Notice tone="info" title={tr('الدفع داخل التطبيق راح يتفعّل قريباً', 'In-app payment is coming soon')} body={tr('هسه تگدرين تستعملين الأسبوع المجاني كامل. أول ما يتفعّل الدفع (زين كاش، كي كارد وغيرها) نخبّركِ هنا.', 'For now you can use the whole free week. We\'ll let you know here as soon as payment is ready.')} />
       ) : null}
-      <P center size={12} color={C.muted}>التجربة المجانية ما تحتاج بطاقة، وما ينسحب منكِ أي مبلغ تلقائياً.</P>
+      <P center size={12} color={C.muted}>{tr('التجربة المجانية ما تحتاج بطاقة، وما ينسحب منكِ أي مبلغ تلقائياً.', 'The free trial needs no card, and nothing is ever charged automatically.')}</P>
     </Page>
   );
 }

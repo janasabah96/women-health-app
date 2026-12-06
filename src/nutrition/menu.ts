@@ -225,7 +225,8 @@ const RECIPES = [
   ['فتوش|تبولة|سلطة', ['قطّعي الخضار والأعشاب واغسليها زين.', 'تتبيلة: ليمون و' + OIL + '، والخبز محمّص بالفرن مو مقلي.']],
   ['.', ['جهّزي المكونات بالكميات المكتوبة بالضبط.', 'أي لحم أو بيض أو سمك لازم يستوي تماماً.', 'للطبخ ' + OIL + '.']]
 ];
-const recipeFor = dish => (RECIPES.find(([k]) => new RegExp(k).test(dish)) || RECIPES[RECIPES.length - 1])[1];
+const recipeIndex = dish => { const i = RECIPES.findIndex(([k]) => new RegExp(k).test(dish)); return i < 0 ? RECIPES.length - 1 : i; };
+const recipeFor = dish => RECIPES[recipeIndex(dish)][1];
 
 const STARCH = /رز|تمن|خبز|بطاطا|باستا|برغل|بيلاف|كسكس|نودلز|كينوا|صمون|توست|روتي|مجدّرة|كشري|كتشري|ميه/;
 const qty = (t, f, diab, snack) => t.replace(/\{(\d+)\}( غ| مل)?([^+·]*)/g, (m, n, u, rest) => { let k = f; if (snack && u === ' مل') k = Math.min(k, 250 / Number(n)); if (/^\s*(تونة|سردين)/.test(rest)) k = Math.min(k, 120 / Number(n)); if (diab && STARCH.test(rest)) k *= 0.6; if (!u && /^\s*توست/.test(rest)) return Math.min(2, Math.max(1, Math.round(Number(n) * k))) + rest; const step = u === ' مل' ? 10 : 5; return Math.max(step, Math.round(Number(n) * k / step) * step) + (u || '') + rest; });
@@ -352,4 +353,4 @@ function carbFit(dish, maxG) {
 
 
 /** untyped data copied from the prototype */
-export const menu: any = { CUI, LANG_CUI, LANG_NAME, POOL_B, POOL_S, POOL_L, POOL_D, fill20, recipeFor, qty, GLUTEN, LACT, foodIcons, COND_LIST, ALLERGY_LIST, ACT_LIST, FEED_LIST, FETUS_LIST, MISSING_AR, MEAL_AR, BMI_AR, FLAG_AR, FLAG_POST, LOOK, CARE, carbFit };
+export const menu: any = { CUI, LANG_CUI, LANG_NAME, POOL_B, POOL_S, POOL_L, POOL_D, fill20, recipeFor, recipeIndex, qty, GLUTEN, LACT, foodIcons, COND_LIST, ALLERGY_LIST, ACT_LIST, FEED_LIST, FETUS_LIST, MISSING_AR, MEAL_AR, BMI_AR, FLAG_AR, FLAG_POST, LOOK, CARE, carbFit };

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInpu
 import Svg, { Path } from 'react-native-svg';
 import { MAX_WIDTH, TOUCH, useLayout } from '../lib/layout';
 import { C, F, shadow } from '../lib/theme';
+import { currentLang, tr } from '../lib/i18n';
 import { Screen } from './Screen';
 
 export const ICON = {
@@ -29,29 +30,33 @@ export const ICON = {
   share: 'M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
 };
 
+/** arrows that point "back" or "forward" are mirrored for left-to-right English */
+const DIRECTIONAL = new Set<string>([ICON.back, ICON.chevL, ICON.chevR]);
+
 export function Icon({ d, size = 22, color = C.plum, width = 2 }: { d: string; size?: number; color?: string; width?: number }) {
+  const mirror = currentLang() === 'en' && DIRECTIONAL.has(d);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" style={mirror ? { transform: [{ scaleX: -1 }] } : undefined}>
       <Path d={d} />
     </Svg>
   );
 }
 
-export type Tab = { href: Href; label: string; icon: string; key: string };
+export type Tab = { href: Href; label: string; en: string; icon: string; key: string };
 
 export const CYCLE_TABS: Tab[] = [
-  { key: 'home', href: '/cycle', label: 'الرئيسية', icon: ICON.home },
-  { key: 'log', href: '/cycle-log', label: 'سجلّي', icon: ICON.calendar },
-  { key: 'tips', href: '/cycle-tips', label: 'نصائح', icon: ICON.heart },
-  { key: 'me', href: '/settings', label: 'حسابي', icon: ICON.user },
+  { key: 'home', href: '/cycle', label: 'الرئيسية', en: 'Home', icon: ICON.home },
+  { key: 'log', href: '/cycle-log', label: 'سجلّي', en: 'My log', icon: ICON.calendar },
+  { key: 'tips', href: '/cycle-tips', label: 'نصائح', en: 'Tips', icon: ICON.heart },
+  { key: 'me', href: '/settings', label: 'حسابي', en: 'Account', icon: ICON.user },
 ];
 
 export const PREG_TABS: Tab[] = [
-  { key: 'baby', href: '/pregnancy', label: 'طفلي', icon: ICON.heart },
-  { key: 'measures', href: '/measures', label: 'قياساتي', icon: ICON.chart },
-  { key: 'ask', href: '/ask', label: 'اسأليني', icon: ICON.chat },
-  { key: 'food', href: '/nutrition', label: 'غذائي', icon: ICON.food },
-  { key: 'more', href: '/menu', label: 'المزيد', icon: ICON.menu },
+  { key: 'baby', href: '/pregnancy', label: 'طفلي', en: 'Baby', icon: ICON.heart },
+  { key: 'measures', href: '/measures', label: 'قياساتي', en: 'Measures', icon: ICON.chart },
+  { key: 'ask', href: '/ask', label: 'اسأليني', en: 'Ask me', icon: ICON.chat },
+  { key: 'food', href: '/nutrition', label: 'غذائي', en: 'Food', icon: ICON.food },
+  { key: 'more', href: '/menu', label: 'المزيد', en: 'More', icon: ICON.menu },
 ];
 
 export function TabBar({ tabs, active }: { tabs: Tab[]; active: string }) {
@@ -65,10 +70,10 @@ export function TabBar({ tabs, active }: { tabs: Tab[]; active: string }) {
             onPress={() => !on && router.replace(t.href)}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={t.label}
+            accessibilityLabel={tr(t.label, t.en)}
             style={styles.tab}>
             <Icon d={t.icon} color={on ? '#8D7CC4' : C.muted} />
-            <Text style={[styles.tabLabel, on && { color: '#8D7CC4', fontFamily: F.bodySemi }]} numberOfLines={1}>{t.label}</Text>
+            <Text style={[styles.tabLabel, on && { color: '#8D7CC4', fontFamily: F.bodySemi }]} numberOfLines={1}>{tr(t.label, t.en)}</Text>
           </Pressable>
         );
       })}
@@ -104,7 +109,7 @@ export function Page({
     <Screen maxWidth="wide">
       <View style={[styles.header, { paddingHorizontal: L.gutter }]}>
         {back ? (
-          <Pressable onPress={() => goBack(back)} accessibilityRole="button" accessibilityLabel="رجوع" style={styles.round}>
+          <Pressable onPress={() => goBack(back)} accessibilityRole="button" accessibilityLabel={tr('رجوع', 'Back')} style={styles.round}>
             <Icon d={ICON.back} size={20} width={2.4} />
           </Pressable>
         ) : null}
@@ -242,7 +247,7 @@ export function Row({ left, right, onPress, dot }: { left: string; right?: strin
   );
 }
 
-export function Disclaimer({ text = 'التطبيق للتوعية والمتابعة، ولا يغني عن طبيبتكِ.' }: { text?: string }) {
+export function Disclaimer({ text = tr('التطبيق للتوعية والمتابعة، ولا يغني عن طبيبتكِ.', 'This app is for awareness and tracking; it does not replace your doctor.') }: { text?: string }) {
   return <Text style={styles.disclaimer}>{text}</Text>;
 }
 
@@ -250,7 +255,7 @@ export function Disclaimer({ text = 'التطبيق للتوعية والمتا�
 export function Dialog({ children, onDismiss }: { children: ReactNode; onDismiss?: () => void }) {
   return (
     <View style={styles.backdrop} accessibilityViewIsModal>
-      {onDismiss ? <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel="إغلاق" /> : null}
+      {onDismiss ? <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessibilityLabel={tr('إغلاق', 'Close')} /> : null}
       <View style={styles.dialog}>
         <ScrollView contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
       </View>
@@ -280,7 +285,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: '#8D7CC4' },
   chipText: { fontFamily: F.bodyMedium, fontSize: 13, color: '#5C4F86' },
   label: { fontFamily: F.body, fontSize: 12.5, color: C.muted },
-  input: { minHeight: TOUCH.min, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: '#FFFFFF', paddingHorizontal: 14, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: 'right' },
+  input: { minHeight: TOUCH.min, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: '#FFFFFF', paddingHorizontal: 14, fontFamily: F.body, fontSize: 16, color: C.ink },
   notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderRadius: 18, padding: 12 },
   noticeTitle: { fontFamily: F.bodySemi, fontSize: 14, lineHeight: 22 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH.min, borderBottomWidth: 1, borderBottomColor: '#F2ECF7' },

@@ -3,32 +3,33 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Bullets, Btn, Card, Chips, Dialog, H2, Icon, ICON, Notice, P, Page } from '../components/ui';
 import { MonthCalendar } from '../components/MonthCalendar';
-import { AR_MONTHS, fromKey, toKey } from '../lib/cycle';
+import { fromKey, monthName, toKey } from '../lib/cycle';
 import { startNoise, stopNoise } from '../lib/noise';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { DATA, useStored } from '../lib/store';
+import { currentLang, plural, tr } from '../lib/i18n';
 import { C, F } from '../lib/theme';
 
 type Baby = { name: string; sex: 'm' | 'f'; date: string };
 const DAY = 864e5;
-const MOODS = ['ممتازة', 'جيدة', 'متعبة', 'حزينة', 'قلقة'];
+const MOODS = [tr('ممتازة', 'Great'), tr('جيدة', 'Good'), tr('متعبة', 'Tired'), tr('حزينة', 'Sad'), tr('قلقة', 'Anxious')];
 const TIPS = [
-  'كوب ماي ويه كل رضعة، جسمكِ يحتاجه 💧',
-  'شوربة عدس دافية تنطيكِ حديد وراحة.',
-  'تمرتين ويه الفطور، طاقة لطيفة لصباحكِ.',
-  'خلي سناك صغير جنبكِ وقت الرضاعة: مكسرات أو فاكهة.',
-  'بيضة مسلوقة، بروتين سهل يساعد جسمكِ يتعافى.',
-  'لبن أو حليب باليوم، كالسيوم إلكِ ولعظامكِ.',
-  'خضرة ورقية بوجبتكِ، مثل السبانخ، تعوّض الحديد.',
-  'كلي على مهلكِ، حتى لو وجبة صغيرة، المهم لا تفوّتيها.',
-  'الشوفان بالصبح يشبعكِ ويريح معدتكِ.',
-  'فاكهة ملونة باليوم، فيتامينات تساعد على شفاء الجروح 🍊',
+  tr('كوب ماي ويه كل رضعة، جسمكِ يحتاجه 💧', 'A glass of water with every feed; your body needs it 💧'),
+  tr('شوربة عدس دافية تنطيكِ حديد وراحة.', 'Warm lentil soup gives you iron and comfort.'),
+  tr('تمرتين ويه الفطور، طاقة لطيفة لصباحكِ.', 'Two dates with breakfast, gentle energy for your morning.'),
+  tr('خلي سناك صغير جنبكِ وقت الرضاعة: مكسرات أو فاكهة.', 'Keep a small snack beside you while feeding: nuts or fruit.'),
+  tr('بيضة مسلوقة، بروتين سهل يساعد جسمكِ يتعافى.', 'A boiled egg: easy protein that helps your body recover.'),
+  tr('لبن أو حليب باليوم، كالسيوم إلكِ ولعظامكِ.', 'Yoghurt or milk every day: calcium for you and your bones.'),
+  tr('خضرة ورقية بوجبتكِ، مثل السبانخ، تعوّض الحديد.', 'Leafy greens like spinach in your meal help restore iron.'),
+  tr('كلي على مهلكِ، حتى لو وجبة صغيرة، المهم لا تفوّتيها.', 'Eat slowly, even a small meal; just don\'t skip it.'),
+  tr('الشوفان بالصبح يشبعكِ ويريح معدتكِ.', 'Oats in the morning fill you up and are kind to your stomach.'),
+  tr('فاكهة ملونة باليوم، فيتامينات تساعد على شفاء الجروح 🍊', 'Colourful fruit every day: vitamins that help healing 🍊'),
 ];
-const NOISES = ['صوت المطر 🌧️', 'أمواج البحر 🌊', 'صوت المروحة', 'نبض القلب 💗', 'شششش الهادئة'];
+const NOISES = [tr('صوت المطر 🌧️', 'Rain 🌧️'), tr('أمواج البحر 🌊', 'Sea waves 🌊'), tr('صوت المروحة', 'Fan'), tr('نبض القلب 💗', 'Heartbeat 💗'), tr('شششش الهادئة', 'Gentle shushing')];
 
-const dw = (n: number) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`);
-const ww = (n: number) => (n === 1 ? 'أسبوع' : n === 2 ? 'أسبوعين' : n <= 10 ? `${n} أسابيع` : `${n} أسبوع`);
-const mw = (n: number) => (n === 1 ? 'شهر' : n === 2 ? 'شهرين' : n <= 10 ? `${n} أشهر` : `${n} شهر`);
+const dw = (n: number) => currentLang() === 'en' ? plural(n, 'day', 'days') : (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوم`);
+const ww = (n: number) => currentLang() === 'en' ? plural(n, 'week', 'weeks') : (n === 1 ? 'أسبوع' : n === 2 ? 'أسبوعين' : n <= 10 ? `${n} أسابيع` : `${n} أسبوع`);
+const mw = (n: number) => currentLang() === 'en' ? plural(n, 'month', 'months') : (n === 1 ? 'شهر' : n === 2 ? 'شهرين' : n <= 10 ? `${n} أشهر` : `${n} شهر`);
 
 /** After birth: the baby's real age and tips by age, the mother's mood, feeds today, safe sleep, warning signs. */
 export default function Postpartum() {
@@ -50,51 +51,51 @@ export default function Postpartum() {
   const since = (k: string) => Math.round((Date.UTC(todayD.getFullYear(), todayD.getMonth(), todayD.getDate()) - (d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))(fromKey(k))) / DAY);
 
   const page = (body: ReactNode) => (
-    <Page title={baby ? `مبروك يا ${mom || 'حبيبتي'}!` : 'بعد الولادة'} back="/menu"
-      right={<Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel="الإعدادات" style={styles.round}><Icon d={ICON.settings} size={20} /></Pressable>}
+    <Page title={baby ? tr(`مبروك يا ${mom || 'حبيبتي'}!`, `Congratulations, ${mom || 'lovely'}!`) : tr('بعد الولادة', 'After birth')} back="/menu"
+      right={<Pressable onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={tr('الإعدادات', 'Settings')} style={styles.round}><Icon d={ICON.settings} size={20} /></Pressable>}
       overlay={asking ? <BabyForm initial={baby} todayKey={todayKey} since={since} onCancel={baby ? () => setAsking(false) : undefined}
         onSave={b => { setBaby(b); setItem(KEYS.mode, 'postpartum'); setAsking(false); }} /> : undefined}>
       {body}
     </Page>
   );
-  if (!baby) return page(<P center color={C.muted}>خبّرينا عن طفلكِ حتى نتابع عمره ونصائحه 💚</P>);
+  if (!baby) return page(<P center color={C.muted}>{tr('خبّرينا عن طفلكِ حتى نتابع عمره ونصائحه 💚', 'Tell us about your baby so we can follow their age and tips 💚')}</P>);
 
-  const bn = baby.name || 'طفلكِ', girl = baby.sex === 'f';
+  const bn = baby.name || tr('طفلكِ', 'your baby'), girl = baby.sex === 'f';
   const g = (m: string, f: string) => (girl ? f : m);
   const age = Math.max(0, since(baby.date));
   const bd = fromKey(baby.date);
   let months = (todayD.getFullYear() - bd.getFullYear()) * 12 + todayD.getMonth() - bd.getMonth();
   if (todayD.getDate() < bd.getDate()) months--;
-  const A = g('عمره ', 'عمرها ');
-  const ageLabel = age === 0 ? g('وُلد اليوم', 'وُلدت اليوم') : age < 14 ? A + dw(age) : age < 61 ? A + ww(Math.floor(age / 7)) : A + mw(months);
-  const BT: [string, string] = age < 7 ? [`أول أيام ${bn}`, g(`${bn} ينام أغلب اليوم ويصحى حتى يرضع. حضنه جلد لجلد يهدّيه ويقوّي الرضاعة 💚`, `${bn} تنام أغلب اليوم وتصحى حتى ترضع. حضنها جلد لجلد يهدّيها ويقوّي الرضاعة 💚`)]
-    : age < 14 ? ['السرّة', 'الحبل السري يجف ويسقط غالباً بأول أسبوعين. خليه نظيف وناشف، وراجعي إذا شفتي احمرار أو ريحة.']
-    : age < 42 ? ['البكاء طبيعي', g(`ممكن يزيد بكاء ${bn} بهالأسابيع، وهذا شائع. الحضن والهز الهادئ يريحونه، وأنتِ هم ارتاحي.`, `ممكن يزيد بكاء ${bn} بهالأسابيع، وهذا شائع. الحضن والهز الهادئ يريحونها، وأنتِ هم ارتاحي.`)]
-    : age < 61 ? ['أول ابتسامة 😊', g(`بهالعمر ممكن تشوفين أول ابتسامة من ${bn}. احچي وياه وابتسمي، يتعلم منكِ. ولا تنسين مواعيد فحصه وتطعيماته.`, `بهالعمر ممكن تشوفين أول ابتسامة من ${bn}. احچي وياها وابتسمي، تتعلم منكِ. ولا تنسين مواعيد فحصها وتطعيماتها.`)]
-    : months < 4 ? ['وقت البطن', g(`خلي ${bn} على بطنه دقايق قليلة وهو صاحي وتحت عينكِ، يقوّي رقبته وظهره.`, `خلي ${bn} على بطنها دقايق قليلة وهي صاحية وتحت عينكِ، يقوّي رقبتها وظهرها.`)]
-    : months < 6 ? ['يمسك ويضحك', g(`${bn} يبدأ يمسك الأشياء ويضحك بصوت. الرضاعة تكفيه لحد ما طبيبته تقرر وقت الأكل.`, `${bn} تبدأ تمسك الأشياء وتضحك بصوت. الرضاعة تكفيها لحد ما طبيبتها تقرر وقت الأكل.`)]
-    : ['أول أكلة', g(`صار وقت تعرّفين ${bn} على أكل مهروس ناعم، بعد ما تتأكدين ويا طبيبته. شوية شوية وبصبر 💚`, `صار وقت تعرّفين ${bn} على أكل مهروس ناعم، بعد ما تتأكدين ويا طبيبتها. شوية شوية وبصبر 💚`)];
+  const A = g(tr('عمره ', 'Age '), tr('عمرها ', 'Age '));
+  const ageLabel = age === 0 ? g(tr('وُلد اليوم', 'Born today'), tr('وُلدت اليوم', 'Born today')) : age < 14 ? A + dw(age) : age < 61 ? A + ww(Math.floor(age / 7)) : A + mw(months);
+  const BT: [string, string] = age < 7 ? [tr(`أول أيام ${bn}`, `${bn}'s first days`), g(tr(`${bn} ينام أغلب اليوم ويصحى حتى يرضع. حضنه جلد لجلد يهدّيه ويقوّي الرضاعة 💚`, `${bn} sleeps most of the day and wakes to feed. Skin-to-skin cuddles calm him and help feeding 💚`), tr(`${bn} تنام أغلب اليوم وتصحى حتى ترضع. حضنها جلد لجلد يهدّيها ويقوّي الرضاعة 💚`, `${bn} sleeps most of the day and wakes to feed. Skin-to-skin cuddles calm her and help feeding 💚`))]
+    : age < 14 ? [tr('السرّة', 'Umbilical cord'), tr('الحبل السري يجف ويسقط غالباً بأول أسبوعين. خليه نظيف وناشف، وراجعي إذا شفتي احمرار أو ريحة.', 'The cord stump usually dries and falls off in the first two weeks. Keep it clean and dry, and get it checked if you see redness or a smell.')]
+    : age < 42 ? [tr('البكاء طبيعي', 'Crying is normal'), g(tr(`ممكن يزيد بكاء ${bn} بهالأسابيع، وهذا شائع. الحضن والهز الهادئ يريحونه، وأنتِ هم ارتاحي.`, `${bn} may cry more in these weeks, and that's common. Cuddles and gentle rocking soothe him, and you rest too.`), tr(`ممكن يزيد بكاء ${bn} بهالأسابيع، وهذا شائع. الحضن والهز الهادئ يريحونها، وأنتِ هم ارتاحي.`, `${bn} may cry more in these weeks, and that's common. Cuddles and gentle rocking soothe her, and you rest too.`))]
+    : age < 61 ? [tr('أول ابتسامة 😊', 'First smile 😊'), g(tr(`بهالعمر ممكن تشوفين أول ابتسامة من ${bn}. احچي وياه وابتسمي، يتعلم منكِ. ولا تنسين مواعيد فحصه وتطعيماته.`, `Around this age you may see ${bn}'s first smile. Talk and smile with him; he learns from you. Don't forget his check-ups and vaccinations.`), tr(`بهالعمر ممكن تشوفين أول ابتسامة من ${bn}. احچي وياها وابتسمي، تتعلم منكِ. ولا تنسين مواعيد فحصها وتطعيماتها.`, `Around this age you may see ${bn}'s first smile. Talk and smile with her; she learns from you. Don't forget her check-ups and vaccinations.`))]
+    : months < 4 ? [tr('وقت البطن', 'Tummy time'), g(tr(`خلي ${bn} على بطنه دقايق قليلة وهو صاحي وتحت عينكِ، يقوّي رقبته وظهره.`, `Put ${bn} on his tummy for a few minutes while awake and watched; it strengthens his neck and back.`), tr(`خلي ${bn} على بطنها دقايق قليلة وهي صاحية وتحت عينكِ، يقوّي رقبتها وظهرها.`, `Put ${bn} on her tummy for a few minutes while awake and watched; it strengthens her neck and back.`))]
+    : months < 6 ? [tr('يمسك ويضحك', 'Grabbing and laughing'), g(tr(`${bn} يبدأ يمسك الأشياء ويضحك بصوت. الرضاعة تكفيه لحد ما طبيبته تقرر وقت الأكل.`, `${bn} starts grabbing things and laughing out loud. Milk is enough until his doctor says it's time for food.`), tr(`${bn} تبدأ تمسك الأشياء وتضحك بصوت. الرضاعة تكفيها لحد ما طبيبتها تقرر وقت الأكل.`, `${bn} starts grabbing things and laughing out loud. Milk is enough until her doctor says it's time for food.`))]
+    : [tr('أول أكلة', 'First foods'), g(tr(`صار وقت تعرّفين ${bn} على أكل مهروس ناعم، بعد ما تتأكدين ويا طبيبته. شوية شوية وبصبر 💚`, `It's time to introduce ${bn} to smooth mashed food, after checking with his doctor. Little by little, with patience 💚`), tr(`صار وقت تعرّفين ${bn} على أكل مهروس ناعم، بعد ما تتأكدين ويا طبيبتها. شوية شوية وبصبر 💚`, `It's time to introduce ${bn} to smooth mashed food, after checking with her doctor. Little by little, with patience 💚`))];
   const sleep = [
-    g(`نوّمي ${bn} على ظهره، على فرشة مستوية وثابتة، وراسه مايل على أحد الجانبين لتجنّب خطر الاختناق إذا رجّع. بدّلي الجانب كل مرة، وبدون مخدة أو أداة تثبّت راسه.`, `نوّمي ${bn} على ظهرها، على فرشة مستوية وثابتة، وراسها مايل على أحد الجانبين لتجنّب خطر الاختناق إذا رجّعت. بدّلي الجانب كل مرة، وبدون مخدة أو أداة تثبّت راسها.`),
-    g('خلي سريره بغرفتكِ، بدون مخدات أو ألعاب أو أغطية ثقيلة.', 'خلي سريرها بغرفتكِ، بدون مخدات أو ألعاب أو أغطية ثقيلة.'),
-    g('لا تدفّيه زيادة؛ قطعة ملابس وحدة أكثر منكِ تكفي.', 'لا تدفّيها زيادة؛ قطعة ملابس وحدة أكثر منكِ تكفي.'),
-    g('بالنهار ضوء وحركة، وبالليل إضاءة خافتة وهدوء، حتى يتعلم الفرق.', 'بالنهار ضوء وحركة، وبالليل إضاءة خافتة وهدوء، حتى تتعلم الفرق.'),
-    months < 4 ? 'بهالعمر الطفل ينام تقريباً 14–17 ساعة باليوم، بفترات قصيرة.' : 'بهالعمر الطفل ينام تقريباً 12–15 ساعة باليوم، بين الليل والقيلولات.',
+    g(tr(`نوّمي ${bn} على ظهره، على فرشة مستوية وثابتة، وراسه مايل على أحد الجانبين لتجنّب خطر الاختناق إذا رجّع. بدّلي الجانب كل مرة، وبدون مخدة أو أداة تثبّت راسه.`, `Put ${bn} to sleep on his back, on a flat, firm mattress, with his head turned to one side to avoid choking if he spits up. Switch sides each time, with no pillow or head-positioning device.`), tr(`نوّمي ${bn} على ظهرها، على فرشة مستوية وثابتة، وراسها مايل على أحد الجانبين لتجنّب خطر الاختناق إذا رجّعت. بدّلي الجانب كل مرة، وبدون مخدة أو أداة تثبّت راسها.`, `Put ${bn} to sleep on her back, on a flat, firm mattress, with her head turned to one side to avoid choking if she spits up. Switch sides each time, with no pillow or head-positioning device.`)),
+    g(tr('خلي سريره بغرفتكِ، بدون مخدات أو ألعاب أو أغطية ثقيلة.', 'Keep his cot in your room, with no pillows, toys or heavy covers.'), tr('خلي سريرها بغرفتكِ، بدون مخدات أو ألعاب أو أغطية ثقيلة.', 'Keep her cot in your room, with no pillows, toys or heavy covers.')),
+    g(tr('لا تدفّيه زيادة؛ قطعة ملابس وحدة أكثر منكِ تكفي.', 'Don\'t overheat him; one more layer than you is enough.'), tr('لا تدفّيها زيادة؛ قطعة ملابس وحدة أكثر منكِ تكفي.', 'Don\'t overheat her; one more layer than you is enough.')),
+    g(tr('بالنهار ضوء وحركة، وبالليل إضاءة خافتة وهدوء، حتى يتعلم الفرق.', 'Light and activity by day, dim light and quiet at night, so he learns the difference.'), tr('بالنهار ضوء وحركة، وبالليل إضاءة خافتة وهدوء، حتى تتعلم الفرق.', 'Light and activity by day, dim light and quiet at night, so she learns the difference.')),
+    months < 4 ? tr('بهالعمر الطفل ينام تقريباً 14–17 ساعة باليوم، بفترات قصيرة.', 'At this age babies sleep about 14–17 hours a day, in short stretches.') : tr('بهالعمر الطفل ينام تقريباً 12–15 ساعة باليوم، بين الليل والقيلولات.', 'At this age babies sleep about 12–15 hours a day, between night and naps.'),
   ];
 
   const todays = feeds.filter(t => toKey(new Date(t)) === todayKey);
   const last = todays.length ? todays[todays.length - 1] : null;
   const mins = last ? Math.round((now - last) / 60000) : 0;
-  const lastText = !last ? '' : mins < 1 ? 'هسه' : mins < 60 ? `قبل ${mins} د` : `قبل ${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')} س`;
+  const lastText = !last ? '' : mins < 1 ? tr('هسه', 'just now') : mins < 60 ? tr(`قبل ${mins} د`, `${mins} min ago`) : tr(`قبل ${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')} س`, `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')} h ago`);
   const moodToday = mood?.day === todayKey ? mood.i : -1;
   const webAudio = Platform.OS === 'web';
 
   return page(
     <>
-      <Text style={styles.day}>{age === 0 ? 'يوم الولادة 💚' : `اليوم ${age} بعد الولادة`}</Text>
+      <Text style={styles.day}>{age === 0 ? tr('يوم الولادة 💚', 'Birth day 💚') : tr(`اليوم ${age} بعد الولادة`, `Day ${age} after birth`)}</Text>
       <View style={styles.babyRow}>
-        <Text style={styles.babyText}>{bn} · {ageLabel} · {bd.getDate()} {AR_MONTHS[bd.getMonth()]}</Text>
-        <Btn kind="soft" label="تعديل" onPress={() => setAsking(true)} />
+        <Text style={styles.babyText}>{bn} · {ageLabel} · {bd.getDate()} {monthName(bd.getMonth())}</Text>
+        <Btn kind="soft" label={tr('تعديل', 'Edit')} onPress={() => setAsking(true)} />
       </View>
 
       <Card tone="#EEF6F2">
@@ -103,38 +104,38 @@ export default function Postpartum() {
       </Card>
 
       <Card>
-        <H2>كيف حالكِ النفسية اليوم؟</H2>
+        <H2>{tr('كيف حالكِ النفسية اليوم؟', 'How are you feeling today?')}</H2>
         <Chips options={MOODS.map((l, i) => [String(i), l] as [string, string])} value={String(moodToday)} onChange={k => setMood({ day: todayKey, i: Number(k) })} />
         {moodToday >= 3 ? (
-          <Notice tone="note" title="مشاعركِ مهمة 💜" body="مشاعر الحزن والبكاء شائعة بأول أسبوعين. إذا استمرت أكثر من أسبوعين أو صارت ثقيلة، احچي ويا طبيبتكِ؛ هذا قوة مو ضعف." />
+          <Notice tone="note" title={tr('مشاعركِ مهمة 💜', 'Your feelings matter 💜')} body={tr('مشاعر الحزن والبكاء شائعة بأول أسبوعين. إذا استمرت أكثر من أسبوعين أو صارت ثقيلة، احچي ويا طبيبتكِ؛ هذا قوة مو ضعف.', 'Feeling low and tearful is common in the first two weeks. If it lasts more than two weeks or feels heavy, talk to your doctor; that\'s strength, not weakness.')} />
         ) : null}
       </Card>
 
       <Card tone="#FFF7E6">
-        <H2 color="#8A5A12">🥣 نصيحة اليوم</H2>
+        <H2 color="#8A5A12">{tr('🥣 نصيحة اليوم', '🥣 Today\'s tip')}</H2>
         <P color="#8A5A12">{TIPS[Math.floor(now / DAY) % TIPS.length]}</P>
       </Card>
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <H2>رضعات {bn} اليوم</H2>
-            <P size={12.5} color={C.muted}>{todays.length >= 8 ? 'أحسنتِ، ماشية زين 💚' : 'اضغطي + بعد كل رضعة'}</P>
+            <H2>{tr('رضعات', 'Feeds for')} {bn} {tr('اليوم', 'today')}</H2>
+            <P size={12.5} color={C.muted}>{todays.length >= 8 ? tr('أحسنتِ، ماشية زين 💚', 'Well done, you\'re doing great 💚') : tr('اضغطي + بعد كل رضعة', 'Tap + after every feed')}</P>
           </View>
-          <Pressable onPress={() => setFeeds(f => { const i = f.lastIndexOf(last as number); return last ? f.filter((_, k) => k !== i) : f; })} disabled={!last} accessibilityRole="button" accessibilityLabel="نقص رضعة" style={[styles.step, !last && { opacity: 0.4 }]}><Text style={styles.sign}>−</Text></Pressable>
+          <Pressable onPress={() => setFeeds(f => { const i = f.lastIndexOf(last as number); return last ? f.filter((_, k) => k !== i) : f; })} disabled={!last} accessibilityRole="button" accessibilityLabel={tr('نقص رضعة', 'Remove a feed')} style={[styles.step, !last && { opacity: 0.4 }]}><Text style={styles.sign}>−</Text></Pressable>
           <Text style={styles.feedN} accessibilityLiveRegion="polite">{todays.length}</Text>
-          <Pressable onPress={() => { const t = Date.now(); setNow(t); setFeeds(f => [...f.filter(x => t - x < 7 * DAY), t]); }} accessibilityRole="button" accessibilityLabel="أضيفي رضعة" style={[styles.step, { backgroundColor: '#7FB8A2' }]}><Text style={[styles.sign, { color: C.white }]}>+</Text></Pressable>
+          <Pressable onPress={() => { const t = Date.now(); setNow(t); setFeeds(f => [...f.filter(x => t - x < 7 * DAY), t]); }} accessibilityRole="button" accessibilityLabel={tr('أضيفي رضعة', 'Add a feed')} style={[styles.step, { backgroundColor: '#7FB8A2' }]}><Text style={[styles.sign, { color: C.white }]}>+</Text></Pressable>
         </View>
         <View style={styles.dots}>{Array.from({ length: 12 }, (_, i) => <View key={i} style={[styles.dot, { backgroundColor: i < todays.length ? '#7FB8A2' : '#E2EFE8' }]} />)}</View>
-        <P size={12} color={C.muted}>{last ? `آخر رضعة ${lastText} · ` : ''}حديث الولادة يرضع عادةً 8–12 مرة باليوم</P>
+        <P size={12} color={C.muted}>{last ? tr(`آخر رضعة ${lastText} · `, `Last feed ${lastText} · `) : ''}{tr('حديث الولادة يرضع عادةً 8–12 مرة باليوم', 'Newborns usually feed 8–12 times a day')}</P>
       </Card>
 
       <Card>
-        <H2>🌙 نوم {bn}</H2>
+        <H2>{tr('🌙 نوم', '🌙 Sleep')} {bn}</H2>
         <Bullets items={sleep} />
         {webAudio ? (
           <>
-            <Text style={styles.label}>الضوضاء البيضاء 🎧</Text>
+            <Text style={styles.label}>{tr('الضوضاء البيضاء 🎧', 'White noise 🎧')}</Text>
             <View style={styles.noises}>
               {NOISES.map((l, i) => {
                 const on = noise === i;
@@ -147,19 +148,19 @@ export default function Postpartum() {
                 );
               })}
             </View>
-            <P size={12} color={C.muted}>اضغطي على الصوت يشتغل، واضغطي مرة ثانية يوقف. يوقف لحاله بعد 30 دقيقة. خلي الصوت واطي والتلفون بعيد عن {g('سريره', 'سريرها')}.</P>
+            <P size={12} color={C.muted}>{tr('اضغطي على الصوت يشتغل، واضغطي مرة ثانية يوقف. يوقف لحاله بعد 30 دقيقة. خلي الصوت واطي والتلفون بعيد عن', 'Tap a sound to play it, and tap again to stop. It stops by itself after 30 minutes. Keep the volume low and the phone away from')} {g(tr('سريره', 'his cot'), tr('سريرها', 'her cot'))}.</P>
           </>
         ) : null}
       </Card>
 
       <Card>
-        <H2>مراجعة النفاس</H2>
-        <P>راجعي طبيبتكِ بعد الولادة بـ 6–8 أسابيع، حتى لو تحسين نفسكِ زينة. نزف النفاس يخف تدريجياً خلال أسابيع.</P>
+        <H2>{tr('مراجعة النفاس', 'Postnatal check-up')}</H2>
+        <P>{tr('راجعي طبيبتكِ بعد الولادة بـ 6–8 أسابيع، حتى لو تحسين نفسكِ زينة. نزف النفاس يخف تدريجياً خلال أسابيع.', 'See your doctor 6–8 weeks after the birth, even if you feel well. Bleeding after birth eases gradually over a few weeks.')}</P>
       </Card>
 
       <View style={styles.urgent} accessibilityRole="alert">
-        <Text style={styles.urgentTitle}>اطلبي مساعدة عاجلة إذا لاحظتِ:</Text>
-        <Bullets color="#8E2236" items={['نزف غزير (فوطة كل ساعة)', 'حرارة 38° فأكثر', 'ألم أو تورّم بربلة الساق', 'ألم صدر أو ضيق نفس', 'صداع شديد ويّا زغللة', 'أفكار بإيذاء نفسكِ أو طفلكِ']} />
+        <Text style={styles.urgentTitle}>{tr('اطلبي مساعدة عاجلة إذا لاحظتِ:', 'Get urgent help if you notice:')}</Text>
+        <Bullets color="#8E2236" items={[tr('نزف غزير (فوطة كل ساعة)', 'Heavy bleeding (a pad every hour)'), tr('حرارة 38° فأكثر', 'A temperature of 38° or more'), tr('ألم أو تورّم بربلة الساق', 'Pain or swelling in your calf'), tr('ألم صدر أو ضيق نفس', 'Chest pain or shortness of breath'), tr('صداع شديد ويّا زغللة', 'Severe headache with blurred vision'), tr('أفكار بإيذاء نفسكِ أو طفلكِ', 'Thoughts of harming yourself or your baby')]} />
       </View>
     </>,
   );
@@ -176,26 +177,27 @@ function BabyForm({ initial, todayKey, since, onSave, onCancel }: {
   const t = fromKey(todayKey);
   const minKey = toKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - 730));
   const days = since(date);
-  const err = days < 0 ? 'التاريخ لازم يكون اليوم أو قبله' : days > 730 ? 'التاريخ بعيد هواي، تأكدي منه' : '';
+  const err = days < 0 ? tr('التاريخ لازم يكون اليوم أو قبله', 'The date must be today or earlier') : days > 730 ? tr('التاريخ بعيد هواي، تأكدي منه', 'That date is very far back, please check it') : '';
   const ok = !!name.trim() && !err;
   return (
     <Dialog onDismiss={onCancel}>
       <Text style={{ fontSize: 34, textAlign: 'center' }}>🎉</Text>
-      <H2>ألف مبروك! نوّرتِ الدنيا</H2>
-      <P color={C.muted}>خبّرينا عن طفلكِ حتى نتابع عمره ونصائحه</P>
-      <Text style={styles.label}>اسم الطفل</Text>
-      <TextInput value={name} onChangeText={setName} maxLength={24} placeholder="مثلاً: ليلى" placeholderTextColor="#B5ACBD" accessibilityLabel="اسم الطفل" style={styles.input} />
-      <Chips options={[['m', 'ولد 💙'], ['f', 'بنت 💗']]} value={sex} onChange={k => setSex(k as 'm' | 'f')} />
-      <Text style={styles.label}>تاريخ الولادة: {d0.getDate()} {AR_MONTHS[d0.getMonth()]} {d0.getFullYear()}</Text>
+      <H2>{tr('ألف مبروك! نوّرتِ الدنيا', 'Congratulations! Welcome, little one')}</H2>
+      <P color={C.muted}>{tr('خبّرينا عن طفلكِ حتى نتابع عمره ونصائحه', 'Tell us about your baby so we can follow their age and tips')}</P>
+      <Text style={styles.label}>{tr('اسم الطفل', 'Baby\'s name')}</Text>
+      <TextInput value={name} onChangeText={setName} maxLength={24} placeholder={tr('مثلاً: ليلى', 'e.g. Layla')} placeholderTextColor="#B5ACBD" accessibilityLabel={tr('اسم الطفل', 'Baby\'s name')} style={styles.input} />
+      <Chips options={[['m', tr('ولد 💙', 'Boy 💙')], ['f', tr('بنت 💗', 'Girl 💗')]]} value={sex} onChange={k => setSex(k as 'm' | 'f')} />
+      <Text style={styles.label}>{tr('تاريخ الولادة:', 'Birth date:')} {d0.getDate()} {monthName(d0.getMonth())} {d0.getFullYear()}</Text>
       <MonthCalendar year={ym.y} month={ym.m} onMonth={dm => setYm(({ y, m }) => ({ y: y + Math.floor((m + dm) / 12), m: (m + dm + 12) % 12 }))}
         settings={null} selected={date} onPick={setDate} minKey={minKey} maxKey={todayKey} />
       {err ? <P color="#8E2236">{err}</P> : null}
-      <Btn label="حفظ" disabled={!ok} onPress={() => onSave({ name: name.trim(), sex, date })} />
-      {onCancel ? <Btn kind="ghost" label="رجوع" onPress={onCancel} /> : null}
+      <Btn label={tr('حفظ', 'Save')} disabled={!ok} onPress={() => onSave({ name: name.trim(), sex, date })} />
+      {onCancel ? <Btn kind="ghost" label={tr('رجوع', 'Back')} onPress={onCancel} /> : null}
     </Dialog>
   );
 }
 
+const START = currentLang() === 'en' ? 'left' : 'right';
 const styles = StyleSheet.create({
   round: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' },
   day: { fontFamily: F.titleBold, fontSize: 20, color: '#2F5E4E' },
@@ -212,5 +214,5 @@ const styles = StyleSheet.create({
   noiseText: { fontFamily: F.bodyMedium, fontSize: 13.5, color: C.ink },
   urgent: { backgroundColor: '#FDECEE', borderRadius: 20, padding: 14, gap: 6 },
   urgentTitle: { fontFamily: F.bodySemi, fontSize: 15, color: '#8E2236' },
-  input: { minHeight: 48, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: C.white, paddingHorizontal: 14, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: 'right' },
+  input: { minHeight: 48, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: C.white, paddingHorizontal: 14, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: START },
 });

@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Btn, Chips, Dialog, H2, Icon, ICON, P, Page, PREG_TABS } from '../components/ui';
-import { LIBRARY } from '../knowledge/library';
+import { LIBRARY as LIB_AR } from '../knowledge/library';
+import { EN } from '../knowledge/library.en';
+import { currentLang, tr } from '../lib/i18n';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { DATA, readJSON, useStored } from '../lib/store';
 import { C, F } from '../lib/theme';
@@ -17,20 +19,34 @@ const TRIAL_DAYS = 14;
 const DAY = 864e5;
 const AGES = [1, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 180, 270];
 const LV = [
-  { c: '#3FA36B', bg: '#EEF8F2', fg: '#24563F', name: 'عرض بسيط', note: 'إذا زاد أو تغيّر، راجعي طبيبتكِ المختصة.' },
-  { c: '#EE8B45', bg: '#FDF1E7', fg: '#7A4318', name: 'يحتاج متابعة', note: 'ننصحكِ تراجعين طبيبتكِ المختصة خلال يوم أو يومين.' },
-  { c: '#D9667A', bg: '#FCEFF1', fg: '#8A3445', name: 'يحتاج مراجعة سريعة', note: 'الأفضل تراجعين طبيبتكِ المختصة أو المستشفى اليوم حتى يطمنوكِ 💜' },
+  { c: '#3FA36B', bg: '#EEF8F2', fg: '#24563F', name: tr('عرض بسيط', 'Mild symptom'), note: tr('إذا زاد أو تغيّر، راجعي طبيبتكِ المختصة.', 'If it gets worse or changes, see your specialist doctor.') },
+  { c: '#EE8B45', bg: '#FDF1E7', fg: '#7A4318', name: tr('يحتاج متابعة', 'Needs follow-up'), note: tr('ننصحكِ تراجعين طبيبتكِ المختصة خلال يوم أو يومين.', 'We advise seeing your specialist doctor within a day or two.') },
+  { c: '#D9667A', bg: '#FCEFF1', fg: '#8A3445', name: tr('يحتاج مراجعة سريعة', 'Needs a prompt visit'), note: tr('الأفضل تراجعين طبيبتكِ المختصة أو المستشفى اليوم حتى يطمنوكِ 💜', 'It\'s best to see your specialist doctor or go to hospital today so they can reassure you 💜') },
 ];
 
-const ageText = (d: number) => (d < 14 ? (d === 1 ? 'يوم واحد' : d === 2 ? 'يومين' : `${d} ${d <= 10 ? 'أيام' : 'يوم'}`) : d < 60 ? `${Math.round(d / 7)} أسابيع` : `${Math.round(d / 30)} أشهر`);
-const norm = (x: string) => x.replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+// the same library with the English words laid over it (ids, routing and levels stay the same)
+const isEn = currentLang() === 'en';
+const LIBRARY: any = !isEn ? LIB_AR : {
+  disclaimer: EN.disclaimer,
+  topics: LIB_AR.topics.map((t: any) => {
+    const { test: _arabicTest, ...rest } = t;
+    return { ...rest, ...EN.topics[t.id] };
+  }),
+  nodes: Object.fromEntries(Object.entries(LIB_AR.nodes).map(([id, n]: [string, any]) => {
+    const e = EN.nodes[id] || {};
+    return [id, { ...n, ...e, opts: n.opts?.map((o: [string, string], i: number) => [e.opts?.[i] ?? o[0], o[1]]) }];
+  })),
+};
+
+const ageText = (d: number) => isEn ? (d < 14 ? `${d} day${d === 1 ? '' : 's'}` : d < 60 ? `${Math.round(d / 7)} weeks` : `${Math.round(d / 30)} months`) : (d < 14 ? (d === 1 ? 'يوم واحد' : d === 2 ? 'يومين' : `${d} ${d <= 10 ? 'أيام' : 'يوم'}`) : d < 60 ? `${Math.round(d / 7)} أسابيع` : `${Math.round(d / 30)} أشهر`);
+const norm = (x: string) => isEn ? x.toLowerCase().replace(/[’]/g, "'") : x.replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 
 /** find the topic a question is about; topics are ordered so the more specific one wins */
 function match(q: string, mode: Mode) {
   const toks = norm(q).replace(/[؟?!.,،:؛()/0-9٠-٩]/g, ' ').split(/\s+/).filter(Boolean);
   const text = ` ${toks.join(' ')} `;
-  const pre = ['', 'و', 'ب', 'ف', 'ل', 'ال', 'بال', 'وال', 'لل', 'ع'];
-  const suf = ['', 'ي', 'ه', 'ها', 'ات', 'كم'];
+  const pre = isEn ? [''] : ['', 'و', 'ب', 'ف', 'ل', 'ال', 'بال', 'وال', 'لل', 'ع'];
+  const suf = isEn ? ['', 's', 'es', 'ed', 'ing'] : ['', 'ي', 'ه', 'ها', 'ات', 'كم'];
   const hit = (k0: string) => {
     const k = norm(k0).trim();
     if (k.includes(' ')) return text.includes(` ${k} `) || text.includes(` ${k}`);
@@ -63,10 +79,10 @@ export default function Ask() {
   const babyDays = days ?? AGES[di];
   const fill = (t?: string) => (t || '').replace(/\{w\}/g, String(week)).replace(/\{d\}/g, ageText(babyDays));
   const opening = (m: Mode, n: string): Msg[] => {
-    const hi = `أهلاً ${n || 'بكِ'} 💜 `;
+    const hi = tr(`أهلاً ${n || 'بكِ'} 💜 `, `Hello ${n || 'there'} 💜 `);
     return [
       { kind: 'bot', text: '', bold: LIBRARY.disclaimer },
-      { kind: 'bot', text: m === 'post' ? hi + 'اسأليني عن نفسكِ بعد الولادة أو عن طفلكِ، وأنا أسألكِ كم سؤال حتى أوجّهكِ صح.' : hi + 'اكتبي أي شي تحسّين بيه، وأنا أسألكِ كم سؤال حتى أوجّهكِ صح حسب أسبوع حملكِ.' },
+      { kind: 'bot', text: m === 'post' ? hi + tr('اسأليني عن نفسكِ بعد الولادة أو عن طفلكِ، وأنا أسألكِ كم سؤال حتى أوجّهكِ صح.', 'Ask me about yourself after the birth or about your baby, and I\'ll ask you a few questions to guide you right.') : hi + tr('اكتبي أي شي تحسّين بيه، وأنا أسألكِ كم سؤال حتى أوجّهكِ صح حسب أسبوع حملكِ.', 'Write anything you\'re feeling, and I\'ll ask you a few questions to guide you right for your pregnancy week.') },
     ];
   };
 
@@ -88,7 +104,7 @@ export default function Ask() {
 
   const daysLeft = Math.max(0, TRIAL_DAYS - Math.floor((Date.now() - (start || Date.now())) / DAY));
   const locked = !sub && startLoaded && !!start && daysLeft <= 0;
-  const ctx = () => (mode === 'post' ? `👶 حسب عمر طفلكِ: ${ageText(babyDays)}` : `🤰 حسب أسبوع حملكِ: ${week}`);
+  const ctx = () => (mode === 'post' ? tr(`👶 حسب عمر طفلكِ: ${ageText(babyDays)}`, `👶 For your baby's age: ${ageText(babyDays)}`) : tr(`🤰 حسب أسبوع حملكِ: ${week}`, `🤰 For your pregnancy week: ${week}`));
 
   const setMode = (m: Mode, keep = false) => {
     setItem('askMode', m);
@@ -125,11 +141,11 @@ export default function Ask() {
       if (tp) go(tp.start);
       else if (other) {
         setMode(other.mode, true);
-        setMsgs(m => [...m, { kind: 'bot', text: other.mode === 'post' ? 'هذا السؤال يخص فترة بعد الولادة، فحوّلت المحادثة لـ«بعد الولادة».' : 'هذا السؤال يخص فترة الحمل، فحوّلت المحادثة لـ«أثناء الحمل».' }]);
+        setMsgs(m => [...m, { kind: 'bot', text: other.mode === 'post' ? tr('هذا السؤال يخص فترة بعد الولادة، فحوّلت المحادثة لـ«بعد الولادة».', 'This question is about the time after birth, so I switched the chat to “After birth”.') : tr('هذا السؤال يخص فترة الحمل، فحوّلت المحادثة لـ«أثناء الحمل».', 'This question is about pregnancy, so I switched the chat to “During pregnancy”.') }]);
         go(other.start);
       } else {
-        const names = LIBRARY.topics.filter((t: any) => t.mode === mode).map((t: any) => t.name).join('، ');
-        setMsgs(m => [...m, { kind: 'bot', text: `ما گدرت أفهم سؤالكِ بالضبط. جربي تكتبين العرض بكلمة وحدة، أو اختاري من هاي المواضيع: ${names}. `, bold: 'وإذا شي يقلقكِ، طبيبتكِ دائماً أفضل من يطمنكِ.' }]);
+        const names = LIBRARY.topics.filter((t: any) => t.mode === mode).map((t: any) => t.name).join(tr('، ', ', '));
+        setMsgs(m => [...m, { kind: 'bot', text: tr(`ما گدرت أفهم سؤالكِ بالضبط. جربي تكتبين العرض بكلمة وحدة، أو اختاري من هاي المواضيع: ${names}. `, `I couldn't quite understand your question. Try writing the symptom in one word, or choose from these topics: ${names}. `), bold: tr('وإذا شي يقلقكِ، طبيبتكِ دائماً أفضل من يطمنكِ.', 'And if something worries you, your doctor is always the best person to reassure you.') }]);
       }
     });
   };
@@ -142,29 +158,29 @@ export default function Ask() {
 
   const post = mode === 'post';
   return (
-    <Page title="اسأليني" tabs={PREG_TABS} active="ask" scroll={false}
+    <Page title={tr('اسأليني', 'Ask me')} tabs={PREG_TABS} active="ask" scroll={false}
       overlay={introLoaded && !introSeen ? (
         <Dialog>
-          <H2>قبل ما نبدأ 💜</H2>
+          <H2>{tr('قبل ما نبدأ 💜', 'Before we start 💜')}</H2>
           <P bold>{LIBRARY.disclaimer}</P>
-          <P>• «اسأليني» يرتّب أعراضكِ ويطمنكِ، بس ما يشخّص، وما يعطي أدوية أو وصفات.{'\n'}• الأجوبة حسب أسبوع حملكِ، أو عمر طفلكِ بعد الولادة.{'\n'}• كل جواب بلون: أخضر بسيط، برتقالي يحتاج متابعة، وردي يحتاج مراجعة سريعة.{'\n'}• إذا حسّيتِ إن حالتكِ ما تتحمّل الانتظار، روحي للمستشفى مباشرة.{'\n'}• مجانية لمدة {TRIAL_DAYS} يوم، وبعدها تبقى ويّا اشتراك التغذية.</P>
-          <Btn label="فهمت، نبدأ" onPress={() => setIntroSeen(true)} />
+          <P>{tr('• «اسأليني» يرتّب أعراضكِ ويطمنكِ، بس ما يشخّص، وما يعطي أدوية أو وصفات.', '• “Ask me” sorts out your symptoms and reassures you, but it doesn\'t diagnose, and never gives medicines or prescriptions.')}{'\n'}{tr('• الأجوبة حسب أسبوع حملكِ، أو عمر طفلكِ بعد الولادة.', '• Answers follow your pregnancy week, or your baby\'s age after birth.')}{'\n'}{tr('• كل جواب بلون: أخضر بسيط، برتقالي يحتاج متابعة، وردي يحتاج مراجعة سريعة.', '• Each answer has a colour: green is mild, orange needs follow-up, pink needs a prompt visit.')}{'\n'}{tr('• إذا حسّيتِ إن حالتكِ ما تتحمّل الانتظار، روحي للمستشفى مباشرة.', '• If you feel your situation can\'t wait, go straight to hospital.')}{'\n'}{tr('• مجانية لمدة', '• Free for')} {TRIAL_DAYS} {tr('يوم، وبعدها تبقى ويّا اشتراك التغذية.', 'days, then it stays with the nutrition subscription.')}</P>
+          <Btn label={tr('فهمت، نبدأ', 'Got it, let\'s start')} onPress={() => setIntroSeen(true)} />
         </Dialog>
       ) : undefined}>
-      <Chips options={[['preg', 'أثناء الحمل'], ['post', 'بعد الولادة']]} value={mode} onChange={k => setMode(k as Mode)} />
+      <Chips options={[['preg', tr('أثناء الحمل', 'During pregnancy')], ['post', tr('بعد الولادة', 'After birth')]]} value={mode} onChange={k => setMode(k as Mode)} />
       <View style={styles.ctx}>
-        <Text style={styles.ctxLabel}>{post ? 'عمر الطفل' : 'أسبوع الحمل'}</Text>
+        <Text style={styles.ctxLabel}>{post ? tr('عمر الطفل', 'Baby\'s age') : tr('أسبوع الحمل', 'Pregnancy week')}</Text>
         {post && days != null ? (
           <Text style={styles.ctxVal}>{ageText(days)}</Text>
         ) : (
           <>
-            <Pressable style={styles.step} accessibilityRole="button" accessibilityLabel="أقل" onPress={() => (post ? setDi(Math.max(0, di - 1)) : setWeek(w => { const n = Math.max(4, w - 1); setItem('pregWeek', String(n)); return n; }))}><Text style={styles.sign}>−</Text></Pressable>
+            <Pressable style={styles.step} accessibilityRole="button" accessibilityLabel={tr('أقل', 'Less')} onPress={() => (post ? setDi(Math.max(0, di - 1)) : setWeek(w => { const n = Math.max(4, w - 1); setItem('pregWeek', String(n)); return n; }))}><Text style={styles.sign}>−</Text></Pressable>
             <Text style={styles.ctxVal}>{post ? ageText(AGES[di]) : week}</Text>
-            <Pressable style={styles.step} accessibilityRole="button" accessibilityLabel="أكثر" onPress={() => (post ? setDi(Math.min(AGES.length - 1, di + 1)) : setWeek(w => { const n = Math.min(42, w + 1); setItem('pregWeek', String(n)); return n; }))}><Text style={styles.sign}>+</Text></Pressable>
+            <Pressable style={styles.step} accessibilityRole="button" accessibilityLabel={tr('أكثر', 'More')} onPress={() => (post ? setDi(Math.min(AGES.length - 1, di + 1)) : setWeek(w => { const n = Math.min(42, w + 1); setItem('pregWeek', String(n)); return n; }))}><Text style={styles.sign}>+</Text></Pressable>
           </>
         )}
       </View>
-      {!sub && !locked ? <Text style={styles.trial}>🎁 تجربة مجانية · باقي {daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : `${daysLeft} ${daysLeft <= 10 ? 'أيام' : 'يوم'}`}</Text> : null}
+      {!sub && !locked ? <Text style={styles.trial}>{tr('🎁 تجربة مجانية · باقي', '🎁 Free trial ·')} {daysLeft === 1 ? 'يوم واحد' : daysLeft === 2 ? 'يومين' : tr(`${daysLeft} ${daysLeft <= 10 ? 'أيام' : 'يوم'}`, `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`)}</Text> : null}
 
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 6 }} keyboardShouldPersistTaps="handled">
         {msgs.map((m, i) => {
@@ -194,8 +210,8 @@ export default function Ask() {
               <Text style={[styles.cardSmall, { color: L.fg }]}>{m.ctx}</Text>
               <Text style={[styles.cardTitle, { color: L.fg }]}>{m.title}</Text>
               <P color={L.fg}>{m.body}</P>
-              <P color={L.fg}><Text style={{ fontFamily: F.bodySemi }}>الأسباب المحتملة: </Text>{m.causes}</P>
-              <P color={L.fg}><Text style={{ fontFamily: F.bodySemi }}>نصائح: </Text>{m.advice}</P>
+              <P color={L.fg}><Text style={{ fontFamily: F.bodySemi }}>{tr('الأسباب المحتملة:', 'Possible causes:')} </Text>{m.causes}</P>
+              <P color={L.fg}><Text style={{ fontFamily: F.bodySemi }}>{tr('نصائح:', 'Advice:')} </Text>{m.advice}</P>
               <P color={L.fg} bold>🩺 {L.note}</P>
             </View>
           );
@@ -205,9 +221,9 @@ export default function Ask() {
 
       {locked ? (
         <View style={styles.lock}>
-          <H2>خلصت التجربة المجانية 💜</H2>
-          <P>«اسأليني» صارت جزء من اشتراك التغذية بـ 10$ مرة وحدة، ويشمل فترة الحمل والرضاعة.</P>
-          <Btn label="اشتركي وكمّلي الأسئلة" onPress={() => router.push('/subscribe')} />
+          <H2>{tr('خلصت التجربة المجانية 💜', 'Your free trial has ended 💜')}</H2>
+          <P>{tr('«اسأليني» صارت جزء من اشتراك التغذية بـ 10$ مرة وحدة، ويشمل فترة الحمل والرضاعة.', '“Ask me” is now part of the nutrition subscription, a one-time $10 that covers pregnancy and breastfeeding.')}</P>
+          <Btn label={tr('اشتركي وكمّلي الأسئلة', 'Subscribe and keep asking')} onPress={() => router.push('/subscribe')} />
         </View>
       ) : (
         <View style={styles.inputRow}>
@@ -215,13 +231,13 @@ export default function Ask() {
             value={q}
             onChangeText={setQ}
             onSubmitEditing={send}
-            placeholder="اكتبي سؤالكِ…"
+            placeholder={tr('اكتبي سؤالكِ…', 'Type your question…')}
             placeholderTextColor="#B5ACBD"
-            accessibilityLabel="اكتبي سؤالكِ"
+            accessibilityLabel={tr('اكتبي سؤالكِ', 'Type your question')}
             returnKeyType="send"
             style={styles.input}
           />
-          <Pressable onPress={send} accessibilityRole="button" accessibilityLabel="إرسال" style={[styles.send, { backgroundColor: q.trim() ? '#8D7CC4' : '#C9BEE6' }]}>
+          <Pressable onPress={send} accessibilityRole="button" accessibilityLabel={tr('إرسال', 'Send')} style={[styles.send, { backgroundColor: q.trim() ? '#8D7CC4' : '#C9BEE6' }]}>
             <Icon d={ICON.chevL} color={C.white} />
           </Pressable>
         </View>
@@ -231,6 +247,7 @@ export default function Ask() {
   );
 }
 
+const START = currentLang() === 'en' ? 'left' : 'right';
 const styles = StyleSheet.create({
   ctx: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'center' },
   ctxLabel: { fontFamily: F.body, fontSize: 13, color: C.muted },
@@ -253,7 +270,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: F.bodySemi, fontSize: 15.5, lineHeight: 24 },
   lock: { backgroundColor: '#F4EFFB', borderRadius: 20, padding: 14, gap: 8 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: 'right' },
+  input: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: C.white, paddingHorizontal: 16, fontFamily: F.body, fontSize: 16, color: C.ink, textAlign: START },
   send: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   disc: { fontFamily: F.body, fontSize: 11, color: '#7D7590', textAlign: 'center' },
 });

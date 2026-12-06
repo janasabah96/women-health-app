@@ -82,7 +82,8 @@ export function count(n: number, one: string, two: string, few: string, many = o
 }
 
 /** parse a number typed with either Arabic or Latin digits */
-export function num(text: string): number {
-  const latin = text.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٫]/g, '.');
+export function num(text: string | number | null | undefined): number {
+  if (typeof text === 'number') return text;
+  const latin = String(text ?? '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٫]/g, '.');
   return parseFloat(latin);
 }

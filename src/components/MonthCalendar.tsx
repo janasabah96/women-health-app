@@ -1,16 +1,17 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { AR_MONTHS, AR_WEEKDAYS_SHORT, CalDay, CycleSettings, DayKind, monthGrid } from '../lib/cycle';
+import { CalDay, CycleSettings, DayKind, monthGrid, monthName, weekdaysShort } from '../lib/cycle';
+import { currentLang, tr } from '../lib/i18n';
 import { TOUCH } from '../lib/layout';
 import { C, F } from '../lib/theme';
 
-export const DAY_STYLE: Record<DayKind, { bg: string; fg: string; border?: string; label: string }> = {
-  period: { bg: '#E3A0B1', fg: '#FFFFFF', label: 'دورة مسجّلة' },
-  predicted: { bg: 'transparent', fg: '#7C69B5', border: '#E3A0B1', label: 'دورة متوقعة' },
-  fertile: { bg: '#DCD2F1', fg: '#5C4F86', label: 'فترة الخصوبة' },
-  ovulation: { bg: '#8C6BC8', fg: '#FFFFFF', label: 'التبويض' },
-  pms: { bg: '#F8D9CF', fg: '#7A3E1E', label: 'ما قبل الدورة' },
-  normal: { bg: 'transparent', fg: C.ink, label: '' },
+export const DAY_STYLE: Record<DayKind, { bg: string; fg: string; border?: string; label: string; en: string }> = {
+  period: { bg: '#E3A0B1', fg: '#FFFFFF', label: 'دورة مسجّلة', en: 'Logged period' },
+  predicted: { bg: 'transparent', fg: '#7C69B5', border: '#E3A0B1', label: 'دورة متوقعة', en: 'Expected period' },
+  fertile: { bg: '#DCD2F1', fg: '#5C4F86', label: 'فترة الخصوبة', en: 'Fertile window' },
+  ovulation: { bg: '#8C6BC8', fg: '#FFFFFF', label: 'التبويض', en: 'Ovulation' },
+  pms: { bg: '#F8D9CF', fg: '#7A3E1E', label: 'ما قبل الدورة', en: 'Before period (PMS)' },
+  normal: { bg: 'transparent', fg: C.ink, label: '', en: '' },
 };
 
 interface Props {
@@ -41,12 +42,12 @@ export function MonthCalendar({ year, month, onMonth, settings, show, selected, 
   return (
     <View>
       <View style={styles.head}>
-        <NavBtn label="الشهر السابق" path="M9 6l6 6-6 6" onPress={() => onMonth(-1)} />
-        <Text style={styles.title} accessibilityRole="header">{AR_MONTHS[month]} {year}</Text>
-        <NavBtn label="الشهر التالي" path="M15 6l-6 6 6 6" onPress={() => onMonth(1)} />
+        <NavBtn label={tr('الشهر السابق', 'Previous month')} path="M9 6l6 6-6 6" onPress={() => onMonth(-1)} />
+        <Text style={styles.title} accessibilityRole="header">{monthName(month)} {year}</Text>
+        <NavBtn label={tr('الشهر التالي', 'Next month')} path="M15 6l-6 6 6 6" onPress={() => onMonth(1)} />
       </View>
       <View style={styles.row}>
-        {AR_WEEKDAYS_SHORT.map(d => (
+        {weekdaysShort().map(d => (
           <Text key={d} style={styles.wd} importantForAccessibility="no">{d}</Text>
         ))}
       </View>
@@ -86,7 +87,7 @@ export function MonthCalendar({ year, month, onMonth, settings, show, selected, 
                 onPress={() => onPick(c.key)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSel, disabled }}
-                accessibilityLabel={`${c.n} ${AR_MONTHS[month]}`}
+                accessibilityLabel={`${c.n} ${monthName(month)}`}
                 style={[styles.cell, { height: cellH }]}>
                 {body}
               </Pressable>
@@ -101,7 +102,7 @@ export function MonthCalendar({ year, month, onMonth, settings, show, selected, 
 function NavBtn({ label, path, onPress }: { label: string; path: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={TOUCH.slop(40)} style={styles.nav}>
-      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={C.plum} strokeWidth={2.4} strokeLinecap="round">
+      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={C.plum} strokeWidth={2.4} strokeLinecap="round" style={currentLang() === 'en' ? { transform: [{ scaleX: -1 }] } : undefined}>
         <Path d={path} />
       </Svg>
     </Pressable>

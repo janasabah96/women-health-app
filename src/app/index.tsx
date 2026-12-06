@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Flower } from '../components/Flower';
@@ -7,25 +7,29 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
 import { TOUCH, useLayout } from '../lib/layout';
 import { DOTS, findLang, LANGS } from '../lib/languages';
-import { getItem, KEYS, setItem } from '../lib/storage';
+import { currentLang, READY, useI18n } from '../lib/i18n';
 import { C, F, shadow } from '../lib/theme';
 
 /** First screen: greeting and language choice. */
 export default function LanguageScreen() {
-  const [picked, setPicked] = useState('ar');
+  const [picked, setPicked] = useState<string>(currentLang());
   const [open, setOpen] = useState(false);
   const L = useLayout();
-
-  useEffect(() => {
-    getItem(KEYS.lang).then(v => v && setPicked(v));
-  }, []);
+  const { setLang } = useI18n();
 
   const cur = findLang(picked);
+  const isReady = (code: string) => (READY as string[]).includes(code);
 
   const pick = (code: string) => {
+    if (!isReady(code)) return;
     setPicked(code);
     setOpen(false);
-    setItem(KEYS.lang, code);
+  };
+
+  // the whole app opens in the language she picked
+  const go = async () => {
+    await setLang(picked, '/welcome');
+    router.push('/welcome');
   };
 
   return (
@@ -34,7 +38,7 @@ export default function LanguageScreen() {
       <View style={[styles.hero, L.landscape && { flex: 1, justifyContent: 'center' }]}>
         <Flower />
         <Text style={[styles.greeting, { writingDirection: cur.rtl ? 'rtl' : 'ltr' }]}>{cur.greeting}</Text>
-        <Text style={styles.sub}>رفيقتكِ اللطيفة لمتابعة الدورة والحمل</Text>
+        <Text style={styles.sub}>{picked === 'en' ? 'Your gentle companion for your cycle and pregnancy' : 'رفيقتكِ اللطيفة لمتابعة الدورة والحمل'}</Text>
       </View>
 
       <View style={[styles.sheet, L.landscape && { marginTop: 12 }, L.isTablet && { flex: 0, flexGrow: 0, flexBasis: 'auto', borderRadius: 28, paddingBottom: 8 }, L.isTablet && L.landscape && { flex: 1 }]}>
@@ -50,7 +54,7 @@ export default function LanguageScreen() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.curName}>{cur.name}</Text>
-            <Text style={styles.curNote}>{cur.code === 'ar' ? 'مقترحة · لغة جهازكِ' : 'اضغطي لتغيير اللغة'}</Text>
+            <Text style={styles.curNote}>{picked === 'en' ? 'Tap to change the language' : 'اضغطي لتغيير اللغة'}</Text>
           </View>
           <Svg width={20} height={20} viewBox="0 0 24 24" style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
             <Path d="M6 9l6 6 6-6" stroke={C.lilac} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -61,19 +65,21 @@ export default function LanguageScreen() {
           <ScrollView style={[styles.list, { maxHeight: Math.min(330, L.height * 0.42) }]} contentContainerStyle={{ padding: 6 }}>
             {LANGS.map((l, i) => {
               const sel = l.code === picked;
+              const ok = isReady(l.code);
               return (
                 <Pressable
                   key={l.code}
                   onPress={() => pick(l.code)}
+                  disabled={!ok}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: sel }}
-                  style={({ pressed }) => [styles.opt, (sel || pressed) && { backgroundColor: '#F3EFFB' }]}
+                  accessibilityState={{ selected: sel, disabled: !ok }}
+                  style={({ pressed }) => [styles.opt, (sel || pressed) && { backgroundColor: '#F3EFFB' }, !ok && { opacity: 0.5 }]}
                 >
                   <View style={[styles.dot, { backgroundColor: DOTS[i % 4] }]}>
                     <Text style={styles.dotText}>{l.code.toUpperCase()}</Text>
                   </View>
                   <Text style={styles.optName}>{l.name}</Text>
-                  {l.code === 'ar' && <Text style={styles.optNote}>مقترحة</Text>}
+                  {!ok && <Text style={styles.optNote}>{picked === 'en' ? 'Coming soon' : 'قريباً'}</Text>}
                   {sel && (
                     <Svg width={16} height={16} viewBox="0 0 24 24">
                       <Path d="M5 12l5 5 9-10" stroke={C.lilac} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
@@ -86,8 +92,8 @@ export default function LanguageScreen() {
         )}
         <View style={L.isTablet ? { height: 24 } : { flex: 1 }} />
         <View style={styles.footer}>
-          <PrimaryButton label={cur.cta} onPress={() => router.push('/welcome')} />
-          <Text style={styles.hint}>يمكنكِ تغيير اللغة لاحقاً من الإعدادات</Text>
+          <PrimaryButton label={cur.cta} onPress={go} />
+          <Text style={styles.hint}>{picked === 'en' ? 'You can change the language later in Settings' : 'يمكنكِ تغيير اللغة لاحقاً من الإعدادات'}</Text>
         </View>
       </View>
       </View>

@@ -7,10 +7,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LangProvider } from '../lib/i18n';
 
-// The interface is Arabic first, so the whole layout runs right-to-left.
+// Arabic runs right-to-left and English left-to-right; LangProvider sets the direction from the saved choice.
 I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
 
 SplashScreen.preventAutoHideAsync();
 
@@ -31,8 +31,10 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_left' }} />
+      <LangProvider>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_left' }} />
+      </LangProvider>
     </SafeAreaProvider>
   );
 }

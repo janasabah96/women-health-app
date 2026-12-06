@@ -8,12 +8,14 @@ import { Grid } from '../components/Grid';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
-import { BABY_FACT, FRUIT, MYTH_FACT, SIZE, STAGE } from '../content/pregnancy';
-import { AR_MONTHS, fromKey, toKey } from '../lib/cycle';
+import * as PREG_AR from '../content/pregnancy';
+import * as PREG_EN from '../content/pregnancy.en';
+import { fromKey, monthName, toKey } from '../lib/cycle';
 import { TOUCH, useLayout } from '../lib/layout';
 import { gestation, lmpFromDue, PregnancySettings, TERM_DAYS, weekIndex } from '../lib/pregnancy';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { C, F, shadow } from '../lib/theme';
+import { currentLang, tr } from '../lib/i18n';
 
 const FETUS: Record<number, number> = {
   4: require('../../assets/images/fetus/f4.webp'),
@@ -34,8 +36,9 @@ const FETUS: Record<number, number> = {
 };
 const FRUIT_SPRITE = require('../../assets/images/fruit-sprite.webp'); // 8 × 5 cells, one per week 4–40
 const MF_BG = require('../../assets/images/mf-bg.webp');
-const TRI = ['الأول', 'الثاني', 'الثالث'];
-const dayWord = (n: number) => (n >= 2 && n <= 10 ? 'أيام' : 'يوم');
+const { BABY_FACT, FRUIT, MYTH_FACT, SIZE, STAGE } = currentLang() === 'en' ? PREG_EN : PREG_AR;
+const TRI = [tr('الأول', 'First'), tr('الثاني', 'Second'), tr('الثالث', 'Third')];
+const dayWord = (n: number) => (n >= 2 && n <= 10 ? tr('أيام', 'days') : tr('يوم', 'day'));
 
 export default function PregnancyHome() {
   const L = useLayout();
@@ -88,28 +91,28 @@ export default function PregnancyHome() {
       <BabyImage week={week} onPrev={week > 4 ? () => setViewWeek(week - 1) : undefined} onNext={week < 40 ? () => setViewWeek(week + 1) : undefined} />
       {viewWeek !== null && viewWeek !== Math.max(4, Math.min(40, g.week)) ? (
         <Pressable onPress={() => setViewWeek(null)} accessibilityRole="button" style={styles.backNow}>
-          <Text style={styles.backNowText}>رجوع لأسبوعي ({g.week})</Text>
+          <Text style={styles.backNowText}>{tr('رجوع لأسبوعي (', 'Back to my week (')}{g.week})</Text>
         </Pressable>
       ) : null}
       <View style={styles.sizeRow}>
         <FruitIcon index={i} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.small}>طفلكِ بحجم</Text>
+          <Text style={styles.small}>{tr('طفلكِ بحجم', 'Your baby is the size of')}</Text>
           <Text style={styles.fruit}>{FRUIT[i]}</Text>
           <View style={styles.sizeChips}>
-            <Text style={styles.sizeChip}>الطول ≈ {SIZE[i][0]}</Text>
-            <Text style={styles.sizeChip}>الوزن ≈ {SIZE[i][1]}</Text>
+            <Text style={styles.sizeChip}>{tr('الطول ≈', 'Length ≈')} {SIZE[i][0]}</Text>
+            <Text style={styles.sizeChip}>{tr('الوزن ≈', 'Weight ≈')} {SIZE[i][1]}</Text>
           </View>
         </View>
       </View>
       <View style={styles.factBox}>
-        <Text style={styles.factTitle}>معلومة الأسبوع {week}</Text>
+        <Text style={styles.factTitle}>{tr('معلومة الأسبوع', 'This week\'s fact')} {week}</Text>
         <Text style={styles.body}>{BABY_FACT[i]}</Text>
       </View>
       {week === 16 ? (
         <View style={styles.note}>
-          <Text style={styles.noteTitle}>نوت صغيرة: ولد لو بنت؟</Text>
-          <Text style={styles.body}>من الأسبوع 16 تقريباً ممكن يبين جنس طفلكِ بالسونار، ويكون أوضح بسونار الأسبوع 18 إلى 22. إذا الطفل مستحي ومغطي نفسه، المفاجأة تتأجل شوية بس.</Text>
+          <Text style={styles.noteTitle}>{tr('نوت صغيرة: ولد لو بنت؟', 'A little note: boy or girl?')}</Text>
+          <Text style={styles.body}>{tr('من الأسبوع 16 تقريباً ممكن يبين جنس طفلكِ بالسونار، ويكون أوضح بسونار الأسبوع 18 إلى 22. إذا الطفل مستحي ومغطي نفسه، المفاجأة تتأجل شوية بس.', 'From around week 16 your baby\'s sex may show on a scan, and it\'s clearer at the 18–22 week scan. If your baby is shy and hiding, the surprise just waits a little longer.')}</Text>
         </View>
       ) : null}
     </View>
@@ -119,7 +122,7 @@ export default function PregnancyHome() {
     <View style={[{ gap: 12 }, two && { flex: 1 }]}>
       <View style={[styles.card, styles.glass]}>
         <View style={styles.tabs} accessibilityRole="tablist">
-          {([['body', 'جسمكِ'], ['tip', 'نصيحة الأسبوع']] as const).map(([k, l]) => (
+          {([['body', tr('جسمكِ', 'Your body')], ['tip', tr('نصيحة الأسبوع', 'Tip of the week')]] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={[styles.tab, tab === k && styles.tabOn]}>
               <Text style={[styles.tabText, tab === k && { color: C.white }]}>{l}</Text>
             </Pressable>
@@ -131,27 +134,27 @@ export default function PregnancyHome() {
       <View style={[styles.card, styles.mfCard]}>
         <Image source={MF_BG} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="left center" accessible={false} />
         <View style={styles.mfText}>
-          <Text style={styles.h2} accessibilityRole="header">خرافة أم حقيقة؟</Text>
-          <Text style={styles.small}>بطاقة اليوم {g.days} من حملكِ</Text>
-          <Text style={styles.quote}>«{card[0]}»</Text>
+          <Text style={styles.h2} accessibilityRole="header">{tr('خرافة أم حقيقة؟', 'Myth or fact?')}</Text>
+          <Text style={styles.small}>{tr('بطاقة اليوم', 'Card for day')} {g.days} {tr('من حملكِ', 'of your pregnancy')}</Text>
+          <Text style={styles.quote}>{tr(`«${card[0]}»`, `“${card[0]}”`)}</Text>
         </View>
         {picked === null ? (
           <View style={styles.mfBtns}>
             <Pressable onPress={() => setAnswer({ day: g.days, pick: false })} accessibilityRole="button" style={[styles.mfBtn, { backgroundColor: '#FBE3E7' }]}>
-              <Text style={[styles.mfBtnText, { color: '#A8475C' }]}>خرافة</Text>
+              <Text style={[styles.mfBtnText, { color: '#A8475C' }]}>{tr('خرافة', 'Myth')}</Text>
             </Pressable>
             <Pressable onPress={() => setAnswer({ day: g.days, pick: true })} accessibilityRole="button" style={[styles.mfBtn, { backgroundColor: '#E3F2EA' }]}>
-              <Text style={[styles.mfBtnText, { color: '#3F7D5C' }]}>حقيقة</Text>
+              <Text style={[styles.mfBtnText, { color: '#3F7D5C' }]}>{tr('حقيقة', 'Fact')}</Text>
             </Pressable>
           </View>
         ) : (
           <View style={[styles.mfResult, { backgroundColor: card[1] ? '#EAF5EE' : '#FDF0F2' }]} accessibilityLiveRegion="polite">
             <Text style={[styles.mfVerdict, { color: card[1] ? '#3F7D5C' : '#A8475C' }]}>
-              {picked === card[1] ? 'أحسنتِ! ' : 'قريبة! '}
-              {card[1] ? 'حقيقة ✓' : 'خرافة ✗'}
+              {picked === card[1] ? tr('أحسنتِ! ', 'Well done! ') : tr('قريبة! ', 'Close! ')}
+              {card[1] ? tr('حقيقة ✓', 'Fact ✓') : tr('خرافة ✗', 'Myth ✗')}
             </Text>
             <Text style={styles.body}>{card[2]}</Text>
-            <Text style={styles.small}>بطاقة جديدة تنتظركِ باجر.</Text>
+            <Text style={styles.small}>{tr('بطاقة جديدة تنتظركِ باجر.', 'A new card is waiting for you tomorrow.')}</Text>
           </View>
         )}
       </View>
@@ -162,30 +165,30 @@ export default function PregnancyHome() {
     <Screen maxWidth="wide">
       <View style={[styles.header, { paddingHorizontal: L.gutter }]}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.hello}>أهلاً{name ? ` ${name}` : ''} · الثلث {TRI[tri - 1]}</Text>
+          <Text style={styles.hello}>{tr('أهلاً', 'Hello')}{name ? ` ${name}` : ''} · {tr(`الثلث ${TRI[tri - 1]}`, `${TRI[tri - 1]} trimester`)}</Text>
           <Text style={styles.weekTitle}>
-            الأسبوع {g.week}
-            {g.dayOfWeek ? ` + ${g.dayOfWeek} ${g.dayOfWeek === 1 ? 'يوم' : dayWord(g.dayOfWeek)}` : ''}
+            {tr('الأسبوع', 'Week')} {g.week}
+            {g.dayOfWeek ? tr(` + ${g.dayOfWeek} ${g.dayOfWeek === 1 ? 'يوم' : dayWord(g.dayOfWeek)}`, ` + ${g.dayOfWeek} ${g.dayOfWeek === 1 ? 'day' : dayWord(g.dayOfWeek)}`) : ''}
           </Text>
         </View>
-        <IconBtn label="تعديل موعد الحمل" onPress={() => setEditing(true)} path="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
-        <IconBtn label="تغيير حالتي" onPress={() => router.replace('/status')} path="M4 7h13l-3-3M20 17H7l3 3" />
+        <IconBtn label={tr('تعديل موعد الحمل', 'Edit pregnancy dates')} onPress={() => setEditing(true)} path="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />
+        <IconBtn label={tr('تغيير حالتي', 'Change my status')} onPress={() => router.replace('/status')} path="M4 7h13l-3-3M20 17H7l3 3" />
       </View>
       <View style={{ paddingHorizontal: L.gutter, paddingBottom: 8 }}>
         <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: g.pct }}>
           <View style={[styles.fill, { width: `${g.pct}%` }]} />
         </View>
         <View style={styles.progressRow}>
-          <Text style={styles.small}>{g.pct}% من الرحلة</Text>
+          <Text style={styles.small}>{g.pct}{tr('% من الرحلة', '% of the journey')}</Text>
           <Text style={styles.small}>
-            الموعد المتوقع: <Text style={{ color: '#5C4F86', fontFamily: F.bodySemi }}>{g.due.getDate()} {AR_MONTHS[g.due.getMonth()]} {g.due.getFullYear()}</Text>
+            {tr('الموعد المتوقع:', 'Due date:')} <Text style={{ color: '#5C4F86', fontFamily: F.bodySemi }}>{g.due.getDate()} {monthName(g.due.getMonth())} {g.due.getFullYear()}</Text>
           </Text>
         </View>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: L.gutter, paddingBottom: 24, gap: 12 }} showsVerticalScrollIndicator={false}>
         {g.daysLeft < 0 ? (
           <View style={[styles.card, { backgroundColor: '#FFF1D6' }]}>
-            <Text style={[styles.body, { color: '#8A5A12' }]}>تجاوزتِ الموعد المتوقع بـ {-g.daysLeft} {dayWord(-g.daysLeft)}. هذا شائع، بس خلي طبيبتكِ تتابعكِ وتقرر الخطوة الجاية.</Text>
+            <Text style={[styles.body, { color: '#8A5A12' }]}>{tr('تجاوزتِ الموعد المتوقع بـ', 'You are past your due date by')} {-g.daysLeft} {dayWord(-g.daysLeft)}{tr('. هذا شائع، بس خلي طبيبتكِ تتابعكِ وتقرر الخطوة الجاية.', '. This is common, but let your doctor keep an eye on you and decide the next step.')}</Text>
           </View>
         ) : null}
         {two ? (
@@ -199,7 +202,7 @@ export default function PregnancyHome() {
             {sideCards}
           </>
         )}
-        <Text style={styles.disclaimer}>التطبيق للتوعية والمتابعة، وما يغني عن طبيبتكِ.</Text>
+        <Text style={styles.disclaimer}>{tr('التطبيق للتوعية والمتابعة، وما يغني عن طبيبتكِ.', 'This app is for awareness and tracking, and doesn\'t replace your doctor.')}</Text>
       </ScrollView>
       <TabBar tabs={PREG_TABS} active="baby" />
     </Screen>
@@ -227,15 +230,15 @@ function BabyImage({ week, onPrev, onNext }: { week: number; onPrev?: () => void
   return (
     <View style={styles.stage}>
       <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ scale }] }]}>
-        <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`صورة توضيحية للجنين في الأسبوع ${week}`} />
+        <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={tr(`صورة توضيحية للجنين في الأسبوع ${week}`, `Illustration of the baby at week ${week}`)} />
       </Animated.View>
       <View style={styles.weekBadge}>
         <View style={styles.beat} />
-        <Text style={styles.weekBadgeText}>الأسبوع {week}</Text>
+        <Text style={styles.weekBadgeText}>{tr('الأسبوع', 'Week')} {week}</Text>
       </View>
       <View style={styles.arrows}>
-        <Arrow label="الأسبوع السابق" path="M9 6l6 6-6 6" onPress={onPrev} />
-        <Arrow label="الأسبوع التالي" path="M15 6l-6 6 6 6" onPress={onNext} />
+        <Arrow label={tr('الأسبوع السابق', 'Previous week')} path="M9 6l6 6-6 6" onPress={onPrev} />
+        <Arrow label={tr('الأسبوع التالي', 'Next week')} path="M15 6l-6 6 6 6" onPress={onNext} />
       </View>
     </View>
   );
@@ -255,7 +258,7 @@ function FruitIcon({ index }: { index: number }) {
 function Arrow({ label, path, onPress }: { label: string; path: string; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !onPress }} style={[styles.arrow, !onPress && { opacity: 0.35 }]}>
-      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#5C4F86" strokeWidth={2.4} strokeLinecap="round">
+      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#5C4F86" strokeWidth={2.4} strokeLinecap="round" style={currentLang() === 'en' ? { transform: [{ scaleX: -1 }] } : undefined}>
         <Path d={path} />
       </Svg>
     </Pressable>
@@ -293,17 +296,17 @@ function Setup({ initial, invalid, onSave, onCancel }: { initial: PregnancySetti
   return (
     <Screen maxWidth="reading">
       <ScrollView contentContainerStyle={[{ padding: L.gutter, gap: 14, flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} showsVerticalScrollIndicator={false}>
-        <Text style={styles.setupTitle} accessibilityRole="header">مبروك! خلينا نحسب أسبوعكِ</Text>
-        {invalid ? <Text style={[styles.body, { textAlign: 'center', color: '#8A5A12' }]}>التاريخ المحفوظ ما يطابق حمل حالي، اختاريه من جديد.</Text> : null}
+        <Text style={styles.setupTitle} accessibilityRole="header">{tr('مبروك! خلينا نحسب أسبوعكِ', 'Congratulations! Let\'s work out your week')}</Text>
+        {invalid ? <Text style={[styles.body, { textAlign: 'center', color: '#8A5A12' }]}>{tr('التاريخ المحفوظ ما يطابق حمل حالي، اختاريه من جديد.', 'The saved date doesn\'t match a current pregnancy, please pick it again.')}</Text> : null}
         <View style={styles.tabs} accessibilityRole="tablist">
-          {([['lmp', 'أول يوم من آخر دورة'], ['due', 'أعرف موعد الولادة']] as const).map(([k, l]) => (
+          {([['lmp', tr('أول يوم من آخر دورة', 'First day of last period')], ['due', tr('أعرف موعد الولادة', 'I know my due date')]] as const).map(([k, l]) => (
             <Pressable key={k} onPress={() => switchBy(k)} accessibilityRole="tab" accessibilityState={{ selected: by === k }} style={[styles.tab, by === k && styles.tabOn]}>
               <Text style={[styles.tabText, by === k && { color: C.white }]}>{l}</Text>
             </Pressable>
           ))}
         </View>
         <View style={[styles.card, styles.glass]}>
-          <Text style={[styles.h2, { marginBottom: 8 }]}>{by === 'lmp' ? 'شوكت بدأت آخر دورة قبل الحمل؟' : 'شنو الموعد اللي كالتلج عليه الطبيبة؟'}</Text>
+          <Text style={[styles.h2, { marginBottom: 8 }]}>{by === 'lmp' ? tr('شوكت بدأت آخر دورة قبل الحمل؟', 'When did your last period before pregnancy start?') : tr('شنو الموعد اللي كالتلج عليه الطبيبة؟', 'What due date did your doctor give you?')}</Text>
           <MonthCalendar
             year={ym.y}
             month={ym.m}
@@ -317,11 +320,11 @@ function Setup({ initial, invalid, onSave, onCancel }: { initial: PregnancySetti
         </View>
         <View style={{ gap: 10 }}>
           <View style={{ opacity: picked ? 1 : 0.5 }} pointerEvents={picked ? 'auto' : 'none'}>
-            <PrimaryButton label={picked ? 'حفظ' : 'اختاري التاريخ'} onPress={() => picked && onSave({ lmp: by === 'lmp' ? picked : lmpFromDue(picked) })} />
+            <PrimaryButton label={picked ? tr('حفظ', 'Save') : tr('اختاري التاريخ', 'Pick the date')} onPress={() => picked && onSave({ lmp: by === 'lmp' ? picked : lmpFromDue(picked) })} />
           </View>
           {onCancel ? (
             <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel}>
-              <Text style={styles.cancelText}>إلغاء</Text>
+              <Text style={styles.cancelText}>{tr('إلغاء', 'Cancel')}</Text>
             </Pressable>
           ) : null}
         </View>

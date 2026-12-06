@@ -1,3 +1,4 @@
+import { currentLang } from './lang.ts';
 // Cycle maths for the cycle home: today's phase, days to the next period, and the month calendar.
 // Calendar method only (an estimate): ovulation about 14 days before the next period, a fertile
 // window of the 5 days before ovulation plus that day and the next (ACOG / NHS), and the 5 days
@@ -107,4 +108,12 @@ export function monthGrid(settings: CycleSettings | null, year: number, month: n
 
 export const AR_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
 export const AR_WEEKDAYS_SHORT = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج']; // Saturday first
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const EN_WEEKDAYS_SHORT = ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr']; // Saturday first, like the grid
+const EN_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const AR_WEEKDAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']; // Date.getDay() order
+
+// names in the app's language
+export const monthName = (m: number) => (currentLang() === 'en' ? EN_MONTHS : AR_MONTHS)[m];
+export const weekdaysShort = () => (currentLang() === 'en' ? EN_WEEKDAYS_SHORT : AR_WEEKDAYS_SHORT);
+export const weekdayName = (d: number) => (currentLang() === 'en' ? EN_WEEKDAYS : AR_WEEKDAYS)[d];

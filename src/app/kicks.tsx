@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Btn, Card, H2, P, Page } from '../components/ui';
+import { currentLang, plural, tr } from '../lib/i18n';
 import { DATA, useStored } from '../lib/store';
 import { C, F, shadow } from '../lib/theme';
 
 const DAY = 864e5;
-const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'ص' : 'م'}`;
+const hourLabel = (h: number) => tr(`${h % 12 || 12} ${h < 12 ? 'ص' : 'م'}`, `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`);
 
 /** Fetal movement counter: each tap is one movement; the last 24 hours are kept. */
 export default function Kicks() {
@@ -19,8 +20,8 @@ export default function Kicks() {
   const n = recent.length;
   const last = n ? recent[n - 1] : null;
   const mins = last ? Math.round((now - last) / 60000) : 0;
-  const ago = !last ? '' : mins < 1 ? 'هسه' : mins < 60 ? `قبل ${mins} دقيقة` : `قبل ${Math.floor(mins / 60)} ساعة`;
-  const word = n === 1 ? 'حركة وحدة' : n === 2 ? 'حركتين' : `${n} ${n <= 10 ? 'حركات' : 'حركة'}`;
+  const ago = !last ? '' : mins < 1 ? tr('هسه', 'just now') : mins < 60 ? tr(`قبل ${mins} دقيقة`, `${mins} min ago`) : tr(`قبل ${Math.floor(mins / 60)} ساعة`, `${Math.floor(mins / 60)} h ago`);
+  const word = currentLang() === 'en' ? plural(n, 'kick', 'kicks') : n === 1 ? 'حركة وحدة' : n === 2 ? 'حركتين' : `${n} ${n <= 10 ? 'حركات' : 'حركة'}`;
 
   const byHour = new Map<string, { h: number; t: number; n: number }>();
   for (const t of recent) {
@@ -36,20 +37,20 @@ export default function Kicks() {
   const kick = () => { const t = Date.now(); setNow(t); setLog(l => [...l.filter(x => t - x < DAY), t]); };
 
   return (
-    <Page title="عدّاد حركة الجنين" back="/menu">
-      <P center color={C.muted}>كلما تحسين بحركة أو ركلة، اضغطي على الدائرة 💜</P>
+    <Page title={tr('عدّاد حركة الجنين', 'Baby kick counter')} back="/menu">
+      <P center color={C.muted}>{tr('كلما تحسين بحركة أو ركلة، اضغطي على الدائرة 💜', 'Every time you feel a movement or kick, tap the circle 💜')}</P>
       <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-        <Pressable onPress={kick} accessibilityRole="button" accessibilityLabel={`سجّلي حركة. العدد خلال 24 ساعة: ${n}`} style={({ pressed }) => [styles.kick, pressed && { transform: [{ scale: 0.95 }] }]}>
+        <Pressable onPress={kick} accessibilityRole="button" accessibilityLabel={tr(`سجّلي حركة. العدد خلال 24 ساعة: ${n}`, `Log a movement. Count in 24 hours: ${n}`)} style={({ pressed }) => [styles.kick, pressed && { transform: [{ scale: 0.95 }] }]}>
           <Text style={{ fontSize: 30 }}>👣</Text>
           <Text style={styles.count}>{n}</Text>
-          <Text style={styles.plus}>+1 حركة</Text>
+          <Text style={styles.plus}>{tr('+1 حركة', '+1 kick')}</Text>
         </Pressable>
       </View>
-      <Text style={styles.summary} accessibilityLiveRegion="polite">{n ? `${word} خلال 24 ساعة · آخر وحدة ${ago}` : 'ابدئي العد من هسه 🌙'}</Text>
-      <Btn kind="ghost" label="تراجعي عن آخر وحدة" disabled={!n} onPress={() => setLog(recent.slice(0, -1))} />
+      <Text style={styles.summary} accessibilityLiveRegion="polite">{n ? tr(`${word} خلال 24 ساعة · آخر وحدة ${ago}`, `${word} in 24 hours · last one ${ago}`) : tr('ابدئي العد من هسه 🌙', 'Start counting now 🌙')}</Text>
+      <Btn kind="ghost" label={tr('تراجعي عن آخر وحدة', 'Undo the last one')} disabled={!n} onPress={() => setLog(recent.slice(0, -1))} />
       <Card>
-        <H2>آخر 24 ساعة</H2>
-        {!n ? <P>بعد ما سجّلتِ حركات. ارتاحي على جنبكِ الأيسر وركّزي على حركته.</P> : null}
+        <H2>{tr('آخر 24 ساعة', 'Last 24 hours')}</H2>
+        {!n ? <P>{tr('بعد ما سجّلتِ حركات. ارتاحي على جنبكِ الأيسر وركّزي على حركته.', 'No movements logged yet. Rest on your left side and focus on your baby\'s movements.')}</P> : null}
         {rows.map(r => (
           <View key={r.t} style={styles.bar}>
             <Text style={styles.barLabel}>{hourLabel(r.h)} – {hourLabel((r.h + 1) % 24)}</Text>
@@ -58,7 +59,7 @@ export default function Kicks() {
           </View>
         ))}
       </Card>
-      <P size={12} center color="#7D7590">كل طفل إله نمط حركة خاص بيه. إذا حسّيتي حركته قلّت أو تغيّرت عن المعتاد، لا تنتظرين، راجعي طبيبتكِ فوراً.</P>
+      <P size={12} center color="#7D7590">{tr('كل طفل إله نمط حركة خاص بيه. إذا حسّيتي حركته قلّت أو تغيّرت عن المعتاد، لا تنتظرين، راجعي طبيبتكِ فوراً.', 'Every baby has their own pattern of movement. If you feel the movements have slowed down or changed from usual, don\'t wait: contact your doctor or maternity unit straight away.')}</P>
     </Page>
   );
 }

@@ -3,10 +3,12 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Bullets, Btn, Card, H2, Icon, ICON, P, Page, PREG_TABS } from '../components/ui';
-import { NUTRITION_WEEKS } from '../content/nutritionWeeks';
+import { NUTRITION_WEEKS as WEEKS_AR } from '../content/nutritionWeeks';
+import { NUTRITION_WEEKS as WEEKS_EN } from '../content/nutritionWeeks.en';
 import { getItem } from '../lib/storage';
 import { DATA, useStored } from '../lib/store';
 import { C, F } from '../lib/theme';
+import { currentLang, tr } from '../lib/i18n';
 
 const IMG = {
   logo: require('../../assets/images/nutrition/logo.webp'),
@@ -17,6 +19,7 @@ const IMG = {
   mother: require('../../assets/images/nutrition/mother.webp'),
 };
 const ASSISTANT = 'https://claude.ai/artifact/VaBEHvQFwZa4EHd8jJd4kr';
+const NUTRITION_WEEKS = currentLang() === 'en' ? WEEKS_EN : WEEKS_AR;
 const clampWeek = (w: number) => Math.max(4, Math.min(40, w));
 
 /** «غذائي»: a food fact for each pregnancy week, the full plan (paid), and what to avoid. */
@@ -29,15 +32,15 @@ export default function Nutrition() {
   const [icon, title, fact, tip] = NUTRITION_WEEKS[week - 4];
 
   return (
-    <Page title="غذائي" tabs={PREG_TABS} active="food">
+    <Page title={tr('غذائي', 'My food')} tabs={PREG_TABS} active="food">
       <Card>
         <View style={styles.weekRow}>
-          <Arrow label="الأسبوع السابق" d={ICON.chevR} disabled={week <= 4} onPress={() => setWeek(clampWeek(week - 1))} />
+          <Arrow label={tr('الأسبوع السابق', 'Previous week')} d={ICON.chevR} disabled={week <= 4} onPress={() => setWeek(clampWeek(week - 1))} />
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={styles.small}>معلومة الأسبوع الغذائية</Text>
-            <Text style={styles.week} accessibilityLiveRegion="polite">الأسبوع {week}</Text>
+            <Text style={styles.small}>{tr('معلومة الأسبوع الغذائية', 'Food fact of the week')}</Text>
+            <Text style={styles.week} accessibilityLiveRegion="polite">{tr('الأسبوع', 'Week')} {week}</Text>
           </View>
-          <Arrow label="الأسبوع التالي" d={ICON.chevL} disabled={week >= 40} onPress={() => setWeek(clampWeek(week + 1))} />
+          <Arrow label={tr('الأسبوع التالي', 'Next week')} d={ICON.chevL} disabled={week >= 40} onPress={() => setWeek(clampWeek(week + 1))} />
         </View>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
           <Text style={{ fontSize: 30 }}>{icon}</Text>
@@ -46,23 +49,23 @@ export default function Nutrition() {
             <P>{fact}</P>
           </View>
         </View>
-        <View style={styles.tip}><P color="#2F5F50"><Text style={{ fontFamily: F.bodySemi }}>جرّبي هالأسبوع: </Text>{tip}</P></View>
+        <View style={styles.tip}><P color="#2F5F50"><Text style={{ fontFamily: F.bodySemi }}>{tr('جرّبي هالأسبوع:', 'Try this week:')} </Text>{tip}</P></View>
       </Card>
 
       <Card tone="#F4EFFB">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Image source={IMG.logo} style={{ width: 64, height: 64 }} contentFit="contain" accessible={false} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <H2>خطتكِ الغذائية الكاملة</H2>
-            <P color={C.muted}>لكِ ولطفلكِ، أثناء الحمل والرضاعة</P>
+            <H2>{tr('خطتكِ الغذائية الكاملة', 'Your full nutrition plan')}</H2>
+            <P color={C.muted}>{tr('لكِ ولطفلكِ، أثناء الحمل والرضاعة', 'For you and your baby, in pregnancy and breastfeeding')}</P>
           </View>
         </View>
         {([
-          [IMG.mealplan, 'خطة وجبات يومية بأكل عربي مألوف ومتنوّع، وبديل لكل وجبة'],
-          [IMG.daily, 'معلومة غذائية جديدة حسب أسبوع حملكِ'],
-          [IMG.macros, 'حساب البروتين والكربوهيدرات والدهون والسعرات حسب احتياجكِ وحالتكِ الصحية'],
-          [IMG.preg, 'متابعة زيادة وزن صحية أثناء الحمل'],
-          [IMG.mother, 'خطة للرضاعة وما بعد الولادة'],
+          [IMG.mealplan, tr('خطة وجبات يومية بأكل عربي مألوف ومتنوّع، وبديل لكل وجبة', 'A daily meal plan with familiar, varied dishes, and a swap for every meal')],
+          [IMG.daily, tr('معلومة غذائية جديدة حسب أسبوع حملكِ', 'A new food fact for each week of your pregnancy')],
+          [IMG.macros, tr('حساب البروتين والكربوهيدرات والدهون والسعرات حسب احتياجكِ وحالتكِ الصحية', 'Protein, carbs, fat and calories worked out for your needs and health')],
+          [IMG.preg, tr('متابعة زيادة وزن صحية أثناء الحمل', 'Tracking healthy weight gain in pregnancy')],
+          [IMG.mother, tr('خطة للرضاعة وما بعد الولادة', 'A plan for breastfeeding and after birth')],
         ] as const).map(([img, t]) => (
           <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Image source={img} style={{ width: 36, height: 36 }} contentFit="contain" accessible={false} />
@@ -70,11 +73,11 @@ export default function Nutrition() {
           </View>
         ))}
         {sub ? (
-          <Btn label="افتحي خطتي الغذائية" onPress={() => router.push('/nutrition-plan')} />
+          <Btn label={tr('افتحي خطتي الغذائية', 'Open my nutrition plan')} onPress={() => router.push('/nutrition-plan')} />
         ) : (
           <>
-            <Btn label="جرّبي أول أسبوع مجاناً · بعدها 10$" onPress={() => router.push('/subscribe')} />
-            <Btn kind="ghost" label="شوفي الخطة (تجربة)" onPress={() => router.push('/nutrition-plan')} />
+            <Btn label={tr('جرّبي أول أسبوع مجاناً · بعدها 10$', 'Try the first week free · then $10')} onPress={() => router.push('/subscribe')} />
+            <Btn kind="ghost" label={tr('شوفي الخطة (تجربة)', 'See the plan (trial)')} onPress={() => router.push('/nutrition-plan')} />
           </>
         )}
       </Card>
@@ -82,20 +85,20 @@ export default function Nutrition() {
       <Pressable onPress={() => Linking.openURL(ASSISTANT)} accessibilityRole="link" style={styles.link}>
         <Text style={{ fontSize: 24 }}>🥗</Text>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={styles.linkTitle}>مساعدة التغذية الذكية</Text>
-          <P size={12.5} color={C.muted}>اكتبي أو صوّري وجبتكِ، وتقيّملكِ السعرات وتوقيت النشويات حسب حالتكِ</P>
+          <Text style={styles.linkTitle}>{tr('مساعدة التغذية الذكية', 'Smart nutrition helper')}</Text>
+          <P size={12.5} color={C.muted}>{tr('اكتبي أو صوّري وجبتكِ، وتقيّملكِ السعرات وتوقيت النشويات حسب حالتكِ', 'Type or photograph your meal, and it estimates calories and carb timing for your condition')}</P>
         </View>
         <Icon d={ICON.chevL} size={18} />
       </Pressable>
 
       <Card>
-        <H2>تجنّبي أثناء الحمل</H2>
+        <H2>{tr('تجنّبي أثناء الحمل', 'Avoid in pregnancy')}</H2>
         <Bullets items={[
-          'الأجبان والحليب غير المبستر',
-          'اللحوم والبيض النيء أو قليل الطهي',
-          'الأسماك عالية الزئبق (القرش، أبو سيف)',
-          'الإكثار من الكبدة',
-          'الكافيين فوق 200 ملغ يومياً (تقريباً كوبين قهوة)',
+          tr('الأجبان والحليب غير المبستر', 'Unpasteurised cheese and milk'),
+          tr('اللحوم والبيض النيء أو قليل الطهي', 'Raw or undercooked meat and eggs'),
+          tr('الأسماك عالية الزئبق (القرش، أبو سيف)', 'High-mercury fish (shark, swordfish)'),
+          tr('الإكثار من الكبدة', 'Lots of liver'),
+          tr('الكافيين فوق 200 ملغ يومياً (تقريباً كوبين قهوة)', 'More than 200 mg caffeine a day (about two cups of coffee)'),
         ]} />
       </Card>
     </Page>

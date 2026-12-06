@@ -9,6 +9,7 @@ import { Screen } from '../components/Screen';
 import { TOUCH, useLayout } from '../lib/layout';
 import { getItem, KEYS, setItem } from '../lib/storage';
 import { C, F, shadow } from '../lib/theme';
+import { currentLang, tr } from '../lib/i18n';
 
 const CLIP = require('../../assets/audio/welcome.mp3');
 const FRIEND = require('../../assets/images/friend.webp');
@@ -33,7 +34,8 @@ export default function WelcomeScreen() {
       if (n) setName(n);
       const isMuted = m === '1';
       setMuted(isMuted);
-      if (!isMuted) {
+      // the greeting is recorded in Arabic only, so in English she reads it instead
+      if (!isMuted && currentLang() === 'ar') {
         try {
           player.seekTo(0);
           player.play();
@@ -87,7 +89,7 @@ export default function WelcomeScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[{ flexGrow: 1 }, L.isTablet && { justifyContent: 'center' }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.top}>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="رجوع" style={styles.round}>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={tr('رجوع', 'Back')} style={styles.round}>
             <Svg width={20} height={20} viewBox="0 0 24 24">
               <Path d="M9 6l6 6-6 6" stroke={C.plum} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
@@ -95,7 +97,7 @@ export default function WelcomeScreen() {
           <Pressable
             onPress={toggleMute}
             accessibilityRole="button"
-            accessibilityLabel={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
+            accessibilityLabel={muted ? tr('تشغيل الصوت', 'Turn sound on') : tr('كتم الصوت', 'Mute')}
             accessibilityState={{ selected: muted }}
             style={[styles.round, muted && { backgroundColor: '#F3EEFB' }]}
           >
@@ -114,7 +116,7 @@ export default function WelcomeScreen() {
         <Animated.View style={[styles.avatarWrap, { width: Math.round(avatarH * 0.78), height: avatarH, opacity: rise, transform: [{ translateY: riseY }] }]}>
           <Animated.View pointerEvents="none" style={[styles.halo, { opacity: status.playing ? haloOpacity : 0, transform: [{ scale: haloScale }] }]} />
           <View style={styles.arch}>
-            <Image source={FRIEND} style={styles.friend} contentFit="cover" contentPosition={{ top: '12%' }} accessibilityLabel="صديقتكِ في التطبيق" />
+            <Image source={FRIEND} style={styles.friend} contentFit="cover" contentPosition={{ top: '12%' }} accessibilityLabel={tr('صديقتكِ في التطبيق', 'Your friend in the app')} />
           </View>
           <Text style={styles.heart} accessibilityElementsHidden>💜</Text>
         </Animated.View>
@@ -123,22 +125,22 @@ export default function WelcomeScreen() {
         <View style={L.landscape ? { flex: 1, minWidth: 0 } : undefined}>
         <Animated.View style={[styles.bubble, { opacity: rise }]}>
           <View style={styles.bubbleTip} />
-          <Text style={styles.bubbleTitle}>مرحباً يا عزيزتي 🌸</Text>
+          <Text style={styles.bubbleTitle}>{tr('مرحباً يا عزيزتي 🌸', 'Hello, dear 🌸')}</Text>
           <Text style={styles.bubbleText}>
-            سأكونُ صديقتَكِ في رحلتِكِ، وسأكونُ معكِ في كلِّ خطوة. أتمنّى لكِ السعادةَ والطمأنينةَ لقلبِكِ الجميل. لا تتردّدي بسؤالي عن أيِّ شيء، وسأُجيبُكِ.
+            {tr('سأكونُ صديقتَكِ في رحلتِكِ، وسأكونُ معكِ في كلِّ خطوة. أتمنّى لكِ السعادةَ والطمأنينةَ لقلبِكِ الجميل. لا تتردّدي بسؤالي عن أيِّ شيء، وسأُجيبُكِ.', 'I\'ll be your friend on this journey, with you every step of the way. I wish your lovely heart happiness and peace. Don\'t hesitate to ask me anything, and I\'ll answer you.')}
           </Text>
         </Animated.View>
         <View style={styles.nameBlock}>
-          <Text style={styles.nameLabel} nativeID="nameLabel">مرحباً يا حلوة، ما اسمكِ؟</Text>
+          <Text style={styles.nameLabel} nativeID="nameLabel">{tr('مرحباً يا حلوة، ما اسمكِ؟', 'Hi lovely, what\'s your name?')}</Text>
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="اكتبي اسمكِ هنا"
+            placeholder={tr('اكتبي اسمكِ هنا', 'Type your name here')}
             placeholderTextColor="#B3A8BA"
             autoComplete="given-name"
             textContentType="givenName"
             accessibilityLabelledBy="nameLabel"
-            accessibilityLabel="اسمكِ"
+            accessibilityLabel={tr('اسمكِ', 'Your name')}
             style={styles.input}
             returnKeyType="done"
             onSubmitEditing={start}
@@ -149,7 +151,7 @@ export default function WelcomeScreen() {
 
         <View style={L.isTablet ? { height: 28 } : { flex: 1 }} />
         <View style={styles.footer}>
-          <PrimaryButton label="هيّا نبدأ" onPress={start} />
+          <PrimaryButton label={tr('هيّا نبدأ', 'Let\'s begin')} onPress={start} />
         </View>
         </ScrollView>
       </KeyboardAvoidingView>

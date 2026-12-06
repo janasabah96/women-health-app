@@ -5,6 +5,7 @@ import { Btn, Card, CYCLE_TABS, Dialog, Disclaimer, Field, H2, P, Page } from '.
 import { findLang } from '../lib/languages';
 import { allItems, clearAll, getItem, KEYS, setItem } from '../lib/storage';
 import { C, F } from '../lib/theme';
+import { tr } from '../lib/i18n';
 
 /** «حسابي»: name, what to follow, language, voice, and the user's data (export or delete). Everything stays on the device. */
 export default function Settings() {
@@ -30,33 +31,33 @@ export default function Settings() {
       a.href = URL.createObjectURL(blob);
       a.download = 'girlycare-data.json';
       a.click();
-      setNote('نزّلنا ملف بياناتكِ 💜');
+      setNote(tr('نزّلنا ملف بياناتكِ 💜', 'Your data file is downloaded 💜'));
     } else {
-      await Share.share({ message: text, title: 'بياناتي' });
+      await Share.share({ message: text, title: tr('بياناتي', 'My data') });
     }
   };
   const wipe = async () => { await clearAll(); setConfirm(false); router.replace('/'); };
 
   return (
-    <Page title="حسابي" back="/cycle" tabs={CYCLE_TABS} active="me"
+    <Page title={tr('حسابي', 'My account')} back="/cycle" tabs={CYCLE_TABS} active="me"
       overlay={confirm ? (
         <Dialog onDismiss={() => setConfirm(false)}>
-          <H2>حذف كل بياناتي؟</H2>
-          <P>راح ينمسح كل شي محفوظ بهذا الجهاز: الدورات، الحمل، القياسات، الطفل والملاحظات. ما نگدر نرجّعها بعدين.</P>
-          <Btn kind="danger" label="نعم، احذفي كل شي" onPress={wipe} />
-          <Btn kind="ghost" label="رجوع" onPress={() => setConfirm(false)} />
+          <H2>{tr('حذف كل بياناتي؟', 'Delete all my data?')}</H2>
+          <P>{tr('راح ينمسح كل شي محفوظ بهذا الجهاز: الدورات، الحمل، القياسات، الطفل والملاحظات. ما نگدر نرجّعها بعدين.', 'Everything saved on this device will be erased: periods, pregnancy, measurements, baby and notes. It can\'t be brought back.')}</P>
+          <Btn kind="danger" label={tr('نعم، احذفي كل شي', 'Yes, delete everything')} onPress={wipe} />
+          <Btn kind="ghost" label={tr('رجوع', 'Back')} onPress={() => setConfirm(false)} />
         </Dialog>
       ) : undefined}>
       <Card>
-        <H2>اسمكِ</H2>
-        <Field label="الاسم اللي نناديكِ بيه" value={name} onChangeText={setName} maxLength={24} />
-        <Btn kind="soft" label={saved === name.trim() ? 'محفوظ ✓' : 'حفظ الاسم'} disabled={saved === name.trim()} onPress={saveName} />
+        <H2>{tr('اسمكِ', 'Your name')}</H2>
+        <Field label={tr('الاسم اللي نناديكِ بيه', 'The name we call you')} value={name} onChangeText={setName} maxLength={24} />
+        <Btn kind="soft" label={saved === name.trim() ? tr('محفوظ ✓', 'Saved ✓') : tr('حفظ الاسم', 'Save name')} disabled={saved === name.trim()} onPress={saveName} />
       </Card>
 
       <Card>
-        <H2>وضع المتابعة</H2>
+        <H2>{tr('وضع المتابعة', 'Tracking mode')}</H2>
         <View style={styles.modes}>
-          {([['/cycle', 'الدورة'], ['/pregnancy', 'الحمل'], ['/postpartum', 'بعد الولادة']] as const).map(([href, l]) => (
+          {([['/cycle', tr('الدورة', 'Cycle')], ['/pregnancy', tr('الحمل', 'Pregnancy')], ['/postpartum', tr('بعد الولادة', 'After birth')]] as const).map(([href, l]) => (
             <Pressable key={href} onPress={() => router.replace(href)} accessibilityRole="button" style={styles.mode}><Text style={styles.modeText}>{l}</Text></Pressable>
           ))}
         </View>
@@ -64,24 +65,24 @@ export default function Settings() {
 
       <Card>
         <Pressable onPress={() => router.push('/')} accessibilityRole="button" style={styles.row}>
-          <Text style={styles.rowText}>اللغة</Text>
+          <Text style={styles.rowText}>{tr('اللغة', 'Language')}</Text>
           <Text style={styles.rowSub}>{findLang(lang).name}</Text>
         </Pressable>
         <View style={styles.row}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.rowText}>صوت الترحيب</Text>
-            <Text style={styles.rowSub}>الأفاتار يحچي أول ما تفتحين الترحيب</Text>
+            <Text style={styles.rowText}>{tr('صوت الترحيب', 'Welcome voice')}</Text>
+            <Text style={styles.rowSub}>{tr('الأفاتار يحچي أول ما تفتحين الترحيب', 'The avatar speaks when the welcome opens')}</Text>
           </View>
-          <Switch value={!muted} onValueChange={v => { setMuted(!v); setItem(KEYS.muted, v ? '0' : '1'); }} accessibilityLabel="صوت الترحيب" trackColor={{ true: '#8D7CC4', false: '#D9D2E3' }} />
+          <Switch value={!muted} onValueChange={v => { setMuted(!v); setItem(KEYS.muted, v ? '0' : '1'); }} accessibilityLabel={tr('صوت الترحيب', 'Welcome voice')} trackColor={{ true: '#8D7CC4', false: '#D9D2E3' }} />
         </View>
       </Card>
 
       <Card>
-        <H2>بياناتي</H2>
-        <P color={C.muted}>كل معلوماتكِ محفوظة على جهازكِ بس، وما نرسلها لأي مكان.</P>
-        <Btn kind="soft" label="تصدير كل بياناتي" onPress={exportData} />
+        <H2>{tr('بياناتي', 'My data')}</H2>
+        <P color={C.muted}>{tr('كل معلوماتكِ محفوظة على جهازكِ بس، وما نرسلها لأي مكان.', 'All your information is kept on your device only, and we never send it anywhere.')}</P>
+        <Btn kind="soft" label={tr('تصدير كل بياناتي', 'Export all my data')} onPress={exportData} />
         {note ? <P center color="#2F5F50">{note}</P> : null}
-        <Btn kind="ghost" color="#C2546A" label="حذف كل بياناتي من هذا الجهاز" onPress={() => setConfirm(true)} />
+        <Btn kind="ghost" color="#C2546A" label={tr('حذف كل بياناتي من هذا الجهاز', 'Delete all my data from this device')} onPress={() => setConfirm(true)} />
       </Card>
       <Disclaimer />
     </Page>
