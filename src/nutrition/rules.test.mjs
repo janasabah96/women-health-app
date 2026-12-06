@@ -43,6 +43,10 @@ test('conditions change the plan, never below needs', () => {
   }
   const gdm = computeNutrition({ ...base, conditions: ['gdm', 'htn'] });
   assert.equal(gdm.meals.length, 6);
+  assert.ok(gdm.meals[0].key === 'breakfast' && gdm.meals[0].carbs <= 30, 'breakfast carbs capped at 30 g');
+  assert.equal(gdm.meals.reduce((a, m) => a + m.carbs, 0), gdm.carbs.g, 'moved carbs keep the day total');
+  for (const ga of [10, 24, 36]) assert.ok(computeNutrition({ ...base, gaWeeks: ga, conditions: ['t1dm'] }).meals[0].carbs <= 30);
+  assert.ok(plain.meals[0].carbs > 30, 'no cap without diabetes');
   assert.ok(gdm.carbs.g < plain.carbs.g);
   assert.ok(computeNutrition({ ...base, conditions: ['hyperthyroid'] }).provisional);
   assert.ok(computeNutrition({ ...base, conditions: ['obesity', 'underweight'] }).flags.some(f => f.code === 'conflict'));

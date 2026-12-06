@@ -321,11 +321,11 @@ function medicationAlerts(text = '') {
 // never invents a calorie change. Pregnancy and breastfeeding never get a calorie deficit.
 const DIABETES_RULE = (id) => ({
     id, flag: 'diabetes', level: 'review', energy: 'standard',
-    carbShare: 0.4, meals: 'sixWithBedtime', fruitPerDay: 1, fruitNotAt: ['breakfast', 'bedtime'],
+    carbShare: 0.4, meals: 'sixWithBedtime', fruitPerDay: 1, fruitNotAt: ['breakfast', 'bedtime'], breakfastCarbMaxG: 30,
     avoid: ['sweet', 'juice'], limit: ['refined'],
     timing: [
         'النشويات موزّعة على 6 وجبات صغيرة، ولا وجبة بدون بروتين.',
-        'الفطور أقل وجبة نشويات (السكر يرتفع الصبح أكثر).',
+        'الفطور نشوياته 30 غ أو أقل وبدون فاكهة (السكر يرتفع الصبح أكثر).',
         'وجبة خفيفة قبل النوم فيها بروتين حتى ما ينزل السكر بالليل.',
         'فاكهة وحدة باليوم، ويا وجبة فيها بروتين، مو بالفطور ولا قبل النوم.',
     ],
@@ -443,6 +443,7 @@ function resolve(conditions = []) {
         meals: rules.some(r => r.meals === 'sixWithBedtime') ? 'sixWithBedtime' : 'standard',
         fruitPerDay: fruitCaps.length ? Math.min(...fruitCaps) : null,
         fruitNotAt: uniq(rules.flatMap(r => r.fruitNotAt || [])),
+        breakfastCarbMaxG: rules.some(r => r.breakfastCarbMaxG != null) ? Math.min(...rules.map(r => r.breakfastCarbMaxG ?? Infinity)) : null,
         hideNumbers: rules.some(r => r.hideNumbers),
         avoid,
         limit: uniq(rules.flatMap(r => r.limit)).filter(t => !avoid.includes(t)),
@@ -654,6 +655,14 @@ function computeNutrition(p) {
     const shares = rules.meals === 'sixWithBedtime' ? SHARES_DIABETES : SHARES_STANDARD;
     const s = shares.map(x => x[1]);
     const mp = splitExact(P, s), mc = splitExact(C, s), mf = splitExact(F, s), mfib = splitExact(fiberG, s);
+    // breakfast carb cap (diabetes: 30 g): the grams above it move to the other meals in proportion to their carbs
+    const b = shares.findIndex(x => x[0] === 'breakfast');
+    const over = rules.breakfastCarbMaxG == null || b < 0 ? 0 : mc[b] - rules.breakfastCarbMaxG;
+    if (over > 0) {
+        mc[b] -= over;
+        const rest = mc.reduce((a, c, i) => a + (i === b ? 0 : c), 0);
+        splitExact(over, mc.map((c, i) => (i === b ? 0 : c / rest))).forEach((g, i) => { mc[i] += g; });
+    }
     const meals = shares.map(([key], i) => ({
         key, protein: mp[i], carbs: mc[i], fat: mf[i], fiber: mfib[i], kcal: 4 * mp[i] + 4 * mc[i] + 9 * mf[i],
     }));

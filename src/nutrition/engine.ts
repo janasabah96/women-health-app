@@ -222,6 +222,14 @@ export function computeNutrition(p: Profile): Result {
   const shares = rules.meals === 'sixWithBedtime' ? SHARES_DIABETES : SHARES_STANDARD;
   const s = shares.map(x => x[1]);
   const mp = splitExact(P, s), mc = splitExact(C, s), mf = splitExact(F, s), mfib = splitExact(fiberG, s);
+  // breakfast carb cap (diabetes: 30 g): the grams above it move to the other meals in proportion to their carbs
+  const b = shares.findIndex(x => x[0] === 'breakfast');
+  const over = rules.breakfastCarbMaxG == null || b < 0 ? 0 : mc[b] - rules.breakfastCarbMaxG;
+  if (over > 0) {
+    mc[b] -= over;
+    const rest = mc.reduce((a, c, i) => a + (i === b ? 0 : c), 0);
+    splitExact(over, mc.map((c, i) => (i === b ? 0 : c / rest))).forEach((g, i) => { mc[i] += g; });
+  }
   const meals: MealTarget[] = shares.map(([key], i) => ({
     key, protein: mp[i], carbs: mc[i], fat: mf[i], fiber: mfib[i], kcal: 4 * mp[i] + 4 * mc[i] + 9 * mf[i],
   }));

@@ -12,7 +12,7 @@ and 4·P + 4·C + 9·F equals the calories exactly. Meals split in whole grams t
 ## Conditions (rules.ts)
 | Condition | Level | Calories | Carbs / meals | Avoid (removed) | Limit (1×/day) |
 |---|---|---|---|---|---|
-| gdm, dm, t1dm, t2dm | review | standard | 40%, 6 meals with bedtime, 1 fruit (not breakfast/bedtime) | sweet, juice | refined |
+| gdm, dm, t1dm, t2dm | review | standard | 40%, 6 meals with bedtime, breakfast ≤30 g carbs, 1 fruit (not breakfast/bedtime) | sweet, juice | refined |
 | pcos | info | no deficit | 50% | – | sweet, refined |
 | hypothyroid | info | standard | 50% | – | – |
 | hyperthyroid | review, provisional | specialist sets it | 50% | seaweed | caffeine |

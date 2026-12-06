@@ -29,6 +29,7 @@ export interface ConditionRule {
   meals?: 'standard' | 'sixWithBedtime';
   fruitPerDay?: number; // the lowest one wins
   fruitNotAt?: MealKey[]; // meals where fruit is not placed
+  breakfastCarbMaxG?: number; // carbs at breakfast capped; the rest moves to the other meals (the lowest cap wins)
   hideNumbers?: boolean; // show portions, not calories (eating disorders)
   avoid: FoodTag[]; // dishes carrying these tags are removed from meals and swaps
   limit: FoodTag[]; // kept, but at most one such dish a day and marked in the UI
@@ -38,11 +39,11 @@ export interface ConditionRule {
 
 const DIABETES_RULE = (id: Condition): ConditionRule => ({
   id, flag: 'diabetes', level: 'review', energy: 'standard',
-  carbShare: 0.4, meals: 'sixWithBedtime', fruitPerDay: 1, fruitNotAt: ['breakfast', 'bedtime'],
+  carbShare: 0.4, meals: 'sixWithBedtime', fruitPerDay: 1, fruitNotAt: ['breakfast', 'bedtime'], breakfastCarbMaxG: 30,
   avoid: ['sweet', 'juice'], limit: ['refined'],
   timing: [
     'النشويات موزّعة على 6 وجبات صغيرة، ولا وجبة بدون بروتين.',
-    'الفطور أقل وجبة نشويات (السكر يرتفع الصبح أكثر).',
+    'الفطور نشوياته 30 غ أو أقل وبدون فاكهة (السكر يرتفع الصبح أكثر).',
     'وجبة خفيفة قبل النوم فيها بروتين حتى ما ينزل السكر بالليل.',
     'فاكهة وحدة باليوم، ويا وجبة فيها بروتين، مو بالفطور ولا قبل النوم.',
   ],
@@ -147,6 +148,7 @@ export interface Resolved {
   meals: 'standard' | 'sixWithBedtime';
   fruitPerDay: number | null; // null: no limit from conditions
   fruitNotAt: MealKey[];
+  breakfastCarbMaxG: number | null;
   hideNumbers: boolean;
   avoid: FoodTag[];
   limit: FoodTag[];
@@ -182,6 +184,7 @@ export function resolve(conditions: readonly Condition[] = []): Resolved {
     meals: rules.some(r => r.meals === 'sixWithBedtime') ? 'sixWithBedtime' : 'standard',
     fruitPerDay: fruitCaps.length ? Math.min(...fruitCaps) : null,
     fruitNotAt: uniq(rules.flatMap(r => r.fruitNotAt || [])),
+    breakfastCarbMaxG: rules.some(r => r.breakfastCarbMaxG != null) ? Math.min(...rules.map(r => r.breakfastCarbMaxG ?? Infinity)) : null,
     hideNumbers: rules.some(r => r.hideNumbers),
     avoid,
     limit: uniq(rules.flatMap(r => r.limit)).filter(t => !avoid.includes(t)),
