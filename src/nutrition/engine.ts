@@ -197,9 +197,9 @@ export function computeNutrition(p: Profile): Result {
   const proteinRef = Math.round(preg ? Math.max(71, 1.1 * refKg) : lact ? Math.max(71, 1.3 * nowKg) : Math.max(46, 0.8 * nowKg));
   // carbohydrate RDA (minimum): pregnancy 175 g, lactation 210 g, otherwise 130 g
   const carbMin = preg ? 175 : lact ? 210 : 130;
-  // carbs inside the AMDR (45-65%): 50% by default, the AMDR lower end (45%) with diabetes, never under the RDA
+  // carbs: 50% by default; with diabetes 40% (ADA: no single ideal share, individualised), never under the RDA minimum
   let P = proteinRef;
-  let C = Math.max(carbMin, Math.round((kcal * (diabetes ? 0.45 : 0.5)) / 4));
+  let C = Math.max(carbMin, Math.round((kcal * (diabetes ? 0.4 : 0.5)) / 4));
   let F = (kcal - 4 * P - 4 * C) / 9;
   // keep fat inside the AMDR (20-35%)
   if (9 * F > 0.35 * kcal) {

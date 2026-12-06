@@ -66,6 +66,8 @@ test('gestational diabetes: 6 eating times, carbs >= 175 g, calories not cut', (
   assert.ok(r.carbs.g >= 175);
   assert.equal(r.energy.kcal, plain.energy.kcal);
   assert.ok(r.flags.some(f => f.code === 'diabetes' && f.level === 'review'));
+  assert.ok(r.carbs.pct <= 41, 'diabetes carbs about 40% (got ' + r.carbs.pct + ')');
+  assert.ok(r.carbs.g < plain.carbs.g, 'fewer carbs than without diabetes');
 });
 
 test('hypertension: plan kept, review flag, calories unchanged', () => {
