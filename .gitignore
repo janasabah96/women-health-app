@@ -40,3 +40,4 @@ yarn-error.*
 /ios
 /android
 girlycare-cloudflare.zip
+build-cloudflare/
