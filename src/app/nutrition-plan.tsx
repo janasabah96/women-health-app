@@ -80,6 +80,7 @@ export default function NutritionPlan() {
   const [cui, setCui] = useState<string | null>(null);
   const [alt, setAlt] = useState([0, 0, 0, 0, 0, 0]);
   const [open, setOpen] = useState(-1);
+  const [swapLock, setSwapLock] = useState(-1); // trial day: «بديل» explains it opens with the subscription
   const [show, setShow] = useState({ rules: false, avoid: false, care: false });
   const [reads, setReads] = useState<{ bp: { sys: number; dia: number; t: number } | null; sugar: { v: number; kind: string; t: number } | null }>({ bp: null, sugar: null });
 
@@ -380,10 +381,13 @@ export default function NutritionPlan() {
                 </View>
               </View>
               <View style={ui.rowWrap}>
-                <Btn kind="soft" label={tr('بديل', 'Swap')} onPress={() => setAlt(a => a.map((x, k) => (k === i ? x + 1 : x)))} style={{ flexGrow: 1 }} />
+                <Btn kind="soft" label={sub ? tr('بديل', 'Swap') : tr('🔒 بديل', '🔒 Swap')} onPress={() => (sub ? setAlt(a => a.map((x, k) => (k === i ? x + 1 : x))) : setSwapLock(swapLock === i ? -1 : i))} style={{ flexGrow: 1 }} />
                 <Btn kind={ate[i] ? 'primary' : 'ghost'} color="#3E8C7A" label={ate[i] ? tr('✓ أكلتها', '✓ Eaten') : tr('أكلتها؟', 'Eaten?')} onPress={() => toggleAte(i)} style={{ flexGrow: 1 }} />
                 {m.ings ? <Btn kind="ghost" label={open === i ? tr('إخفاء الطريقة ▴', 'Hide recipe ▴') : tr('المكونات والطريقة ▾', 'Ingredients & recipe ▾')} onPress={() => setOpen(open === i ? -1 : i)} style={{ flexGrow: 1 }} /> : null}
               </View>
+              {!sub && swapLock === i ? (
+                <Notice tone="note" title={tr('يتم التفعيل بعد الاشتراك', 'Available after you subscribe')} body={tr('زر «بديل» يتفعّل بعد الاشتراك، حتى تختارين بين أكلات متنوعة لكل وجبة باليوم الواحد.', 'The “Swap” button opens after you subscribe, so you can choose from a variety of dishes for each meal of the day.')} />
+              ) : null}
               {open === i ? (
                 <View style={{ gap: 6 }}>
                   <Text style={styles.label}>{tr('المكونات (محسوبة لوجبتكِ)', 'Ingredients (sized for your meal)')}</Text>
