@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Baloo;src:url(BalooBhaijaan2_800ExtraBold.ttf);font-weight:800}
+@font-face{font-family:Baloo;src:url(BalooBhaijaan2_700Bold.ttf);font-weight:700}
+@font-face{font-family:Plex;src:url(IBMPlexSansArabic_600SemiBold.ttf);font-weight:600}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+  background:linear-gradient(170deg,#F6F1FD 0%,#F3EEFB 35%,#FBE6EE 100%)}
+.abs{position:absolute;left:0;top:0;will-change:transform,opacity}
+.blob{position:absolute;border-radius:50%;filter:blur(60px)}
+#particles .p{position:absolute;border-radius:50%}
+#particles .s{position:absolute;color:#fff;font-family:Plex;line-height:1}
+#avatarWrap{left:0;top:0;transform-origin:50% 100%}
+#avatar{display:block;width:100%;height:100%;
+  -webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent 99%);mask-image:linear-gradient(to bottom,#000 80%,transparent 99%);
+  filter:drop-shadow(0 18px 30px rgba(91,76,142,.22))}
+#halo{border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(230,221,244,.85) 38%,rgba(227,160,177,.35) 62%,rgba(243,238,251,0) 72%)}
+.ring{border-radius:50%;border:3px solid rgba(138,118,200,.35)}
+#name{width:1080px;left:0;text-align:center;font-family:Baloo;font-weight:800;font-size:210px;line-height:1;color:#5B4C8E;
+  text-shadow:0 8px 30px rgba(138,118,200,.35)}
+#nameSub{width:1080px;left:0;text-align:center;font-family:Plex;font-weight:600;font-size:46px;color:#7C6E80}
+.emoji{font-family:'Noto Color Emoji';line-height:1}
+#phone{left:0;top:0;width:572px;height:1202px;border-radius:84px;background:#1E1A24;padding:16px;
+  box-shadow:0 40px 80px rgba(69,57,74,.28),0 0 0 3px #3A3342 inset,0 0 0 6px #CFC6DC}
+#screen{position:relative;width:540px;height:1170px;border-radius:70px;overflow:hidden;background:#fff}
+#screen img{position:absolute;left:0;top:0;width:540px;height:1170px}
+#island{position:absolute;top:22px;left:50%;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#111;z-index:5}
+.hl{position:absolute;border-radius:40px;border:6px solid #8A76C8;box-shadow:0 0 0 6px rgba(255,255,255,.7),0 0 40px 10px rgba(138,118,200,.55);z-index:6}
+#header{left:0;width:1080px;top:56px;display:flex;justify-content:center;align-items:center;gap:22px;direction:ltr}
+#header img{width:92px;height:92px;border-radius:24px;box-shadow:0 8px 20px rgba(91,76,142,.2)}
+#header span{font-family:Baloo;font-weight:800;font-size:72px;color:#5B4C8E;line-height:1}
+.pill{left:0;width:1080px;top:180px;display:flex;justify-content:center}
+.pill div{font-family:Baloo;font-weight:700;font-size:62px;line-height:1.25;color:#fff;padding:14px 54px 8px;border-radius:999px;
+  background:linear-gradient(90deg,#8A76C8,#B88BC4 55%,#E3A0B1);box-shadow:0 14px 34px rgba(138,118,200,.38);white-space:nowrap}
+#ctaIcon{width:250px;height:250px;border-radius:64px;box-shadow:0 22px 50px rgba(91,76,142,.3)}
+#ctaWord{left:0;width:1080px;text-align:center;font-family:Baloo;font-weight:800;font-size:124px;line-height:1;color:#5B4C8E;direction:ltr}
+#ctaText{left:0;width:1080px;display:flex;justify-content:center}
+#ctaText div{font-family:Baloo;font-weight:800;font-size:84px;line-height:1.3;color:#fff;padding:16px 60px 6px;border-radius:999px;
+  background:linear-gradient(90deg,#E3A0B1,#8A76C8);box-shadow:0 16px 40px rgba(227,160,177,.45)}
+#badges{left:0;width:1080px;display:flex;justify-content:center;gap:28px;direction:ltr}
+.badge{display:flex;align-items:center;gap:16px;background:#000;border-radius:22px;padding:0 30px 0 24px;height:108px;border:2px solid #A6A6A6}
+.badge svg{width:56px;height:56px;fill:#fff}
+.badge .t{display:flex;flex-direction:column;color:#fff;font-family:-apple-system,'Helvetica Neue',Arial,sans-serif;line-height:1.05}
+.badge .t small{font-size:22px;letter-spacing:.3px}
+.badge .t b{font-size:44px;font-weight:600;letter-spacing:-.5px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="blob" style="width:900px;height:900px;left:-300px;top:-200px;background:#E6DDF4"></div>
+  <div class="blob" style="width:800px;height:800px;right:-280px;bottom:-200px;background:#F7D6E0"></div>
+  <div class="blob" id="blob3" style="width:600px;height:600px;left:300px;top:700px;background:#EFE7FA"></div>
+  <div id="particles"></div>
+
+  <div id="halo" class="abs"></div>
+  <div id="ring1" class="abs ring"></div>
+  <div id="ring2" class="abs ring"></div>
+
+  <div id="header" class="abs"><img src="icon.png"><span>Girly Care</span></div>
+  <div id="pill0" class="abs pill"><div>صديقتكِ بكل خطوة</div></div>
+  <div id="pill1" class="abs pill"><div>تتبّعي دورتكِ وأيام الخصوبة</div></div>
+  <div id="pill2" class="abs pill"><div>رافقي حملكِ أسبوعاً بأسبوع</div></div>
+  <div id="pill3" class="abs pill"><div>سجّلي قياساتكِ الصحية</div></div>
+
+  <div id="phone" class="abs"><div id="screen">
+    <img id="sc1" src="s1.jpg"><img id="sc3" src="s3.jpg"><img id="sc2" src="s2.jpg">
+    <div id="hl1" class="hl"></div><div id="hl2" class="hl"></div><div id="hl3" class="hl"></div>
+  </div></div>
+
+  <div id="ctaIconW" class="abs"><img id="ctaIcon" src="icon.png"></div>
+  <div id="ctaWord" class="abs">Girly Care</div>
+  <div id="ctaText" class="abs"><div>حمّليه هسه مجاناً</div></div>
+  <div id="badges" class="abs">
+    <div class="badge"><svg viewBox="0 0 24 24"><path d="{{APPLE}}"/></svg><div class="t"><small>Download on the</small><b>App Store</b></div></div>
+    <div class="badge"><svg viewBox="0 0 24 24"><path d="{{GPLAY}}"/></svg><div class="t"><small>GET IT ON</small><b>Google Play</b></div></div>
+  </div>
+
+  <div id="avatarWrap" class="abs"><img id="avatar" src="friend-cutout.webp"></div>
+  <div id="wave" class="abs emoji" style="font-size:150px">👋</div>
+  <div id="point" class="abs emoji" style="font-size:120px">👈</div>
+  <div id="hearts"></div>
+
+  <div id="name" class="abs">روز</div>
+  <div id="nameSub" class="abs">صديقتكِ في Girly Care</div>
+</div>
+<script>
+const ENV={{ENV}};
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const p=(t,a,b)=>cl((t-a)/(b-a));
+const eo=x=>1-Math.pow(1-x,3);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const back=x=>{const c=1.70158,c3=c+1;return 1+c3*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const L=(a,b,x)=>a+(b-a)*x;
+// seeded rng
+let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const parts=[];const pc=$('particles');
+for(let i=0;i<46;i++){const star=i%4==0;const d=document.createElement('div');
+  d.className=star?'s':'p';const sz=star?18+R()*26:8+R()*22;
+  if(star){d.textContent='✦';d.style.fontSize=sz+'px';d.style.color=R()<.5?'#fff':'#E3A0B1'}
+  else{d.style.width=d.style.height=sz+'px';d.style.background=['rgba(255,255,255,.9)','rgba(138,118,200,.35)','rgba(227,160,177,.45)'][i%3];
+       d.style.boxShadow='0 0 '+sz+'px rgba(255,255,255,.8)'}
+  pc.appendChild(d);parts.push({d,x:R()*1080,y:R()*1920,v:20+R()*45,ph:R()*6.28,a:20+R()*40,o:.35+R()*.6});}
+const hearts=[];const hc=$('hearts');
+for(let i=0;i<10;i++){const d=document.createElement('div');d.className='abs emoji';d.textContent=['💜','🩷','✨'][i%3];
+  d.style.fontSize=(46+R()*34)+'px';hc.appendChild(d);hearts.push({d,x:300+R()*480,t0:31.2+i*0.6,dx:(R()-.5)*160});}
+
+const AH=981/736; // cutout aspect
+// avatar keyframes: [time, cx, bottomY, height]
+const AK=[[0,540,1430,1060],[5.0,540,1430,1060],[6.1,885,1990,840],[30.0,885,1990,840],[31.1,540,1990,900],[38.2,540,1990,900]];
+function avatarAt(t){for(let i=0;i<AK.length-1;i++){const a=AK[i],b=AK[i+1];if(t<=b[0]){const x=eio(p(t,a[0],b[0]));return [L(a[1],b[1],x),L(a[2],b[2],x),L(a[3],b[3],x)]}}const z=AK[AK.length-1];return [z[1],z[2],z[3]]}
+// highlight regions in screenshot px (1080x2340) -> screen 540x1170 (/2)
+const HL={hl1:[40,1078,1000,940],hl2:[40,440,1000,1065],hl3:[40,392,1000,920]};
+for(const k in HL){const [x,y,w,h]=HL[k];Object.assign($(k).style,{left:x/2-6+'px',top:y/2-6+'px',width:w/2+12+'px',height:h/2+12+'px'})}
+function set(el,tx,ty,s=1,o=1,r=0){el.style.transform=`translate(${tx}px,${ty}px) rotate(${r}deg) scale(${s})`;el.style.opacity=o}
+
+window.render=function(t){
+  const f=Math.min(1199,Math.max(0,Math.round(t*30)));const env=ENV[f]||0;
+  // particles drift up
+  for(const q of parts){let y=(q.y-q.v*t)%1920;if(y<-40)y+=1960;const x=q.x+Math.sin(t*.8+q.ph)*q.a;
+    q.d.style.transform=`translate(${x}px,${y}px)`;q.d.style.opacity=q.o*(0.6+0.4*Math.sin(t*2+q.ph))*cl(t/0.8)}
+  $('blob3').style.transform=`translate(${Math.sin(t*.4)*80}px,${Math.cos(t*.3)*60}px)`;
+  // avatar
+  const [cx,by,h]=avatarAt(t);const w=h/AH;
+  const enter=back(p(t,0.15,1.15));const outA=1-p(t,38.3,39.1);
+  const breathe=1+Math.sin(t*2.2)*0.006+env*0.014;
+  const aw=$('avatarWrap');aw.style.width=w+'px';aw.style.height=h+'px';
+  set(aw,cx-w/2,by-h-env*8+Math.sin(t*1.6)*4,(0.82+0.18*enter)*breathe,cl(p(t,0.15,0.7))*outA);
+  // halo + rings (hook only, fades on move)
+  const hk=cl(p(t,0.1,0.9))*(1-p(t,4.8,5.8));const hs=880+Math.sin(t*3)*24;
+  const hcx=540,hcy=830;
+  Object.assign($('halo').style,{width:hs+'px',height:hs+'px'});set($('halo'),hcx-hs/2,hcy-hs/2,0.7+0.3*eo(p(t,0.1,1.2)),hk);
+  for(const [id,ph] of [['ring1',0],['ring2',1.3]]){const k=((t+ph)%2.6)/2.6;const rs=700+k*420;
+    Object.assign($(id).style,{width:rs+'px',height:rs+'px'});set($(id),hcx-rs/2,hcy-rs/2,1,hk*(1-k)*0.9)}
+  // name
+  const nm=back(p(t,1.3,2.0));set($('name'),0,1300+ (1-nm)*60,0.7+0.3*nm,cl(p(t,1.3,1.8))*(1-p(t,4.7,5.2)));
+  set($('nameSub'),0,1520+(1-eo(p(t,1.8,2.5)))*40,1,cl(p(t,1.8,2.4))*(1-p(t,4.7,5.2)));
+  // wave
+  const wv=cl(p(t,0.9,1.3))*(1-p(t,4.4,4.9));
+  set($('wave'),205,560+Math.sin(t*3)*6,0.6+0.4*back(p(t,0.9,1.4)),wv,Math.sin(t*9)*22-8);
+  // header
+  const hd=eo(p(t,6.0,6.8));set($('header'),0,(1-hd)*-60,1,hd*(1-p(t,29.8,30.4)));
+  // pills
+  const pills=[['pill0',6.6,11.8],['pill1',12.3,17.8],['pill2',18.3,23.8],['pill3',24.3,29.8]];
+  for(const [id,a,b] of pills){const k=back(p(t,a,a+0.55));set($(id),0,0,0.5+0.5*k,cl(p(t,a,a+0.3))*(1-p(t,b,b+0.35)))}
+  // phone
+  const pin=eo(p(t,5.3,6.5)),pout=eio(p(t,29.9,30.8));
+  const px=L(-720,80,pin)+L(0,-760,pout);const py=320+Math.sin(t*1.2)*6;
+  set($('phone'),px,py,1+0.03*Math.sin(p(t,12,30)*Math.PI*3)*0, cl(pin*1.5)*(1-pout),L(-10,0,pin)+L(0,-8,pout));
+  // screens: s1 -> s3 at 18 -> s2 at 24 (slide from left, RTL)
+  const k3=eio(p(t,18.0,18.6)),k2=eio(p(t,24.0,24.6));
+  set($('sc1'),k3*540,0,1,k3<1?1:0);
+  set($('sc3'),(1-k3)*-540+k2*540,0,1,(k3>0&&k2<1)?1:0);
+  set($('sc2'),(1-k2)*-540,0,1,k2>0?1:0);
+  const hls=[['hl1',12.6,17.6],['hl2',18.8,23.6],['hl3',24.8,29.6]];
+  for(const [id,a,b] of hls){const k=back(p(t,a,a+0.5));$(id).style.transform=`scale(${1.08-0.08*k+0.012*Math.sin(t*5)})`;
+    $(id).style.opacity=cl(p(t,a,a+0.3))*(1-p(t,b,b+0.3))}
+  // pointer: next to the phone's right edge at highlight centre
+  const ptY={hl1:320+16+(1078+470)/2,hl2:320+16+(440+532)/2,hl3:320+16+(392+460)/2};
+  let po=0,pyv=ptY.hl1,pk=0;
+  for(const [id,a,b] of hls){const o=cl(p(t,a+0.2,a+0.6))*(1-p(t,b,b+0.3));if(o>0){po=o;pyv=ptY[id];pk=back(p(t,a+0.2,a+0.7))}}
+  set($('point'),px+572+18+Math.sin(t*7)*14,pyv-60,0.5+0.5*pk,po,-6);
+  // CTA
+  const iconIn=back(p(t,30.6,31.3)),fin=eio(p(t,38.2,39.2));
+  const iy=L(230,640,fin),iS=L(1,1.25,fin);
+  set($('ctaIconW'),540-125,iy,(0.4+0.6*iconIn)*iS,cl(p(t,30.6,31.0)));
+  set($('ctaWord'),0,L(520,980,fin)+(1-eo(p(t,31.0,31.6)))*50,L(1,1.15,fin),cl(p(t,31.0,31.5)));
+  const ct=back(p(t,31.6,32.2));set($('ctaText'),0,690,0.5+0.5*ct,cl(p(t,31.6,31.9))*(1-p(t,38.2,38.8)));
+  const bg=eo(p(t,32.4,33.1));set($('badges'),0,870+(1-bg)*80,1+0.015*Math.sin(t*4)*cl(p(t,33,34)),bg*(1-p(t,38.2,38.8)));
+  for(const q of hearts){const k=(t-q.t0)/3.2;const o=k>0&&k<1?Math.sin(k*Math.PI):0;
+    set(q.d,q.x+q.dx*k+Math.sin(k*8)*20,1500-k*560,0.6+0.4*k,o*(1-p(t,38.2,38.8)))}
+};
+window.render(0);
+</script>
+</body>
+</html>
