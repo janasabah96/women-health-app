@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجربة منطق الخطة الغذائية</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;color:#45394A;background:linear-gradient(180deg,#FCFBFE 0%,#F4F1FA 100%);min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 48px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}}
+header{grid-column:1/-1}
+h1{margin:0;font-family:'Baloo Bhaijaan 2',sans-serif;font-size:26px;font-weight:800;color:#4E8270}
+.sub{margin:4px 0 0;font-size:13px;color:#6B7F78;line-height:1.7}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:#FFFFFF;border-radius:20px;padding:14px;box-shadow:0 4px 14px rgba(47,122,98,.08)}
+.card h2{margin:0 0 10px;font-size:14.5px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+label{font-size:11.5px;color:#5F7F73;display:block}
+input,select,textarea{display:block;width:100%;margin-top:3px;border-radius:11px;border:1.5px solid #E3EDE8;padding:7px 9px;font:inherit;font-size:13.5px;color:#45394A;background:#FFFFFF}
+textarea{min-height:110px;resize:vertical;line-height:1.7;font-size:12.5px}
+input:focus,select:focus,textarea:focus{outline:2px solid #3E8C7A;outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:30px;padding:0 10px;border-radius:15px;border:1.5px solid #EDE6F3;background:#FFFFFF;color:#5B5060;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:#E0A440;background:#FFF1D6;color:#8A5A12}
+.lbl{font-size:12px;font-weight:600;margin:2px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi{background:#F4FAF7;border-radius:14px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px;color:#2F5F50;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;color:#5F7F73}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-bottom:1px solid #EEF2F0;text-align:right;vertical-align:top}
+th{font-size:11.5px;color:#5F7F73;font-weight:600}
+tr.done td{color:#9AA8A2}
+.dish{font-size:12px;color:#45394A;max-width:240px}
+.dish small{display:block;color:#8A5A12}
+.mini{width:52px;padding:3px 5px;font-size:12px;margin:0;display:inline-block}
+.btn{height:30px;border:0;border-radius:15px;background:#3E8C7A;color:#FFFFFF;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0 12px}
+.btn.ghost{background:#FFFFFF;color:#4E8270;border:1.5px solid #CFE6DB}
+ul{margin:0;padding:0 18px 0 0;font-size:12.5px;line-height:1.8}
+.flag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:10px;padding:2px 8px;margin:0 0 4px 4px}
+.stop{background:#FBE3E7;color:#8E2236}.review{background:#FFF1D6;color:#8A5A12}.info{background:#E6F2EE;color:#2F5F50}
+.note{font-size:11.5px;color:#6B7F78;line-height:1.7;margin:0}
+.ok{color:#2F7A62;font-weight:600}.bad{color:#8E2236;font-weight:600}
+pre{direction:ltr;text-align:left;font-size:11px;background:#F7F6FA;border-radius:12px;padding:10px;max-height:260px;overflow:auto;margin:0}
+details summary{cursor:pointer;font-weight:700;font-size:13.5px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>تجربة منطق الخطة الغذائية</h1>
+    <p class="sub">غيّري أي معلومة أو حالة أو حساسية أو دواء، والخطة تنحسب من جديد. اضغطي «أكلتها» على وجبة واكتبي اللي أكلتيه فعلاً، والباقي يتوزع على الوجبات الجاية بالضبط. نفس الكود اللي بالتطبيق (src/nutrition).</p>
+  </header>
+
+  <section class="col">
+    <div class="card">
+      <h2>معلوماتي</h2>
+      <div class="grid">
+        <label>المرحلة<select id="phase"><option value="preg">حامل</option><option value="post">بعد الولادة</option></select></label>
+        <label class="pregOnly">أسبوع الحمل<input id="ga" inputmode="numeric" value="24"></label>
+        <label class="pregOnly">عدد الأجنّة<select id="fet"><option value="1">واحد</option><option value="2">توأم</option><option value="3">3+</option></select></label>
+        <label class="postOnly">الرضاعة<select id="feed"><option value="exclusive">طبيعية</option><option value="mixed">مختلطة</option><option value="formula">صناعية</option></select></label>
+        <label>العمر<input id="age" inputmode="numeric" value="30"></label>
+        <label>الطول (سم)<input id="h" inputmode="numeric" value="160"></label>
+        <label class="pregOnly">الوزن قبل الحمل<input id="pre" inputmode="decimal" value="68"></label>
+        <label>الوزن الحالي<input id="now" inputmode="decimal" value="74"></label>
+        <label>النشاط<select id="act"><option value="0">قليل</option><option value="1">خفيف</option><option value="2">متوسط</option><option value="3">عالي</option></select></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>حالتي الصحية</h2>
+      <div class="chips" id="conds"></div>
+    </div>
+    <div class="card">
+      <h2>حساسية الأكل</h2>
+      <div class="chips" id="alls"></div>
+      <label style="margin-top:8px">حساسية ثانية<input id="allText" placeholder="مثلاً: فول سوداني، كيوي"></label>
+    </div>
+    <div class="card">
+      <h2>أدويتكِ الحالية</h2>
+      <label>الاسم والوقت<input id="meds" value="يوثيروكس الصبح، حديد"></label>
+    </div>
+    <div class="card">
+      <details>
+        <summary>خيارات الأكل لكل وجبة (تقدرين تعدّليها)</summary>
+        <p class="note" style="margin-top:6px">سطر لكل وجبة: اسم الوجبة ثم «:» ثم الخيارات مفصولة بـ « | » بالترتيب المفضّل.</p>
+        <textarea id="opts" style="min-height:190px"></textarea>
+      </details>
+    </div>
+  </section>
+
+  <section class="col">
+    <div class="card" id="flagsCard">
+      <h2>التنبيهات</h2>
+      <div id="flags"></div>
+    </div>
+    <div class="card" id="numsCard">
+      <h2>أهداف اليوم</h2>
+      <div class="kpis" id="kpis"></div>
+      <p class="note" id="check" style="margin-top:8px"></p>
+    </div>
+    <div class="card">
+      <h2>الوجبات</h2>
+      <div style="overflow-x:auto"><table id="meals"></table></div>
+      <p class="note" id="left" style="margin-top:8px"></p>
+    </div>
+    <div class="card">
+      <h2>توقيت الوجبات حسب الحالة</h2>
+      <ul id="timing"></ul>
+      <h2 style="margin-top:12px">قللي أو تجنبي</h2>
+      <ul id="food"></ul>
+    </div>
+    <div class="card">
+      <h2>تنبيهات الأدوية</h2>
+      <ul id="medNotes"></ul>
+      <p class="note" id="follow" style="margin-top:6px"></p>
+    </div>
+    <div class="card">
+      <details>
+        <summary>الناتج الخام (JSON)</summary>
+        <pre id="raw"></pre>
+      </details>
+    </div>
+  </section>
+</main>
+<script>
+// ---- foods.ts
+// Food tagging, allergy substitution and dish filtering.
+// A dish is plain Arabic text ("توست أسمر + بيض + خيار"). Tags are found by keyword, so new dishes need no setup.
+// keyword patterns. Lookbehinds keep "بيض" out of "تين" and similar overlaps.
+const TAG_PATTERNS = {
+    gluten: /تورتيلا(?! ذرة)|خبز|توست|صمون|كعك(?!ة رز)|بسكويت(?! رز)|معكرون|باستا|شعيرية|برغل|فريكة|قمح|شوفان|غرانولا|طحين(?!ة|ية)|معجنات|فطيرة|كرواسون|بيتزا|سميد|كسكس|كيك|شعير/,
+    lactose: /حليب(?! صويا| لوز| شوفان| جوز الهند)|لبن|زبادي|(?<![\u0600-\u06FF])روب|لبنة|جبن|جبنة|قيمر|قشطة|كريمة|(?<!بدون |بلا )زبدة(?! (ال)?فول)|آيس كريم|مثلجات|بشاميل/,
+    egg: /بيض|أومليت|عجة|مايونيز/,
+    peanut: /فول سوداني|فستق عبيد|زبدة الفول/,
+    treeNut: /مكسرات|لوز|جوز|كاجو|فستق(?! عبيد)|بندق|عين الجمل/,
+    fish: /سمك|سلمون|تونة|سردين|هامور|بلطي/,
+    shellfish: /روبيان|جمبري|ربيان|كاليماري|محار|سلطعون/,
+    soy: /صويا|توفو|إدامامي/,
+    sesame: /سمسم|طحينة|طحينية|حلاوة طحينية/,
+    fruit: /تفاح|برتقال|جوافة|أناناس|مشمش|كرز|بابايا|برقوق|فراولة|فاكهة|فواكه|رمان|توت|عنب|كمثرى|بطيخ|شمّام|خوخ|مانجو|كيوي|موز|(?<![\u0600-\u06FF])تين|تمر/,
+    sweet: /تمر|عسل|دبس|مربى|غرانولا|شوكولاتة|آيس كريم|حلاو|كعك(?!ة رز)|بسكويت|كيك|(?<!بدون |بلا )سكر(?!ي)|مجفف|زبيب|كنافة|بقلاوة/,
+    juice: /عصير|سموذي/,
+    refined: /خبز أبيض|صمون|رز أبيض|توست أبيض|معكرونة بيضاء/,
+    fried: /مقلي|مقلية|فلافل|بطاطا مقلية|شيبس|سمبوسة|كبة مقلية/,
+    processedMeat: /نقانق|سجق|مرتديلا|سلامي|لانشون|بسطرمة|هوت دوغ/,
+    highSodium: /مخلل|طرشي|زيتون مملح|معلب|شوربة جاهزة|شيبس|جبنة مالحة|بسطرمة|مرتديلا|لانشون|مكعب مرق/,
+    caffeine: /قهوة|نسكافيه|شاي|كولا|مشروب طاقة/,
+    seaweed: /أعشاب بحرية|طحالب|نوري|كلب البحر/,
+    grapefruit: /جريب ?فروت|ليمون هندي/,
+};
+const ALLERGENS = ['gluten', 'lactose', 'egg', 'peanut', 'treeNut', 'fish', 'shellfish', 'soy', 'sesame'];
+// gluten and lactose have everyday swaps; the other allergens are removed (no safe generic swap for them)
+const SWAPS = {
+    gluten: [
+        [/(توست|خبز|صمون)( (أسمر|أبيض|بر))?(?! (مكتوب عليه )?خال)/g, 'خبز خالي من الغلوتين'],
+        [/(معكرون(ة|ه)?|باستا)(?! (مكتوب عليه )?خال)/g, 'معكرونة خالية من الغلوتين'],
+        [/برغل|فريكة|كسكس/g, 'كينوا'],
+        [/تورتيلا( قمح كامل)?/g, 'تورتيلا ذرة'],
+        [/شوفان(?! (مكتوب عليه )?خال)/g, 'شوفان مكتوب عليه خالي من الغلوتين'],
+    ],
+    lactose: [
+        [/حليب(?! خال| صويا)/g, 'حليب خالي من اللاكتوز'],
+        [/لبنة(?! خال)/g, 'لبنة خالية من اللاكتوز'],
+        [/(زبادي|لبن(?!ة)|روب)(?! خال)/g, 'زبادي خالي من اللاكتوز'],
+        [/جبنة?(?! خال)/g, 'جبن خالي من اللاكتوز'],
+    ],
+};
+// a swapped dish must not be re-tagged by the word that was swapped in
+const SAFE_WORDS = /\S+ (مكتوب عليه )?خالي(ة)? من (ال[غگ]لوتين|اللاكتوز)/g;
+function tagsOf(text) {
+    const clean = text.replace(SAFE_WORDS, '');
+    return Object.keys(TAG_PATTERNS).filter(t => TAG_PATTERNS[t].test(clean));
+}
+// free text from «حساسية ثانية» → known allergens + leftover words that are matched literally
+const FREE_TEXT = [
+    [/غلوتين|گلوتين|جلوتين|قمح|سيلياك|gluten|wheat|celiac/i, 'gluten'],
+    [/لاكتوز|حليب|ألبان|البان|lactose|dairy|milk/i, 'lactose'],
+    [/بيض|egg/i, 'egg'],
+    [/فول سوداني|فستق عبيد|peanut/i, 'peanut'],
+    [/مكسرات|لوز|جوز|كاجو|بندق|nut/i, 'treeNut'],
+    [/سمك|fish/i, 'fish'],
+    [/روبيان|جمبري|ربيان|محار|قشريات|shellfish|shrimp/i, 'shellfish'],
+    [/صويا|soy/i, 'soy'],
+    [/سمسم|طحينة|sesame/i, 'sesame'],
+];
+function parseAllergies(chips = [], freeText = '') {
+    const allergens = new Set(chips.filter((c) => ALLERGENS.includes(c)));
+    const words = [];
+    for (const part of freeText.split(/[،,؛;\n]+| و /).map(s => s.trim()).filter(Boolean)) {
+        const hit = FREE_TEXT.find(([re]) => re.test(part));
+        if (hit)
+            allergens.add(hit[1]);
+        else if (part.length >= 2)
+            words.push(part); // unknown food: excluded wherever the word appears
+    }
+    return { allergens: [...allergens], words };
+}
+// one dish for one meal, against allergies and the combined condition rules
+function checkDish(text, slot, allergy, rules) {
+    let out = text;
+    const swapped = [];
+    for (const a of allergy.allergens) {
+        if (!tagsOf(out).includes(a))
+            continue;
+        const swaps = SWAPS[a];
+        if (swaps) {
+            for (const [re, to] of swaps)
+                out = out.replace(re, to);
+            swapped.push(a);
+        }
+    }
+    const tags = tagsOf(out);
+    const removedFor = [];
+    for (const a of allergy.allergens)
+        if (tags.includes(a))
+            removedFor.push(a); // still there: no swap possible
+    for (const w of allergy.words)
+        if (out.includes(w))
+            removedFor.push(w);
+    for (const t of rules.avoid)
+        if (tags.includes(t))
+            removedFor.push(t);
+    if (tags.includes('fruit') && rules.fruitNotAt.includes(slot))
+        removedFor.push('fruit@' + slot);
+    return { ok: removedFor.length === 0, text: out, swapped, removedFor, limited: rules.limit.filter(t => tags.includes(t)) };
+}
+// choose the dishes for a whole day: options per meal → the first option that passes, keeping
+// the daily caps (fruit count, one "limit" dish a day). Returns null for a meal with nothing left.
+function pickDay(options, meals, allergy, rules) {
+    const day = {};
+    let fruit = 0, limited = 0;
+    for (const slot of meals) {
+        day[slot] = null;
+        for (const text of options[slot] || []) {
+            const v = checkDish(text, slot, allergy, rules);
+            if (!v.ok)
+                continue;
+            const isFruit = tagsOf(v.text).includes('fruit');
+            if (isFruit && rules.fruitPerDay !== null && fruit >= rules.fruitPerDay)
+                continue;
+            if (v.limited.length && limited >= 1)
+                continue;
+            fruit += isFruit ? 1 : 0;
+            limited += v.limited.length ? 1 : 0;
+            day[slot] = v;
+            break;
+        }
+    }
+    return day;
+}
+
+// ---- medications.ts
+// Medication timing notes from the free text in «أدويتكِ الحالية».
+// Only food-and-timing facts from the medicine's leaflet; never a dose, never "stop" or "change".
+// order matters: antithyroid before the general "غدة" word
+const MEDS = [
+    { id: 'antithyroid', match: /كاربيماز|carbimaz|ميثيماز|methimaz|بروبيل|propyl|\bptu\b/i,
+        notes: ['دواء فرط الغدة: بلا مكمّلات يود أو أعشاب بحرية بدون الطبيبة، وتحاليل الغدة بموعدها.'] },
+    { id: 'levothyroxine', match: /ليفو|levo|يوثيروكس|euthyrox|ثيروكس|thyrox|ثايرو|eltroxin|التروكسين|حب(ة|ه)? الغد(ة|ه)|دواء الغد(ة|ه)/i,
+        notes: ['حبة الغدة على معدة فارغة ويا ماي، والفطور بعدها بـ30–60 دقيقة.'] },
+    { id: 'iron', match: /حديد|iron|فيرو|ferro|فيروجلوبين|feroglobin|فيفول/i,
+        notes: ['الحديد ويا شي بيه فيتامين C، وبعيد عن الشاي والقهوة والحليب بساعتين تقريباً.'] },
+    { id: 'calcium', match: /كالسيوم|calcium|كالسي/i,
+        notes: ['الكالسيوم بوقت غير وقت الحديد.'] },
+    { id: 'antacid', match: /حموض(ة|ه)|غافيسكون|gaviscon|antacid|ريني|rennie|مالوكس|maalox/i,
+        notes: ['دواء الحموضة بعيد عن الحديد بساعتين تقريباً.'] },
+    { id: 'insulin', match: /انسولين|أنسولين|insulin|نوفورابيد|novorapid|لانتوس|lantus|ليفيمير|levemir/i,
+        notes: ['الأنسولين ويا الوجبات بنفس الأوقات كل يوم، ولا تفوتين وجبة بعد الإبرة.', 'خلّي وياكِ سكر سريع للهبوط.', 'الجرعة تغيّرها الطبيبة فقط حسب القراءات.'] },
+    { id: 'metformin', match: /ميتفورمين|metformin|جلوكوفاج|glucophage|غلوكوفاج/i,
+        notes: ['الميتفورمين ويا الأكل أو بعده حتى يقل ألم المعدة.'] },
+    { id: 'nifedipine', match: /نيفيديبين|nifedipine|أدالات|ادالات|adalat/i,
+        notes: ['ويا النيفيديبين: بلا جريب فروت ولا عصيره.'] },
+    { id: 'bpOther', match: /لابيتالول|labetalol|ميثيل ?دوبا|methyl ?dopa|ألدوميت|الدوميت|aldomet|دواء الضغط|حب(ة|ه)? الضغط/i,
+        notes: ['دواء الضغط بنفس الوقت كل يوم، وقللي المالح والمصنّع.'] },
+    { id: 'aspirin', match: /أسبرين|اسبرين|aspirin|أسبوسيد|aspocid/i,
+        notes: ['الأسبرين بالوقت اللي حددته الطبيبة، وويا الأكل إذا يتعب معدتكِ.'] },
+    { id: 'vitamins', match: /فوليك|folic|فيتامين|vitamin|pregnacare|بريجناكير|elevit|إليفيت|اليفيت|أوميغا|omega/i,
+        notes: ['الفيتامينات بنفس الوقت كل يوم.'] },
+];
+// food-and-drug pairs that need a gap; added only when both are present
+const PAIRS = [
+    { a: 'levothyroxine', b: ['iron', 'calcium', 'antacid', 'vitamins'], note: 'حبة الغدة بعيدة 4 ساعات عن الحديد أو الكالسيوم أو الفيتامينات أو دواء الحموضة.' },
+    { a: 'iron', b: ['calcium'], note: 'الحديد والكالسيوم مو سوية: واحد الصبح وواحد العصر مثلاً.' },
+];
+function medicationAlerts(text = '') {
+    const parts = text.split(/[،,؛;\n+]+| و(?=\S)| و /).map(s => s.trim()).filter(Boolean);
+    const found = [];
+    const unknown = [];
+    for (const part of parts) {
+        const hits = MEDS.filter(m => m.match.test(part));
+        // "حبة الغدة" + a known antithyroid name: keep the specific one only
+        const ids = hits.some(h => h.id === 'antithyroid') ? hits.filter(h => h.id !== 'levothyroxine') : hits;
+        if (!ids.length)
+            unknown.push(part);
+        for (const h of ids)
+            if (!found.includes(h.id))
+                found.push(h.id);
+    }
+    const notes = MEDS.filter(m => found.includes(m.id)).flatMap(m => m.notes);
+    for (const p of PAIRS)
+        if (found.includes(p.a) && p.b.some(b => found.includes(b)))
+            notes.push(p.note);
+    if (unknown.length)
+        notes.push('ما تعرّفنا على: ' + unknown.join('، ') + '. اسألي الصيدلانية إذا يتأثر بالأكل أو يحتاج وقت معيّن.');
+    return {
+        found, unknown, notes,
+        followUp: 'ما نغيّر أي دواء أو جرعة أو وقت؛ أي تغيير بالأكل أو الدواء يكون ويا طبيبتكِ أو أخصائية التغذية.',
+    };
+}
+
+// ---- rules.ts
+// Chronic Conditions Ruleset
+// One independent rule per condition chosen in «حالتي الصحية». The engine never reads a condition directly:
+// it asks resolve() for the combined effect, so a condition is added or changed here only.
+//
+// Numbers: only where a named reference gives one (diabetes carb share, see engine SOURCES). Where no
+// reference gives a number the rule changes *how* the plan is built (meals, food choice, review) and
+// never invents a calorie change. Pregnancy and breastfeeding never get a calorie deficit.
+const DIABETES_RULE = (id) => ({
+    id, flag: 'diabetes', level: 'review', energy: 'standard',
+    carbShare: 0.4, meals: 'sixWithBedtime', fruitPerDay: 1, fruitNotAt: ['breakfast', 'bedtime'], breakfastCarbMaxG: 30,
+    avoid: ['sweet', 'juice'], limit: ['refined'],
+    timing: [
+        'النشويات موزّعة على 6 وجبات صغيرة، ولا وجبة بدون بروتين.',
+        'الفطور نشوياته 30 غ أو أقل وبدون فاكهة (السكر يرتفع الصبح أكثر).',
+        'وجبة خفيفة قبل النوم فيها بروتين حتى ما ينزل السكر بالليل.',
+        'فاكهة وحدة باليوم، ويا وجبة فيها بروتين، مو بالفطور ولا قبل النوم.',
+    ],
+    foodNotes: ['بلا عصير ولا تمر ولا عسل ولا حلويات.', 'الخبز والرز الأسمر بدل الأبيض.'],
+});
+const CONDITION_RULES = {
+    gdm: DIABETES_RULE('gdm'),
+    dm: DIABETES_RULE('dm'),
+    t1dm: {
+        ...DIABETES_RULE('t1dm'),
+        timing: [
+            ...DIABETES_RULE('t1dm').timing,
+            'نفس كمية النشويات بنفس الأوقات كل يوم حتى تناسب جرعة الأنسولين، والجرعة تحددها الطبيبة فقط.',
+            'خلّي وياكِ سكر سريع (عصير صغير أو حبات سكر) لهبوط السكر فقط.',
+        ],
+    },
+    t2dm: DIABETES_RULE('t2dm'),
+    pcos: {
+        id: 'pcos', flag: 'pcos', level: 'info', energy: 'noDeficit',
+        avoid: [], limit: ['sweet', 'refined'],
+        timing: ['وجبات منتظمة بدون ما تفوتين الفطور.'],
+        foodNotes: ['نشويات كاملة الحبوب وبقوليات بدل الأبيض.', 'قللي الحلويات والمشروبات المحلّاة.'],
+    },
+    hypothyroid: {
+        id: 'hypothyroid', flag: 'hypothyroid', level: 'info', energy: 'standard',
+        avoid: [], limit: [],
+        timing: ['حبة الغدة على معدة فارغة، والفطور بعدها (تفاصيل الوقت بقسم الأدوية).'],
+        foodNotes: ['الملح المدعّم باليود كافي، بلا مكمّلات يود أو أعشاب بحرية بدون الطبيبة.'],
+    },
+    hyperthyroid: {
+        id: 'hyperthyroid', flag: 'hyperthyroid', level: 'review', provisional: true, energy: 'specialist',
+        avoid: ['seaweed'], limit: ['caffeine'],
+        timing: ['وجبات منتظمة وسناكات بينها إذا الشهية عالية.'],
+        foodNotes: ['بلا أعشاب بحرية ولا مكمّلات يود.', 'قللي الكافيين لأنه يزيد الخفقان.'],
+    },
+    htn: {
+        id: 'htn', flag: 'htn', level: 'review', energy: 'standard',
+        avoid: [], limit: ['highSodium', 'processedMeat'],
+        timing: ['وجبات منتظمة، ولا تأخرين أدوية الضغط بسبب الأكل.'],
+        foodNotes: ['قللي المخللات والمعلبات واللحوم المصنّعة والشيبس.', 'بدون حمية ملح قاسية إلا إذا الطبيبة طلبتها.'],
+    },
+    ckd: {
+        id: 'ckd', flag: 'ckd', level: 'stop', energy: 'none',
+        avoid: [], limit: [],
+        timing: [],
+        foodNotes: ['البروتين والبوتاسيوم والفسفور والسوائل تحددها أخصائية تغذية الكلى، فما نطلع خطة عامة.'],
+    },
+    cvd: {
+        id: 'cvd', flag: 'cvd', level: 'review', energy: 'standard',
+        avoid: [], limit: ['fried', 'processedMeat', 'highSodium'],
+        timing: ['وجبات منتظمة بكميات متوسطة.'],
+        foodNotes: ['زيت زيتون ومكسرات وسمك بدل السمن والمقالي.', 'قللي اللحوم المصنّعة والدهون المشبعة.'],
+    },
+    anemia: {
+        id: 'anemia', flag: 'anemia', level: 'info', energy: 'standard',
+        avoid: [], limit: [],
+        timing: ['الشاي والقهوة بعد الأكل بساعة على الأقل، مو وياه.'],
+        foodNotes: ['لحم أحمر أو دجاج أو عدس أو سبانخ ويا شي بيه فيتامين C (برتقال، طماطة، فلفل).'],
+    },
+    obesity: {
+        id: 'obesity', flag: 'no_weight_loss', level: 'info', energy: 'noDeficit',
+        avoid: [], limit: ['fried', 'sweet'],
+        timing: ['ثلاث وجبات وسناكين بدل الأكل المتقطع طول اليوم.'],
+        foodNotes: ['ما ننقّص السعرات بالحمل؛ نختار أكل مشبع وقليل المقالي والحلو.'],
+    },
+    underweight: {
+        id: 'underweight', flag: 'underweight', level: 'info', energy: 'noReduction',
+        avoid: [], limit: [],
+        timing: ['لا تفوتين ولا وجبة، والسناكات ثابتة.'],
+        foodNotes: ['أضيفي سعرات صحية: مكسرات، زيت زيتون، أفوكادو، حليب كامل الدسم.'],
+    },
+    eating: {
+        id: 'eating', flag: 'eating', level: 'review', energy: 'noReduction', hideNumbers: true,
+        avoid: [], limit: [],
+        timing: ['أوقات أكل ثابتة كل يوم.'],
+        foodNotes: ['الخطة تُتابع ويا الطبيبة أو المعالجة، وما نعرض أرقام سعرات.'],
+    },
+    other: {
+        id: 'other', flag: 'other', level: 'review', energy: 'standard',
+        avoid: [], limit: [],
+        timing: [],
+        foodNotes: ['الخطة عامة؛ راجعيها ويا طبيبتكِ حسب حالتكِ.'],
+    },
+};
+const LEVEL_RANK = { info: 0, review: 1, stop: 2 };
+const ENERGY_RANK = { standard: 0, noDeficit: 1, noReduction: 2, specialist: 3, none: 4 };
+// pairs that cannot both be true: the plan still runs, the UI asks to check «حالتي الصحية»
+const CONFLICTS = [
+    ['t1dm', 't2dm'], ['hypothyroid', 'hyperthyroid'], ['obesity', 'underweight'],
+];
+const DEFAULT_CARB_SHARE = 0.5;
+// Combine any number of conditions. Every rule is a restriction, so the combination is the strictest of each:
+//  level: stop > review > info            carbs: lowest share          meals: six if any rule needs six
+//  energy: strongest effect (none > specialist > noReduction > noDeficit > standard)
+//  fruit: lowest daily count, union of excluded meals        avoid/limit: union (avoid wins over limit)
+//  notes: each text once, in the order of the conditions     flags: one per flag code
+function resolve(conditions = []) {
+    const ids = [...new Set(conditions)].filter(c => c in CONDITION_RULES);
+    const rules = ids.map(c => CONDITION_RULES[c]);
+    const uniq = (xs) => [...new Set(xs)];
+    const avoid = uniq(rules.flatMap(r => r.avoid));
+    const fruitCaps = rules.map(r => r.fruitPerDay).filter((n) => typeof n === 'number');
+    const flags = [];
+    for (const r of rules)
+        if (!flags.some(f => f.code === r.flag))
+            flags.push({ level: r.level, code: r.flag });
+    const level = rules.reduce((a, r) => (a === null || LEVEL_RANK[r.level] > LEVEL_RANK[a] ? r.level : a), null);
+    return {
+        conditions: ids,
+        level,
+        stopPlan: level === 'stop',
+        provisional: rules.some(r => r.provisional),
+        energy: rules.reduce((a, r) => (ENERGY_RANK[r.energy] > ENERGY_RANK[a] ? r.energy : a), 'standard'),
+        carbShare: Math.min(DEFAULT_CARB_SHARE, ...rules.map(r => r.carbShare ?? DEFAULT_CARB_SHARE)),
+        meals: rules.some(r => r.meals === 'sixWithBedtime') ? 'sixWithBedtime' : 'standard',
+        fruitPerDay: fruitCaps.length ? Math.min(...fruitCaps) : null,
+        fruitNotAt: uniq(rules.flatMap(r => r.fruitNotAt || [])),
+        breakfastCarbMaxG: rules.some(r => r.breakfastCarbMaxG != null) ? Math.min(...rules.map(r => r.breakfastCarbMaxG ?? Infinity)) : null,
+        hideNumbers: rules.some(r => r.hideNumbers),
+        avoid,
+        limit: uniq(rules.flatMap(r => r.limit)).filter(t => !avoid.includes(t)),
+        flags,
+        conflicts: CONFLICTS.filter(([a, b]) => ids.includes(a) && ids.includes(b)),
+        timing: uniq(rules.flatMap(r => r.timing)),
+        foodNotes: uniq(rules.flatMap(r => r.foodNotes)),
+    };
+}
+
+// ---- engine.ts
+// Pregnancy Nutrition Engine
+// Pure functions only: no UI text, no storage. Every number below comes from a named reference (see SOURCES).
+// It never produces a calorie deficit or a weight-loss target in pregnancy.
+// Condition effects (carb share, meal pattern, flags) come from rules.ts: edit them there.
+
+// IOM/NASEM 2005 EER equations. Physical activity coefficients per category.
+const PA_ADULT = [1.0, 1.12, 1.27, 1.45];
+const PA_TEEN = [1.0, 1.16, 1.31, 1.56];
+// extra energy per trimester (NASEM/IOM 2005): +0, +340, +452 kcal/day
+const PREG_ADD = [0, 340, 452];
+// lactation, first 6 months: +500 kcal milk energy - 170 kcal from weight loss = +330 kcal/day
+const LACT_ADD = 330;
+// IOM 2009 gestational weight gain, singleton: total range and 2nd/3rd trimester weekly rate (kg)
+const GWG_SINGLE = {
+    under: { total: [12.5, 18], rate: [0.44, 0.58] },
+    normal: { total: [11.5, 16], rate: [0.35, 0.5] },
+    over: { total: [7, 11.5], rate: [0.23, 0.33] },
+    obese: { total: [5, 9], rate: [0.17, 0.27] },
+};
+// IOM 2009 provisional ranges for twins (no recommendation for underweight)
+const GWG_TWINS = {
+    under: null, normal: [17, 25], over: [14, 23], obese: [11, 19],
+};
+const T1_GAIN = [0.5, 2]; // total gain in the first trimester
+// share of the day's targets per meal; with diabetes (rules: meals 'sixWithBedtime') carbs are spread over 6 eating times
+const SHARES_STANDARD = [['breakfast', 0.25], ['snack1', 0.1], ['lunch', 0.3], ['snack2', 0.1], ['dinner', 0.25]];
+const SHARES_DIABETES = [['breakfast', 0.2], ['snack1', 0.1], ['lunch', 0.25], ['snack2', 0.1], ['dinner', 0.25], ['bedtime', 0.1]];
+const inRange = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+function bmiOf(kg, cm) {
+    return Math.round((kg / Math.pow(cm / 100, 2)) * 10) / 10;
+}
+function bmiClassOf(bmi) {
+    if (bmi < 18.5)
+        return 'under';
+    if (bmi < 25)
+        return 'normal';
+    if (bmi < 30)
+        return 'over';
+    return 'obese';
+}
+function trimesterOf(weeks) {
+    return weeks < 14 ? 1 : weeks < 28 ? 2 : 3;
+}
+function eer(age, kg, cm, activity) {
+    const m = cm / 100;
+    if (age < 19)
+        return { kcal: 135.3 - 30.8 * age + PA_TEEN[activity] * (10.0 * kg + 934 * m) + 25, equation: 'adolescent' };
+    return { kcal: 354 - 6.91 * age + PA_ADULT[activity] * (9.36 * kg + 726 * m), equation: 'adult' };
+}
+// split a whole number total over shares so the parts add up exactly (largest remainder)
+function splitExact(total, shares) {
+    const raw = shares.map(s => total * s);
+    const out = raw.map(Math.floor);
+    let left = total - out.reduce((a, b) => a + b, 0);
+    const order = raw.map((r, i) => [r - Math.floor(r), i]).sort((a, b) => b[0] - a[0]);
+    for (let k = 0; left > 0; k = (k + 1) % order.length, left--)
+        out[order[k][1]]++;
+    return out;
+}
+function computeNutrition(p) {
+    const conds = new Set(p.conditions || []);
+    const preg = p.phase === 'preg';
+    const empty = {
+        ok: false, missing: [], stopPlan: false, provisional: false, flags: [], bmi: null, bmiClass: null, trimester: null,
+        energy: null, protein: null, carbs: null, fat: null, fiberG: null, water: null, macroCheck: null, weightGain: null, meals: [],
+    };
+    // 1. data completeness: never guess
+    const missing = [];
+    if (!inRange(p.age, 14, 55))
+        missing.push('age');
+    if (!inRange(p.heightCm, 130, 200))
+        missing.push('heightCm');
+    if (!inRange(p.currentKg, 35, 200))
+        missing.push('currentKg');
+    if (!inRange(p.activity, 0, 3))
+        missing.push('activity');
+    if (preg) {
+        if (!inRange(p.prePregnancyKg, 35, 200))
+            missing.push('prePregnancyKg');
+        if (!inRange(p.gaWeeks, 4, 42))
+            missing.push('gaWeeks');
+        if (p.gaDays != null && !inRange(p.gaDays, 0, 6))
+            missing.push('gaDays');
+        if (!inRange(p.fetuses, 1, 8))
+            missing.push('fetuses');
+    }
+    else if (!p.feeding)
+        missing.push('feeding');
+    if (missing.length)
+        return { ...empty, missing };
+    const age = p.age, cm = p.heightCm, nowKg = p.currentKg, act = p.activity;
+    const flags = [];
+    let provisional = false;
+    // 2. BMI: before pregnancy in pregnancy, current after birth
+    const refKg = preg ? p.prePregnancyKg : nowKg;
+    const bmi = bmiOf(refKg, cm);
+    const bmiClass = bmiClassOf(bmi);
+    const trimester = preg ? trimesterOf(p.gaWeeks) : null;
+    const multiples = preg && p.fetuses > 1;
+    const rules = resolve(p.conditions || []);
+    // 3. safety flags
+    for (const f of rules.flags)
+        if (f.level === 'stop')
+            flags.push(f);
+    if (multiples) {
+        flags.push({ level: 'review', code: 'multiples' });
+        provisional = true;
+    }
+    if (age < 19) {
+        flags.push({ level: 'review', code: 'adolescent' });
+        provisional = true;
+    }
+    if (rules.provisional)
+        provisional = true;
+    for (const f of rules.flags)
+        if (f.level !== 'stop' && f.code !== 'no_weight_loss' && f.code !== 'underweight')
+            flags.push(f);
+    if (bmiClass === 'over' || bmiClass === 'obese' || conds.has('obesity'))
+        flags.push({ level: 'info', code: 'no_weight_loss' });
+    if (bmiClass === 'under' || conds.has('underweight'))
+        flags.push({ level: 'info', code: 'underweight' });
+    if (rules.conflicts.length)
+        flags.push({ level: 'review', code: 'conflict' });
+    if (!preg && p.feeding === 'mixed') {
+        flags.push({ level: 'review', code: 'mixed_feeding' });
+        provisional = true;
+    }
+    // 4. weight gain monitoring (pregnancy)
+    let weightGain = null;
+    if (preg) {
+        const gain = Math.round((nowKg - p.prePregnancyKg) * 10) / 10;
+        const ga = p.gaWeeks + ((p.gaDays || 0) / 7);
+        let total = null;
+        let now = null;
+        if (p.fetuses === 1) {
+            const g = GWG_SINGLE[bmiClass];
+            total = g.total;
+            now = ga <= 13 ? [0, T1_GAIN[1]] : [
+                Math.round((T1_GAIN[0] + g.rate[0] * (ga - 13)) * 10) / 10,
+                Math.round((T1_GAIN[1] + g.rate[1] * (ga - 13)) * 10) / 10,
+            ];
+        }
+        else if (p.fetuses === 2)
+            total = GWG_TWINS[bmiClass];
+        const status = now ? (gain < now[0] && ga > 13 ? 'below' : gain > now[1] ? 'above' : 'within') : 'unknown';
+        weightGain = { gainKg: gain, totalRangeKg: total, expectedNowKg: now, status };
+        if (status === 'below' || status === 'above')
+            flags.push({ level: 'review', code: 'gain_' + status });
+    }
+    const stopPlan = rules.stopPlan;
+    if (stopPlan)
+        return { ...empty, ok: true, stopPlan, provisional, flags, bmi, bmiClass, trimester, weightGain };
+    // 5. energy: own needs (pre-pregnancy weight in pregnancy) + stage extra. Never subtracted.
+    const base = eer(age, refKg, cm, act);
+    const add = preg ? PREG_ADD[trimester - 1] : p.feeding === 'formula' ? 0 : LACT_ADD;
+    const kcal = Math.ceil((base.kcal + add) / 10) * 10; // rounded up, never below own needs
+    // 6. macros
+    const lact = !preg && p.feeding !== 'formula';
+    // protein RDA: pregnancy 1.1 g/kg (71 g minimum), lactation 1.3 g/kg (71 g), otherwise 0.8 g/kg (46 g)
+    const proteinRef = Math.round(preg ? Math.max(71, 1.1 * refKg) : lact ? Math.max(71, 1.3 * nowKg) : Math.max(46, 0.8 * nowKg));
+    // carbohydrate RDA (minimum): pregnancy 175 g, lactation 210 g, otherwise 130 g
+    const carbMin = preg ? 175 : lact ? 210 : 130;
+    // carbs: share from rules (50% default; diabetes 40%, ADA: no single ideal share, individualised), never under the RDA minimum
+    let P = proteinRef;
+    let C = Math.max(carbMin, Math.round((kcal * rules.carbShare) / 4));
+    let F = (kcal - 4 * P - 4 * C) / 9;
+    // keep fat inside the AMDR (20-35%)
+    if (9 * F > 0.35 * kcal) {
+        let extra = 9 * F - 0.35 * kcal;
+        const toP = Math.min(extra, Math.max(0, 0.25 * kcal - 4 * P)); // protein up to 25% of energy
+        P += toP / 4;
+        extra -= toP;
+        C += extra / 4;
+    }
+    else if (9 * F < 0.2 * kcal) {
+        let short = 0.2 * kcal - 9 * F;
+        const fromC = Math.min(short, 4 * (C - carbMin));
+        C -= fromC / 4;
+        short -= fromC;
+        const fromP = Math.min(short, 4 * (P - proteinRef));
+        P -= fromP / 4;
+    }
+    P = Math.round(P);
+    C = Math.round(C);
+    // whole grams that add up to the calories exactly: move carbs by the fewest grams (gcd(4, 9) = 1, so 8 g at most)
+    // while carbs stay at or over the RDA and fat stays inside 20-35%
+    const fits = (c) => { const f = (kcal - 4 * P - 4 * c) / 9; return Number.isInteger(f) && c >= carbMin && 9 * f >= 0.2 * kcal && 9 * f <= 0.35 * kcal; };
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8])
+        if (fits(C + k)) {
+            C += k;
+            break;
+        }
+    F = Math.round((kcal - 4 * P - 4 * C) / 9);
+    const kcalFromMacros = 4 * P + 4 * C + 9 * F;
+    const fiberG = preg ? 28 : lact ? 29 : 25; // adequate intake
+    const water = preg ? { totalL: 3.0, drinksL: 2.3 } : lact ? { totalL: 3.8, drinksL: 3.1 } : { totalL: 2.7, drinksL: 2.2 };
+    // 7. per-meal targets that add up exactly to the day
+    const shares = rules.meals === 'sixWithBedtime' ? SHARES_DIABETES : SHARES_STANDARD;
+    const s = shares.map(x => x[1]);
+    const mp = splitExact(P, s), mc = splitExact(C, s), mf = splitExact(F, s), mfib = splitExact(fiberG, s);
+    // breakfast carb cap (diabetes: 30 g): the grams above it move to the other meals in proportion to their carbs
+    const b = shares.findIndex(x => x[0] === 'breakfast');
+    const over = rules.breakfastCarbMaxG == null || b < 0 ? 0 : mc[b] - rules.breakfastCarbMaxG;
+    if (over > 0) {
+        mc[b] -= over;
+        const rest = mc.reduce((a, c, i) => a + (i === b ? 0 : c), 0);
+        splitExact(over, mc.map((c, i) => (i === b ? 0 : c / rest))).forEach((g, i) => { mc[i] += g; });
+    }
+    const meals = shares.map(([key], i) => ({
+        key, protein: mp[i], carbs: mc[i], fat: mf[i], fiber: mfib[i], kcal: 4 * mp[i] + 4 * mc[i] + 9 * mf[i],
+    }));
+    return {
+        ok: true, missing: [], stopPlan, provisional, flags, bmi, bmiClass, trimester,
+        energy: { equation: base.equation, baseKcal: Math.round(base.kcal), addKcal: add, kcal },
+        protein: { g: P, referenceG: proteinRef, pct: Math.round((400 * P) / kcal) },
+        carbs: { g: C, minimumG: carbMin, pct: Math.round((400 * C) / kcal) },
+        fat: { g: F, pct: Math.round((900 * F) / kcal) },
+        fiberG,
+        water: { ...water, cups: Math.round(water.drinksL / 0.24) },
+        macroCheck: { kcalFromMacros, diff: kcalFromMacros - kcal },
+        weightGain,
+        meals,
+    };
+}
+const SOURCES = {
+    energy: { name: 'NASEM (IOM) – Dietary Reference Intakes: Energy, Carbohydrate, Fiber, Fat, Protein', edition: '2005', url: 'https://nap.nationalacademies.org/catalog/10490' },
+    water: { name: 'NASEM (IOM) – Dietary Reference Intakes: Water, Potassium, Sodium', edition: '2005', url: 'https://nap.nationalacademies.org/catalog/10925' },
+    weightGain: { name: 'NASEM (IOM) – Weight Gain During Pregnancy', edition: '2009', url: 'https://nap.nationalacademies.org/catalog/12584' },
+    acogWeight: { name: 'ACOG – Weight Gain During Pregnancy (Committee Opinion 548)', edition: '2013', url: 'https://www.acog.org/clinical/clinical-guidance/committee-opinion/articles/2013/01/weight-gain-during-pregnancy' },
+    cdcWeight: { name: 'CDC – Weight Gain During Pregnancy', edition: '', url: 'https://www.cdc.gov/maternal-infant-health/pregnancy-weight/' },
+    diabetes: { name: 'ADA – Standards of Care in Diabetes, Management of Diabetes in Pregnancy', edition: '2025', url: 'https://diabetesjournals.org/care/issue/48/Supplement_1' },
+    niceDiabetes: { name: 'NICE NG3 – Diabetes in pregnancy', edition: '', url: 'https://www.nice.org.uk/guidance/ng3' },
+    hypertension: { name: 'NICE NG133 – Hypertension in pregnancy', edition: '', url: 'https://www.nice.org.uk/guidance/ng133' },
+    who: { name: 'WHO – Antenatal care for a positive pregnancy experience', edition: '2016', url: 'https://www.who.int/publications/i/item/9789241549912' },
+};
+
+// ---- plan.ts
+// Adaptive plan: one call that joins «معلوماتي» + «حالتي الصحية» + «حساسية الأكل» + «أدويتكِ الحالية»,
+// and recomputes the day exactly whenever a meal is eaten, swapped or a condition changes.
+
+
+
+
+function buildPlan(input) {
+    const rules = resolve(input.profile.conditions || []);
+    const nutrition = computeNutrition(input.profile);
+    const allergy = parseAllergies(input.allergies, input.allergyText);
+    const meals = nutrition.meals.map(m => m.key);
+    return {
+        nutrition, rules, allergy,
+        meds: medicationAlerts(input.medsText),
+        dishes: input.dishOptions && meals.length ? pickDay(input.dishOptions, meals, allergy, rules) : {},
+    };
+}
+const ZERO = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+const K = ['protein', 'carbs', 'fat'];
+const kcalOf = (m) => 4 * m.protein + 4 * m.carbs + 9 * m.fat;
+function totals(items) {
+    const t = items.reduce((a, m) => ({
+        kcal: 0, protein: a.protein + (m.protein || 0), carbs: a.carbs + (m.carbs || 0), fat: a.fat + (m.fat || 0),
+    }), { ...ZERO });
+    return { ...t, kcal: kcalOf(t) };
+}
+// eaten: the real macros of each meal already logged (from the dish or the user's entry).
+// Remaining meals share what is left of each macro in proportion to their original targets, in whole grams,
+// so the day still adds up exactly. Nothing is pushed below 0 and no meal is removed.
+function rebalance(day, eaten) {
+    const target = { protein: day.protein?.g || 0, carbs: day.carbs?.g || 0, fat: day.fat?.g || 0 };
+    const ate = totals(Object.values(eaten).filter(Boolean));
+    const open = day.meals.filter(m => !eaten[m.key]);
+    const left = { protein: 0, carbs: 0, fat: 0 };
+    const over = { protein: 0, carbs: 0, fat: 0 };
+    for (const k of K) {
+        left[k] = Math.max(0, target[k] - ate[k]);
+        over[k] = Math.max(0, ate[k] - target[k]);
+    }
+    const parts = {};
+    for (const k of K) {
+        const w = open.map(m => m[k]);
+        const sum = w.reduce((a, b) => a + b, 0);
+        parts[k] = open.length ? splitExact(left[k], sum ? w.map(x => x / sum) : w.map(() => 1 / open.length)) : [];
+    }
+    const meals = day.meals.map(m => {
+        const i = open.indexOf(m);
+        if (i < 0) {
+            const e = eaten[m.key];
+            const g = { protein: e.protein || 0, carbs: e.carbs || 0, fat: e.fat || 0 };
+            return { ...m, ...g, kcal: kcalOf(g), done: true };
+        }
+        const g = { protein: parts.protein[i], carbs: parts.carbs[i], fat: parts.fat[i] };
+        return { ...m, ...g, kcal: kcalOf(g), done: false };
+    });
+    return { eaten: ate, left: { ...left, kcal: kcalOf(left) }, over, meals };
+}
+
+
+</script>
+<script>
+const COND = [['gdm', 'سكري الحمل'], ['t1dm', 'سكري نوع 1'], ['t2dm', 'سكري نوع 2'], ['dm', 'سكري (غير محدد)'], ['pcos', 'تكيّس المبايض'], ['hypothyroid', 'قصور الغدة'], ['hyperthyroid', 'فرط الغدة'], ['htn', 'ضغط الدم'], ['ckd', 'أمراض الكلى'], ['cvd', 'أمراض القلب'], ['anemia', 'فقر الدم'], ['obesity', 'سمنة'], ['underweight', 'نقص الوزن'], ['eating', 'اضطراب الأكل'], ['other', 'حالة ثانية']];
+const ALL = [['gluten', 'الغلوتين'], ['lactose', 'اللاكتوز']];
+const MEAL = { breakfast: 'الفطور', snack1: 'سناك الضحى', lunch: 'الغداء', snack2: 'سناك العصر', dinner: 'العشاء', bedtime: 'قبل النوم' };
+const FLAG = {
+  ckd: 'أمراض الكلى: ما نطلع خطة عامة، أخصائية تغذية الكلى تحدد الكميات.', diabetes: 'سكري: نشويات 40% موزّعة على 6 وجبات، وراجعي القراءات ويا الطبيبة.',
+  htn: 'ضغط: قللي المالح والمصنّع.', cvd: 'قلب: دهون صحية بدل المشبعة.', eating: 'اضطراب أكل: الأرقام مخفية، والمتابعة ويا المعالجة.', hyperthyroid: 'فرط الغدة: الرقم تقديري، الطبيبة تحدد الاحتياج.',
+  other: 'حالة ثانية: راجعي الخطة ويا طبيبتكِ.', hypothyroid: 'قصور الغدة: وقت الحبة مهم (شوفي الأدوية).', anemia: 'فقر دم: حديد + فيتامين C، والشاي بعيد عن الأكل.', pcos: 'تكيّس: نشويات كاملة وقللي الحلو.',
+  no_weight_loss: 'ما ننقّص سعرات بالحمل حتى ويا الوزن الزايد.', underweight: 'نقص وزن: لا تنقصين أي وجبة.', multiples: 'توأم: الأرقام تقديرية.', adolescent: 'عمر أقل من 19: الأرقام تقديرية.',
+  mixed_feeding: 'رضاعة مختلطة: الرقم تقديري.', gain_below: 'الزيادة بالوزن أقل من المتوقع.', gain_above: 'الزيادة بالوزن أكثر من المتوقع.', conflict: 'اخترتي حالتين ما يجتمعن، تأكدي من «حالتي الصحية».',
+};
+const REASON = { gluten: 'غلوتين', lactose: 'لاكتوز', egg: 'بيض', peanut: 'فول سوداني', treeNut: 'مكسرات', fish: 'سمك', shellfish: 'قشريات', soy: 'صويا', sesame: 'سمسم', sweet: 'سكريات', juice: 'عصير', seaweed: 'أعشاب بحرية', fried: 'مقلي', highSodium: 'مالح', processedMeat: 'لحم مصنّع', refined: 'نشويات بيضاء', caffeine: 'كافيين' };
+const TAG_AR = { sweet: 'الحلويات والتمر والعسل', juice: 'العصائر', refined: 'الخبز والرز الأبيض', fried: 'المقالي', processedMeat: 'اللحوم المصنّعة', highSodium: 'المخللات والمعلبات', caffeine: 'الكافيين', seaweed: 'الأعشاب البحرية' };
+const DEFAULT_OPTS = `breakfast: موز + حليب + شوفان | بيض مسلوق + خبز أسمر + خيار + لبنة
+snack1: عصير برتقال | تفاحة + لوز | لبن + خيار
+lunch: رز أسمر + دجاج مشوي + سلطة | معكرونة + لحم + سلطة
+snack2: تمر + حليب | برتقالة + جوز | حمص + جزر
+dinner: عدس + خبز أسمر + سلطة | فاصوليا + رز
+bedtime: موز + عسل | حليب + لوز | جبن + خيار`;
+
+const $ = id => document.getElementById(id);
+const state = { conds: new Set(['gdm', 'anemia']), alls: new Set(['gluten']), eaten: {} };
+
+function chips(box, list, set) {
+  $(box).innerHTML = '';
+  for (const [k, t] of list) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = t; b.setAttribute('aria-pressed', set.has(k));
+    b.onclick = () => { set.has(k) ? set.delete(k) : set.add(k); b.setAttribute('aria-pressed', set.has(k)); state.eaten = {}; run(); };
+    $(box).append(b);
+  }
+}
+
+function parseOpts(text) {
+  const o = {};
+  for (const line of text.split('\n')) {
+    const m = line.match(/^\s*(\w+)\s*:\s*(.+)$/);
+    if (m) o[m[1]] = m[2].split('|').map(s => s.trim()).filter(Boolean);
+  }
+  return o;
+}
+
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : null; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const li = (ul, items) => { $(ul).innerHTML = items.length ? items.map(t => '<li>' + esc(t) + '</li>').join('') : '<li>لا شي خاص.</li>'; };
+
+function run() {
+  const preg = $('phase').value === 'preg';
+  document.querySelectorAll('.pregOnly').forEach(e => (e.style.display = preg ? '' : 'none'));
+  document.querySelectorAll('.postOnly').forEach(e => (e.style.display = preg ? 'none' : ''));
+  const profile = {
+    phase: preg ? 'preg' : 'post', age: num('age'), heightCm: num('h'), currentKg: num('now'), activity: +$('act').value,
+    prePregnancyKg: preg ? num('pre') : null, gaWeeks: preg ? num('ga') : null, gaDays: 0, fetuses: +$('fet').value,
+    feeding: preg ? null : $('feed').value, conditions: [...state.conds],
+  };
+  const plan = buildPlan({ profile, allergies: [...state.alls], allergyText: $('allText').value, medsText: $('meds').value, dishOptions: parseOpts($('opts').value) });
+  const n = plan.nutrition, r = plan.rules;
+
+  const flags = n.flags.filter(f => FLAG[f.code]);
+  $('flags').innerHTML = flags.length ? flags.map(f => `<div><span class="flag ${f.level}">${f.level === 'stop' ? 'إحالة' : f.level === 'review' ? 'مراجعة' : 'معلومة'}</span>${esc(FLAG[f.code])}</div>`).join('') : '<p class="note">ماكو تنبيهات.</p>';
+  if (n.missing.length) $('flags').innerHTML += '<p class="bad">كمّلي: ' + n.missing.join('، ') + '</p>';
+
+  const hide = r.hideNumbers;
+  if (n.energy) {
+    $('kpis').innerHTML = hide ? '<p class="note" style="grid-column:1/-1">الأرقام مخفية لأن «اضطراب الأكل» مختار؛ الوجبات تظهر كحصص.</p>' :
+      [[n.energy.kcal, 'سعرة'], [n.protein.g + ' غ', 'بروتين ' + n.protein.pct + '%'], [n.carbs.g + ' غ', 'نشويات ' + n.carbs.pct + '%'], [n.fat.g + ' غ', 'دهون ' + n.fat.pct + '%']]
+        .map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+    $('check').innerHTML = hide ? '' : `الحساب: ${n.energy.baseKcal} احتياجكِ + ${n.energy.addKcal} للمرحلة = ${n.energy.kcal}. التحقق: 4×${n.protein.g} + 4×${n.carbs.g} + 9×${n.fat.g} = ${n.macroCheck.kcalFromMacros} <span class="${n.macroCheck.diff === 0 ? 'ok' : 'bad'}">(الفرق ${n.macroCheck.diff})</span>${n.provisional ? ' · <b>تقديري</b>' : ''}`;
+  } else {
+    $('kpis').innerHTML = `<p class="note" style="grid-column:1/-1">${n.stopPlan ? 'ما نحسب خطة عامة لهالحالة.' : 'كمّلي المعلومات حتى تنحسب الخطة.'}</p>`;
+    $('check').textContent = '';
+  }
+
+  // meals + rebalance
+  const keys = n.meals.map(m => m.key);
+  for (const k of Object.keys(state.eaten)) if (!keys.includes(k)) delete state.eaten[k];
+  const rb = n.meals.length ? rebalance(n, state.eaten) : null;
+  $('meals').innerHTML = !rb ? '' : `<tr><th>الوجبة</th><th>الأكل المقترح</th>${hide ? '' : '<th>سعرة</th><th>بروتين</th><th>نشويات</th><th>دهون</th>'}<th></th></tr>` + rb.meals.map(m => {
+    const d = plan.dishes[m.key];
+    const dish = d ? esc(d.text) + (d.swapped.length ? '<small>بديل بدون ' + d.swapped.map(a => REASON[a]).join(' و') + '</small>' : '') + (d.limited.length ? '<small>مرة باليوم: ' + d.limited.map(t => REASON[t] || t).join('، ') + '</small>' : '')
+      : '<span class="bad">ماكو خيار مناسب</span>' + whyNot(m.key, plan);
+    const nums = hide ? '' : m.done
+      ? ['protein', 'carbs', 'fat'].reduce((s, k) => s + `<td><input class="mini" data-k="${m.key}" data-f="${k}" value="${m[k]}" inputmode="numeric"></td>`, `<td>${m.kcal}</td>`)
+      : `<td>${m.kcal}</td><td>${m.protein}</td><td>${m.carbs}</td><td>${m.fat}</td>`;
+    return `<tr class="${m.done ? 'done' : ''}"><td>${MEAL[m.key]}</td><td class="dish">${dish}</td>${nums}<td><button type="button" class="btn ${m.done ? 'ghost' : ''}" data-ate="${m.key}">${m.done ? 'رجّعيها' : 'أكلتها'}</button></td></tr>`;
+  }).join('');
+  $('left').innerHTML = !rb || hide ? '' : `أكلتي ${rb.eaten.kcal} · باقي ${rb.left.kcal} سعرة (${rb.left.protein} بروتين، ${rb.left.carbs} نشويات، ${rb.left.fat} دهون)` + (rb.over.carbs || rb.over.fat || rb.over.protein ? ` · <span class="bad">زايد: ${rb.over.carbs} نشويات، ${rb.over.fat} دهون</span>` : '');
+  document.querySelectorAll('[data-ate]').forEach(b => (b.onclick = () => {
+    const k = b.dataset.ate;
+    if (state.eaten[k]) delete state.eaten[k];
+    else { const t = n.meals.find(m => m.key === k); state.eaten[k] = { protein: t.protein, carbs: t.carbs, fat: t.fat }; }
+    run();
+  }));
+  document.querySelectorAll('input.mini').forEach(i => (i.onchange = () => { state.eaten[i.dataset.k][i.dataset.f] = Math.max(0, +i.value || 0); run(); }));
+
+  li('timing', r.timing);
+  li('food', [...r.foodNotes, ...(r.avoid.length ? ['ممنوع بالخطة: ' + r.avoid.map(t => TAG_AR[t] || t).join('، ')] : []), ...(r.limit.length ? ['مرة وحدة باليوم: ' + r.limit.map(t => TAG_AR[t] || t).join('، ')] : []), ...(r.fruitPerDay !== null ? ['فاكهة: ' + r.fruitPerDay + ' باليوم' + (r.fruitNotAt.length ? '، مو ب' + r.fruitNotAt.map(k => MEAL[k]).join(' ولا ') : '')] : [])]);
+  li('medNotes', plan.meds.notes);
+  $('follow').textContent = plan.meds.followUp;
+  $('raw').textContent = JSON.stringify({ rules: r, nutrition: n, allergy: plan.allergy, meds: plan.meds }, null, 2);
+}
+
+function whyNot(slot, plan) {
+  const opts = parseOpts($('opts').value)[slot] || [];
+  const why = [...new Set(opts.flatMap(t => checkDish(t, slot, plan.allergy, plan.rules).removedFor))].map(x => x.startsWith('fruit@') ? 'فاكهة بهالوقت' : REASON[x] || x);
+  return why.length ? '<small>انشالت بسبب: ' + esc(why.join('، ')) + '</small>' : '';
+}
+
+$('opts').value = DEFAULT_OPTS;
+chips('conds', COND, state.conds);
+chips('alls', ALL, state.alls);
+document.querySelectorAll('input,select,textarea').forEach(e => e.addEventListener('input', () => { if (!e.classList.contains('mini')) run(); }));
+run();
+
+</script>
+</body>
+</html>
