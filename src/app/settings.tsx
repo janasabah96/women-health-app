@@ -17,6 +17,8 @@ export default function Settings() {
   const [muted, setMuted] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [credits, setCredits] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const [sources, setSources] = useState(false);
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -88,6 +90,28 @@ export default function Settings() {
         <Btn kind="ghost" color="#C2546A" label={tr('حذف كل بياناتي من هذا الجهاز', 'Delete all my data from this device')} onPress={() => setConfirm(true)} />
       </Card>
       <Disclaimer />
+      <Pressable onPress={() => setPrivacy(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: privacy }} style={{ alignSelf: 'center', padding: 8 }}>
+        <Text style={styles.rowSub}>{tr('سياسة الخصوصية', 'Privacy policy')} {privacy ? '▴' : '▾'}</Text>
+      </Pressable>
+      {privacy ? (
+        <Card>
+          <H2>{tr('سياسة الخصوصية', 'Privacy policy')}</H2>
+          {PRIVACY.map((p, i) => <P key={i} size={13}>{p}</P>)}
+        </Card>
+      ) : null}
+      <Pressable onPress={() => setSources(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: sources }} style={{ alignSelf: 'center', padding: 8 }}>
+        <Text style={styles.rowSub}>{tr('المصادر الطبية', 'Medical sources')} {sources ? '▴' : '▾'}</Text>
+      </Pressable>
+      {sources ? (
+        <Card>
+          <H2>{tr('المصادر الطبية', 'Medical sources')}</H2>
+          <P size={13}>{tr('معلومات التطبيق ونصائح «اسأليني» والخطة الغذائية مكتوبة اعتماداً على إرشادات هاي الجهات، وتنراجع بشكل دوري:', 'The app\'s information, the “Ask me” advice and the nutrition plan are written from the guidance of these organisations, and are reviewed regularly:')}</P>
+          {SOURCES.map(([n, u]) => (
+            <Text key={u} style={styles.source} accessibilityRole="link" onPress={() => Linking.openURL(u)}>• {n}</Text>
+          ))}
+          <P size={12.5} color={C.muted}>{tr('التطبيق ما يشخّص وما يوصف أدوية. أي عرَض يقلقكِ راجعي طبيبتكِ، وبالحالات الطارئة روحي للمستشفى مباشرة.', 'The app does not diagnose or prescribe. See your doctor about any symptom that worries you, and in an emergency go straight to hospital.')}</P>
+        </Card>
+      ) : null}
       <Pressable onPress={() => setCredits(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: credits }} style={{ alignSelf: 'center', padding: 8 }}>
         <Text style={styles.rowSub}>{tr('حقوق الصور', 'Image credits')} {credits ? '▴' : '▾'}</Text>
       </Pressable>
@@ -100,7 +124,27 @@ export default function Settings() {
   );
 }
 
+const PRIVACY = [
+  tr('Girly Care ما يطلب حساب، وما يجمع أي معلومات شخصية أو صحية.', 'Girly Care has no accounts and does not collect any personal or health information.'),
+  tr('كل اللي تكتبينه (الاسم، الدورة، الحمل، القياسات، الملف الطبي وصوره) ينحفظ على جهازكِ بس، وما ينرسل لأي سيرفر أو جهة ثانية.', 'Everything you enter (your name, cycle, pregnancy, measurements, medical file and its photos) is stored only on your device and is never sent to any server or third party.'),
+  tr('ما نستخدم إعلانات، وما نتتبّعكِ، وما نبيع أو نشارك أي بيانات.', 'There are no ads, no tracking, and no data is sold or shared.'),
+  tr('الكاميرا والصور تنطلب بس لمّا تضيفين صورة للملف الطبي، والصورة تبقى داخل التطبيق.', 'The camera and photos are only requested when you add a picture to your medical file, and the picture stays inside the app.'),
+  tr('تگدرين تصدّرين بياناتكِ أو تحذفينها كلها بأي وقت من «بياناتي» بهاي الصفحة. حذف التطبيق يحذفها هم.', 'You can export or delete all your data at any time from “My data” on this page. Deleting the app deletes it too.'),
+  tr('لأي سؤال راسلينا عن طريق موقعنا girlycare.vorqia.net', 'For any question, contact us through our website girlycare.vorqia.net'),
+];
+const SOURCES: [string, string][] = [
+  ['World Health Organization (WHO)', 'https://www.who.int/health-topics/maternal-health'],
+  ['NICE – National Institute for Health and Care Excellence', 'https://www.nice.org.uk/guidance/conditions-and-diseases/fertility-pregnancy-and-childbirth'],
+  ['NHS – Pregnancy and baby', 'https://www.nhs.uk/pregnancy/'],
+  ['RCOG – Royal College of Obstetricians and Gynaecologists', 'https://www.rcog.org.uk/for-the-public/'],
+  ['ACOG – American College of Obstetricians and Gynecologists', 'https://www.acog.org/womens-health'],
+  ['UNICEF – Breastfeeding', 'https://www.unicef.org/nutrition/breastfeeding'],
+  ['American Academy of Pediatrics (AAP)', 'https://www.healthychildren.org/'],
+  ['CDC – Pregnancy', 'https://www.cdc.gov/pregnancy/'],
+];
+
 const styles = StyleSheet.create({
+  source: { fontFamily: F.body, fontSize: 13, lineHeight: 24, color: C.plum, textAlign: 'left', writingDirection: 'ltr', textDecorationLine: 'underline' },
   credit: { fontFamily: F.body, fontSize: 10.5, lineHeight: 16, color: C.muted, textAlign: 'left', writingDirection: 'ltr' },
   modes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   mode: { flexGrow: 1, minHeight: 48, borderRadius: 24, backgroundColor: '#EEE8F8', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },

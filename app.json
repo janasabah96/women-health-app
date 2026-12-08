@@ -82,7 +82,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
+          "microphonePermission": "Girly Care does not record audio or use the microphone; it only plays sounds.",
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": true
         }
@@ -101,7 +101,7 @@
         {
           "photosPermission": "Girly Care يحتاج الوصول إلى صورك لإضافة صور التحاليل والوصفات إلى ملفك الطبي. تبقى الصور على جهازك فقط.",
           "cameraPermission": "Girly Care يحتاج الكاميرا لتصوير التحاليل والوصفات وإضافتها إلى ملفك الطبي. تبقى الصور على جهازك فقط.",
-          "microphonePermission": false
+          "microphonePermission": "Girly Care does not record audio or video; it only takes photos for your medical file."
         }
       ],
       "expo-updates"

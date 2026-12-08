@@ -2,6 +2,7 @@
   "ios": {
     "CFBundleDisplayName": "Girly Care",
     "NSCameraUsageDescription": "يحتاج التطبيق الكاميرا لتصوير التحاليل والوصفات وإضافتها إلى ملفك الطبي. تبقى الصور على جهازك فقط.",
-    "NSPhotoLibraryUsageDescription": "يحتاج التطبيق الوصول إلى صورك لإضافة صور التحاليل والوصفات إلى ملفك الطبي. تبقى الصور على جهازك فقط."
+    "NSPhotoLibraryUsageDescription": "يحتاج التطبيق الوصول إلى صورك لإضافة صور التحاليل والوصفات إلى ملفك الطبي. تبقى الصور على جهازك فقط.",
+    "NSMicrophoneUsageDescription": "Girly Care لا يسجّل الصوت ولا يستخدم الميكروفون، بس يشغّل الأصوات."
   }
 }

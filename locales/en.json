@@ -2,6 +2,7 @@
   "ios": {
     "CFBundleDisplayName": "Girly Care",
     "NSCameraUsageDescription": "Girly Care uses the camera to photograph lab results and prescriptions for your medical file. Photos stay on your phone only.",
-    "NSPhotoLibraryUsageDescription": "Girly Care needs access to your photos to add lab results and prescriptions to your medical file. Photos stay on your phone only."
+    "NSPhotoLibraryUsageDescription": "Girly Care needs access to your photos to add lab results and prescriptions to your medical file. Photos stay on your phone only.",
+    "NSMicrophoneUsageDescription": "Girly Care does not record audio or use the microphone; it only plays sounds."
   }
 }
