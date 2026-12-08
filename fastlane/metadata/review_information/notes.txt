@@ -1,0 +1,5 @@
+Girly Care needs no account or login: open the app, choose a language (Arabic or English), enter a name, and choose "My cycle" or "I'm pregnant".
+All data is stored only on the device; the app has no server, no ads, no analytics and no tracking.
+On iOS every feature is free; there are no in-app purchases.
+The camera/photo library is requested only when the user adds a picture to "My medical file". The app does not record audio; it only plays calm sounds.
+Health information is general guidance based on WHO, NHS, NICE, RCOG, ACOG, UNICEF, AAP and CDC (listed in Settings > Medical sources). The app does not diagnose or prescribe and tells users to see their doctor. The privacy policy is in Settings > Privacy policy.

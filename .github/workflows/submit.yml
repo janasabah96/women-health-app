@@ -1,0 +1,45 @@
+# Sends the App Store page (texts and screenshots) to App Store Connect, without building the app again.
+name: App Store page
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-submit]
+concurrency:
+  group: ios-submit
+  cancel-in-progress: true
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - name: Install fastlane
+        run: gem install fastlane --no-document
+      - name: App Store Connect key
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -c 'import json,os;json.dump({"key_id":os.environ["KEY_ID"],"issuer_id":os.environ["ISSUER"],"key":os.environ["P8"],"in_house":False},open(os.environ["RUNNER_TEMP"]+"/asc.json","w"))'
+      - name: Send texts and screenshots
+        run: |
+          fastlane deliver \
+            --api_key_path "$RUNNER_TEMP/asc.json" \
+            --app_identifier com.janasabah.womenshealth \
+            --platform ios \
+            --app_version 1.0.3 \
+            --metadata_path fastlane/metadata \
+            --screenshots_path fastlane/screenshots \
+            --skip_binary_upload true \
+            --overwrite_screenshots true \
+            --submit_for_review false \
+            --automatic_release false \
+            --run_precheck_before_submit false \
+            --force true
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.json"
