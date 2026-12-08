@@ -49,7 +49,13 @@ jobs:
         run: npm ci
 
       - name: Make the iOS project
-        run: npx expo prebuild -p ios --clean --no-install
+        env:
+          BUILD_NO: ${{ github.run_number }}
+        run: |
+          # every upload needs a higher build number than the last one: use this run's number
+          node -e 'const f="app.json",j=require("./"+f);j.expo.ios.buildNumber=process.env.BUILD_NO;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          npx expo prebuild -p ios --clean --no-install
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" ios/*/Info.plist
 
       - name: Install CocoaPods
         run: cd ios && pod install --repo-update
