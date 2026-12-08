@@ -7,6 +7,7 @@ import { getItem } from '../lib/storage';
 import { DATA, readJSON } from '../lib/store';
 import { C, F } from '../lib/theme';
 import { tr } from '../lib/i18n';
+import { PAID } from '../lib/sub';
 
 const TILES: { label: string; href: Href; bg: string; ink: string; icon: string; pro?: boolean }[] = [
   { label: tr('طفلي هذا الأسبوع', 'My baby this week'), href: '/pregnancy', bg: '#E7DFF6', ink: '#6A5C99', icon: ICON.heart },
@@ -54,7 +55,7 @@ export default function Menu() {
           <Pressable key={t.label} onPress={() => router.push(t.href)} accessibilityRole="button" style={[styles.tile, { backgroundColor: t.bg }]}>
             <View style={styles.tileIcon}><Icon d={t.icon} color={t.ink} /></View>
             <Text style={styles.tileLabel}>{t.label}</Text>
-            {t.pro ? <Text style={styles.pro}>{tr('مدفوع', 'Paid')}</Text> : null}
+            {t.pro && PAID ? <Text style={styles.pro}>{tr('مدفوع', 'Paid')}</Text> : null}
           </Pressable>
         ))}
       </Grid>
