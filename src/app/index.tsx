@@ -28,7 +28,7 @@ export default function LanguageScreen() {
       // the phone restarted the app to turn the layout around for a new language: carry on where she was going
       if (next) { setItem(KEYS.afterRestart, ''); router.replace(next as never); return; }
       setMode(m);
-      if (lang !== '1' && w === '1' && m) router.replace({ pathname: '/welcome', params: { hi: '1' } });
+      if (lang !== '1' && w === '1' && m && n) router.replace({ pathname: '/welcome', params: { hi: '1' } });
       else setChecked(true);
     });
   }, [lang]);

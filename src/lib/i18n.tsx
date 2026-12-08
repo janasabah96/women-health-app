@@ -70,7 +70,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     setCurrentLang(l);
     setLangS(l);
     // on phones a new direction needs a restart; the app opens again in the chosen language
-    if (applyDirection(l)) { await setItem('dirRestart', l); if (then) await setItem(KEYS.afterRestart, then); Updates.reloadAsync().catch(() => {}); }
+    if (applyDirection(l)) { await setItem('dirRestart', l); if (then) await setItem(KEYS.afterRestart, then); Updates.reloadAsync().catch(() => setItem(KEYS.afterRestart, '')); }
   }, []);
   if (!ready) return null;
   const isAr = lang === 'ar';

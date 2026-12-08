@@ -1,4 +1,4 @@
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -35,6 +35,24 @@ export default function WelcomeScreen() {
   const [name, setName] = useState('');
   const [mode, setMode] = useState<string | null>(null);
   const [ready, setReady] = useState(false); // the hello has had time to be seen and heard
+  const [want, setWant] = useState(false); // the greeting should start as soon as the clip is loaded
+  const played = useRef(false);
+  // iPhones stay silent when the ring switch is on silent unless the app asks to play anyway
+  useEffect(() => {
+    if (Platform.OS !== 'web') setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!want || played.current || !status.isLoaded) return;
+    played.current = true;
+    (Platform.OS === 'web' ? Promise.resolve() : setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {})).then(() => {
+      try {
+        player.seekTo(0);
+        player.play();
+      } catch {
+        // autoplay can be blocked (web); the speaker button still works
+      }
+    });
+  }, [want, status.isLoaded, player]);
   const halo = useRef(new Animated.Value(0)).current;
   // her lips follow the greeting while it plays
   const speech = useMemo(() => (status.playing ? { time: () => player.currentTime, lang: hi ? `${currentLang()}_hi` : currentLang() } : null), [status.playing, player, hi]);
@@ -51,15 +69,8 @@ export default function WelcomeScreen() {
       if (!hi) getItem(KEYS.greeted).then(g => { const l = currentLang(); const list = (g || '').split(',').filter(Boolean); if (!list.includes(l)) setItem(KEYS.greeted, [...list, l].join(',')); });
       const isMuted = m === '1';
       setMuted(isMuted);
-      // greet her in the language she picked
-      if (!isMuted && clip) {
-        try {
-          player.seekTo(0);
-          player.play();
-        } catch {
-          // autoplay can be blocked (web); the speaker button still works
-        }
-      }
+      // greet her in the language she picked, once the clip has loaded
+      if (!isMuted && clip) setWant(true);
     });
     Animated.timing(rise, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     return () => {
@@ -97,7 +108,13 @@ export default function WelcomeScreen() {
     return () => clearTimeout(t);
   }, [hi]);
   const left = useRef(false);
-  useEffect(() => { if (hi && ready && mode && !status.playing && !left.current) start(); });
+  // her hello has been heard: it played and stopped, or there is nothing to play (muted / no clip / it never started within 8 s)
+  const spoke = useRef(false);
+  if (status.playing) spoke.current = true;
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setGaveUp(true), 8000); return () => clearTimeout(t); }, []);
+  const heard = !want || spoke.current || gaveUp;
+  useEffect(() => { if (hi && ready && mode && heard && !status.playing && !left.current) start(); });
 
   const start = async () => {
     if (left.current) return;
