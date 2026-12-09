@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - name: Check the Apple secrets are set
@@ -46,7 +46,14 @@ jobs:
           cache: npm
 
       - name: Install packages
-        run: npm ci
+        run: |
+          npm ci
+          # the Xcode on macos-15 (26.3) rejects one Swift 6 data-race check in expo-modules-jsi; build that module in Swift 5 mode
+          if xcodebuild -version | grep -q 'Xcode 26\.[0-3]$'; then
+            sed -i '' 's/swiftLanguageModes: \[.v6\]/swiftLanguageModes: [.v5]/' node_modules/expo-modules-jsi/apple/Package.swift
+            sed -i '' "s/s.swift_version  = '6.0'/s.swift_version  = '5.0'/" node_modules/expo-modules-jsi/apple/ExpoModulesJSI.podspec
+            grep -n swiftLanguageModes node_modules/expo-modules-jsi/apple/Package.swift
+          fi
 
       - name: Make the iOS project
         env:
