@@ -2,7 +2,7 @@
   "expo": {
     "name": "Girly Care",
     "slug": "womens-health-app",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -67,7 +67,9 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.DUMP"
       ]
     },
     "web": {
@@ -104,7 +106,8 @@
           "microphonePermission": "Girly Care does not record audio or video; it only takes photos for your medical file."
         }
       ],
-      "expo-updates"
+      "expo-updates",
+      "expo-localization"
     ],
     "scheme": "womenshealth",
     "extra": {

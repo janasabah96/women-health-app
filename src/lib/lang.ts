@@ -11,7 +11,17 @@ const webSaved = (): string | null => {
     return null;
   }
 };
-let current: AppLang = toAppLang(webSaved());
+/** the phone's or browser's own language: Arabic stays Arabic, anything else opens in English */
+export const fromDevice = (code: string | null | undefined): AppLang => ((code || '').toLowerCase().startsWith('ar') ? 'ar' : 'en');
+const webDevice = (): AppLang => {
+  try {
+    return fromDevice(typeof navigator !== 'undefined' ? navigator.language : null);
+  } catch {
+    return 'ar';
+  }
+};
+const saved = webSaved();
+let current: AppLang = saved ? toAppLang(saved) : webDevice();
 export const setCurrentLang = (l: AppLang) => { current = l; };
 /** for code outside React components (date words, counting) */
 export const currentLang = () => current;

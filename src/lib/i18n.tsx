@@ -3,9 +3,19 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 import * as Updates from 'expo-updates';
+import { getLocales } from 'expo-localization';
 import { getItem, KEYS, setItem } from './storage';
 
-import { currentLang, setCurrentLang, toAppLang, type AppLang } from './lang';
+import { currentLang, fromDevice, setCurrentLang, toAppLang, type AppLang } from './lang';
+
+/** first launch, nothing chosen yet: the phone's own language (Arabic → Arabic, otherwise English) */
+function deviceLang(): AppLang {
+  try {
+    return fromDevice(getLocales()[0]?.languageCode);
+  } catch {
+    return 'ar';
+  }
+}
 
 export { currentLang, plural, toAppLang, tr, type AppLang } from './lang';
 /** languages with the whole app translated; the others in the list are shown as coming soon */
@@ -47,7 +57,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (Platform.OS === 'web') return;
     getItem(KEYS.lang).then(async v => {
-      const l = toAppLang(v);
+      const l = v ? toAppLang(v) : deviceLang();
       setCurrentLang(l);
       // the saved language's direction differs from this launch's: restart once in the right direction
       if (applyDirection(l)) {
