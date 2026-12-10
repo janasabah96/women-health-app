@@ -1,0 +1,75 @@
+# Codemagic: builds the iPhone app and sends it to TestFlight (same steps as .github/workflows/ios.yml).
+# In Codemagic → this app → Environment variables, add a group named "appstore" with
+#   APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the whole text of the AuthKey_XXXX.p8 file, marked Secret).
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      groups:
+        - appstore
+      node: 22
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: ios-build
+          include: true
+      cancel_previous_builds: true
+    scripts:
+      - name: Install packages
+        script: npm ci
+      - name: Make the iOS project
+        script: |
+          # a build number above every earlier upload (GitHub builds went up to 29)
+          export BUILD_NO=$((100 + ${BUILD_NUMBER:-0}))
+          echo "BUILD_NO=$BUILD_NO" >> $CM_ENV
+          node -e 'const f="app.json",j=require("./"+f);j.expo.ios.buildNumber=process.env.BUILD_NO;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
+          npx expo prebuild -p ios --clean --no-install
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" ios/*/Info.plist
+          xcodebuild -version
+      - name: Install CocoaPods
+        script: cd ios && pod install --repo-update
+      - name: App Store Connect key
+        script: |
+          mkdir -p "$HOME/asckeys"
+          printf '%s\n' "$ASC_KEY_P8" > "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8"
+          chmod 600 "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Build and sign
+        script: |
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$HOME/GirlyCare.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="$BUILD_NO" \
+            archive | tee "$HOME/build.log" | grep -E "error:|warning: .*signing|ARCHIVE" || true
+          test -d "$HOME/GirlyCare.xcarchive"
+      - name: Send to TestFlight
+        script: |
+          cat > "$HOME/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$HOME/GirlyCare.xcarchive" \
+            -exportOptionsPlist "$HOME/export.plist" -exportPath "$HOME/out" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          rm -rf "$HOME/asckeys"
+    artifacts:
+      - $HOME/build.log
