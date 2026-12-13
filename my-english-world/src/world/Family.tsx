@@ -104,7 +104,7 @@ function Member({ m }: { m: (typeof FAMILY)[number] }) {
           run: () => {
             s.waveUntil = performance.now() + 2000;
             s.pause = performance.now() + 6000;
-            void speakEn(GREET[m.id], { voice: m.id === 'father' ? 'deep' : m.id === 'mother' ? 'calm' : 'bright' });
+            void speakEn(GREET[m.id]);
             teach({ wordId: m.id, kinds: ['who', 'repeat'] }, { delay: 2200 });
           },
         });

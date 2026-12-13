@@ -22,7 +22,7 @@ The microphone needs a secure context: `localhost` or HTTPS. To try it on a phon
 
 | Area | What works |
 | --- | --- |
-| Welcome | Animated title, saved child profiles, new player, parents button |
+| Welcome | Full-screen painted poster (`public/art/welcome.*`). The painted "ابدأ اللعب" plank is a real button; it opens "who's playing?" when saved children exist. Parents button |
 | Character creator | Boy/girl, name, skin, hair style and color, clothes, accessories, voice (5 presets), age 3–10 (sets difficulty), family preview |
 | Family | Mom, Dad, brother and sister wander in their own areas, wave when you come close, and greet you and start a "who" lesson when tapped |
 | World | Walk with the joystick, WASD/arrows, or tap the ground. Paths route through doorways. The camera follows you; zoom buttons |
@@ -39,6 +39,16 @@ The microphone needs a secure context: `localhost` or HTTPS. To try it on a phon
 | PWA | Manifest, icons, offline cache via service worker |
 
 Not in Phase 1 (placeholders only): the farm (shows "coming soon"), cloud sync, real purchases and pronunciation scoring. See `docs/ARCHITECTURE.md`.
+
+## Look and voice
+
+- **Look:** hand-painted storybook style, inspired by classic Japanese animation films (no characters or art from any film). It uses:
+  - soft cel shading (`src/world/toon.ts`)
+  - a painted sky dome and a watercolor meadow texture
+  - puffy trees and big cumulus clouds
+  - anime-style eyes
+  - a wood-and-paper interface with a light paper grain
+- **Voice:** a soft, gentle female narrator, chosen from the device's voices (see `docs/VOICE.md`).
 
 ## Docs
 

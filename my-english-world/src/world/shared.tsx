@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx';
 import type { LessonRequest } from '../learning/questions';
 import { speakEn } from '../voice/tts';
 import { getWord, cap } from '../learning/vocabulary';
+import { TOON } from './toon';
 
 /** The player's position, written every frame by Player and read by the camera and NPCs. */
 export const playerPos = { x: LAYOUT.spawn.x, z: LAYOUT.spawn.z, rot: 0 };
@@ -149,7 +150,7 @@ export function Box({
   return (
     <mesh position={p} rotation={r} castShadow={shadow} receiveShadow>
       <boxGeometry args={s} />
-      <meshStandardMaterial color={c} roughness={rough} />
+      <meshToonMaterial gradientMap={TOON} color={c} />
     </mesh>
   );
 }
@@ -158,7 +159,7 @@ export function Ball({ p, r, c, s, shadow = true }: { p: [number, number, number
   return (
     <mesh position={p} scale={s} castShadow={shadow}>
       <sphereGeometry args={[r, 18, 14]} />
-      <meshStandardMaterial color={c} roughness={0.7} />
+      <meshToonMaterial gradientMap={TOON} color={c} />
     </mesh>
   );
 }
@@ -167,7 +168,7 @@ export function Cyl({ p, r, h, c, r2, seg = 16, rot }: { p: [number, number, num
   return (
     <mesh position={p} rotation={rot} castShadow receiveShadow>
       <cylinderGeometry args={[r, r2 ?? r, h, seg]} />
-      <meshStandardMaterial color={c} roughness={0.8} />
+      <meshToonMaterial gradientMap={TOON} color={c} />
     </mesh>
   );
 }

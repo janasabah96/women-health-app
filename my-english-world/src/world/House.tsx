@@ -12,6 +12,7 @@ import { Box, Ball, Cyl, Tappable, teach, playerPos, addBox } from './shared';
 import { sfx } from '../audio/sfx';
 import { speakEn } from '../voice/tts';
 import { FruitMesh } from './Garden';
+import { TOON } from './toon';
 
 const WALL = '#fff7ec';
 const WALL_IN = '#ffe8d1';
@@ -126,7 +127,7 @@ function Door() {
           <Box p={[0, 0, 0]} s={[0.7, 0.5, 0.08]} c="#ffcc80" />
           <mesh position={[0, 0.42, 0]} rotation={[0, 0, Math.PI / 4]}>
             <boxGeometry args={[0.5, 0.5, 0.08]} />
-            <meshStandardMaterial color="#ef6c5a" />
+            <meshToonMaterial gradientMap={TOON} color="#ef6c5a" />
           </mesh>
         </group>
       </Tappable>
@@ -164,23 +165,23 @@ function LivingRoom() {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-4, 0.03, -7]} receiveShadow>
         <circleGeometry args={[1.8, 32]} />
-        <meshStandardMaterial color="#ffab91" />
+        <meshToonMaterial gradientMap={TOON} color="#ffab91" />
       </mesh>
       {/* sofa */}
       <Tappable id="sofa" at={[-5.6, -7]} reach={1.2} onArrive={() => teach({ wordId: 'sofa', kinds: ['repeat', 'what', 'color', 'size'] })} position={[-7.1, 0, -7]} rotation={[0, Math.PI / 2, 0]}>
         <RoundedBox args={[2.8, 0.5, 1]} radius={0.15} position={[0, 0.4, 0]} castShadow>
-          <meshStandardMaterial color="#42a5f5" />
+          <meshToonMaterial gradientMap={TOON} color="#42a5f5" />
         </RoundedBox>
         <RoundedBox args={[2.8, 0.9, 0.3]} radius={0.12} position={[0, 0.8, -0.4]} castShadow>
-          <meshStandardMaterial color="#1e88e5" />
+          <meshToonMaterial gradientMap={TOON} color="#1e88e5" />
         </RoundedBox>
         {[-1.45, 1.45].map((x) => (
           <RoundedBox key={x} args={[0.3, 0.7, 1]} radius={0.12} position={[x, 0.55, 0]} castShadow>
-            <meshStandardMaterial color="#1e88e5" />
+            <meshToonMaterial gradientMap={TOON} color="#1e88e5" />
           </RoundedBox>
         ))}
         <RoundedBox args={[0.6, 0.5, 0.2]} radius={0.1} position={[-0.8, 0.85, -0.2]} rotation={[0.2, 0, 0.1]}>
-          <meshStandardMaterial color="#fff176" />
+          <meshToonMaterial gradientMap={TOON} color="#fff176" />
         </RoundedBox>
       </Tappable>
       {/* coffee table */}
@@ -204,7 +205,7 @@ function LivingRoom() {
         <Cyl p={[0, 0.9, 0]} r={0.05} h={1.7} c="#5d4037" />
         <mesh position={[0, 1.85, 0]}>
           <cylinderGeometry args={[0.25, 0.4, 0.45, 16, 1, true]} />
-          <meshStandardMaterial color={lampOn ? '#fff59d' : '#f5f5f5'} emissive={lampOn ? '#ffeb3b' : '#000000'} emissiveIntensity={lampOn ? 0.6 : 0} side={2} />
+          <meshToonMaterial gradientMap={TOON} color={lampOn ? '#fff59d' : '#f5f5f5'} emissive={lampOn ? '#ffeb3b' : '#000000'} emissiveIntensity={lampOn ? 0.6 : 0} side={2} />
         </mesh>
         <pointLight ref={light} position={[0, 1.7, 0]} distance={7} decay={2} color="#ffe082" />
       </Tappable>
@@ -251,7 +252,7 @@ function LivingRoom() {
           <Ball p={[0, 0, 0]} r={0.25} c="#e53935" />
           <mesh rotation={[0, 0, 0]}>
             <torusGeometry args={[0.25, 0.03, 6, 20]} />
-            <meshStandardMaterial color="#ffffff" />
+            <meshToonMaterial gradientMap={TOON} color="#ffffff" />
           </mesh>
         </group>
       </Tappable>
@@ -293,11 +294,11 @@ function Kitchen() {
           }}
         >
           <RoundedBox args={[1.2, 2.3, 1]} radius={0.08} position={[0, 1.15, 0]} castShadow>
-            <meshStandardMaterial color="#eceff1" />
+            <meshToonMaterial gradientMap={TOON} color="#eceff1" />
           </RoundedBox>
           <group ref={fridgeDoor} position={[-0.6, 0, 0.52]}>
             <RoundedBox args={[1.2, 2.25, 0.08]} radius={0.03} position={[0.6, 1.15, 0]} castShadow>
-              <meshStandardMaterial color="#ffffff" />
+              <meshToonMaterial gradientMap={TOON} color="#ffffff" />
             </RoundedBox>
             <Box p={[1.05, 1.4, 0.07]} s={[0.06, 0.6, 0.06]} c="#90a4ae" />
             <Ball p={[0.4, 1.8, 0.06]} r={0.08} c="#ef5350" />
@@ -314,7 +315,7 @@ function Kitchen() {
                 <Box p={[0, 0.05, 0.13]} s={[0.2, 0.15, 0.01]} c="#42a5f5" shadow={false} />
                 <mesh position={[0, 0.3, 0]} rotation={[0, Math.PI / 4, 0]}>
                   <coneGeometry args={[0.18, 0.18, 4]} />
-                  <meshStandardMaterial color="#ffffff" />
+                  <meshToonMaterial gradientMap={TOON} color="#ffffff" />
                 </mesh>
               </group>
             </Tappable>
@@ -323,7 +324,7 @@ function Kitchen() {
                 {[0, 0.16].map((x) => (
                   <mesh key={x} position={[x - 0.08, 0.04, 0]} scale={[0.8, 1, 0.8]}>
                     <sphereGeometry args={[0.09, 10, 8]} />
-                    <meshStandardMaterial color="#fff8e1" />
+                    <meshToonMaterial gradientMap={TOON} color="#fff8e1" />
                   </mesh>
                 ))}
               </group>
@@ -343,7 +344,7 @@ function Kitchen() {
         {[-0.9, -0.4].map((x) => (
           <mesh key={x} position={[x, 1.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[0.12, 0.18, 20]} />
-            <meshStandardMaterial color="#37474f" />
+            <meshToonMaterial gradientMap={TOON} color="#37474f" />
           </mesh>
         ))}
         <Tappable
@@ -393,7 +394,7 @@ function Kitchen() {
       >
         <mesh>
           <sphereGeometry args={[0.35, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-          <meshStandardMaterial color="#ce93d8" side={2} />
+          <meshToonMaterial gradientMap={TOON} color="#ce93d8" side={2} />
         </mesh>
         {[
           [-0.12, 0.05, 0],
@@ -432,7 +433,7 @@ function Bedroom() {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.5, 0.03, -12.6]}>
         <circleGeometry args={[1.2, 24]} />
-        <meshStandardMaterial color="#b39ddb" />
+        <meshToonMaterial gradientMap={TOON} color="#b39ddb" />
       </mesh>
       <Tappable id="bed" at={[-4.2, -13.5]} reach={1.2} onArrive={goToSleep} position={[-6, 0, -14.2]}>
         <Box p={[0, 0.25, 0]} s={[2, 0.5, 3.1]} c="#8d6e63" />
@@ -442,7 +443,7 @@ function Bedroom() {
       </Tappable>
       <Tappable id="pillow" at={[-4.2, -14.6]} reach={1.2} onArrive={() => teach({ wordId: 'pillow', kinds: ['repeat', 'what', 'color'] })} position={[-6, 0.85, -15.1]}>
         <RoundedBox args={[1.2, 0.25, 0.6]} radius={0.12}>
-          <meshStandardMaterial color="#fffde7" />
+          <meshToonMaterial gradientMap={TOON} color="#fffde7" />
         </RoundedBox>
       </Tappable>
       {/* teddy bear */}
@@ -500,7 +501,7 @@ function Bathroom() {
         position={[6.3, 0, -14.5]}
       >
         <RoundedBox args={[2.5, 0.9, 1.9]} radius={0.3} position={[0, 0.45, 0]} castShadow>
-          <meshStandardMaterial color="#ffffff" />
+          <meshToonMaterial gradientMap={TOON} color="#ffffff" />
         </RoundedBox>
         <Box p={[0, 0.86, 0]} s={[2.1, 0.05, 1.5]} c="#81d4fa" shadow={false} />
         <group ref={bubbles}>

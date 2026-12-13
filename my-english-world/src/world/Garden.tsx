@@ -11,6 +11,7 @@ import { useWorld } from '../game/world';
 import { sfx } from '../audio/sfx';
 import { speakEn } from '../voice/tts';
 import { getWord, cap } from '../learning/vocabulary';
+import { TOON } from './toon';
 
 export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number }) {
   switch (kind) {
@@ -19,15 +20,15 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
         <group scale={scale}>
           <mesh castShadow>
             <sphereGeometry args={[0.22, 16, 14]} />
-            <meshStandardMaterial color="#e53935" roughness={0.4} />
+            <meshToonMaterial gradientMap={TOON} color="#e53935" />
           </mesh>
           <mesh position={[0, 0.22, 0]}>
             <cylinderGeometry args={[0.015, 0.02, 0.1, 6]} />
-            <meshStandardMaterial color="#5d4037" />
+            <meshToonMaterial gradientMap={TOON} color="#5d4037" />
           </mesh>
           <mesh position={[0.06, 0.24, 0]} rotation={[0, 0, -0.8]} scale={[1, 0.4, 0.6]}>
             <sphereGeometry args={[0.07, 8, 6]} />
-            <meshStandardMaterial color="#43a047" />
+            <meshToonMaterial gradientMap={TOON} color="#43a047" />
           </mesh>
         </group>
       );
@@ -35,14 +36,14 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
       return (
         <mesh castShadow scale={scale}>
           <sphereGeometry args={[0.22, 16, 14]} />
-          <meshStandardMaterial color="#fb8c00" roughness={0.6} />
+          <meshToonMaterial gradientMap={TOON} color="#fb8c00" />
         </mesh>
       );
     case 'lemon':
       return (
         <mesh castShadow scale={[scale * 1.25, scale * 0.9, scale * 0.9]}>
           <sphereGeometry args={[0.18, 14, 12]} />
-          <meshStandardMaterial color="#fdd835" roughness={0.5} />
+          <meshToonMaterial gradientMap={TOON} color="#fdd835" />
         </mesh>
       );
     case 'pear':
@@ -50,11 +51,11 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
         <group scale={scale}>
           <mesh castShadow>
             <sphereGeometry args={[0.2, 14, 12]} />
-            <meshStandardMaterial color="#9ccc65" roughness={0.5} />
+            <meshToonMaterial gradientMap={TOON} color="#9ccc65" />
           </mesh>
           <mesh position={[0, 0.18, 0]} castShadow>
             <sphereGeometry args={[0.13, 12, 10]} />
-            <meshStandardMaterial color="#9ccc65" roughness={0.5} />
+            <meshToonMaterial gradientMap={TOON} color="#9ccc65" />
           </mesh>
         </group>
       );
@@ -62,7 +63,7 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
       return (
         <mesh castShadow scale={scale} rotation={[0, 0, Math.PI / 2]}>
           <torusGeometry args={[0.25, 0.07, 8, 16, Math.PI * 0.7]} />
-          <meshStandardMaterial color="#fdd835" roughness={0.5} />
+          <meshToonMaterial gradientMap={TOON} color="#fdd835" />
         </mesh>
       );
     case 'strawberry':
@@ -70,11 +71,11 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
         <group scale={scale}>
           <mesh castShadow rotation={[Math.PI, 0, 0]}>
             <coneGeometry args={[0.14, 0.24, 12]} />
-            <meshStandardMaterial color="#e53935" roughness={0.5} />
+            <meshToonMaterial gradientMap={TOON} color="#e53935" />
           </mesh>
           <mesh position={[0, 0.13, 0]}>
             <coneGeometry args={[0.12, 0.06, 6]} />
-            <meshStandardMaterial color="#43a047" />
+            <meshToonMaterial gradientMap={TOON} color="#43a047" />
           </mesh>
         </group>
       );
@@ -93,7 +94,7 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
           ].map((p, i) => (
             <mesh key={i} position={p as [number, number, number]} castShadow>
               <sphereGeometry args={[0.07, 10, 8]} />
-              <meshStandardMaterial color="#7b1fa2" roughness={0.4} />
+              <meshToonMaterial gradientMap={TOON} color="#7b1fa2" />
             </mesh>
           ))}
         </group>
@@ -103,12 +104,12 @@ export function FruitMesh({ kind, scale = 1 }: { kind: string; scale?: number })
         <group scale={scale}>
           <mesh castShadow scale={[1.3, 1, 1]}>
             <sphereGeometry args={[0.35, 18, 14]} />
-            <meshStandardMaterial color="#2e7d32" roughness={0.6} />
+            <meshToonMaterial gradientMap={TOON} color="#2e7d32" />
           </mesh>
           {[-0.2, 0, 0.2].map((z) => (
             <mesh key={z} position={[0, 0, z]} scale={[1.31, 1.01, 0.15]}>
               <sphereGeometry args={[0.35, 18, 14]} />
-              <meshStandardMaterial color="#66bb6a" roughness={0.6} />
+              <meshToonMaterial gradientMap={TOON} color="#66bb6a" />
             </mesh>
           ))}
         </group>
@@ -154,11 +155,11 @@ function PlantBody({ kind }: { kind: PlantKind }) {
         <group>
           <mesh position={[0, 0.9, 0]} castShadow>
             <cylinderGeometry args={[0.2, 0.3, 1.8, 10]} />
-            <meshStandardMaterial color="#8d6e63" />
+            <meshToonMaterial gradientMap={TOON} color="#8d6e63" />
           </mesh>
           <mesh position={[0, 2.4, 0]} castShadow>
             <sphereGeometry args={[1.25, 16, 14]} />
-            <meshStandardMaterial color="#5cb85c" roughness={0.9} />
+            <meshToonMaterial gradientMap={TOON} color="#5cb85c" />
           </mesh>
         </group>
       );
@@ -167,14 +168,14 @@ function PlantBody({ kind }: { kind: PlantKind }) {
         <group>
           <mesh position={[0, 1.1, 0]} castShadow>
             <cylinderGeometry args={[0.15, 0.22, 2.2, 10]} />
-            <meshStandardMaterial color="#9ccc65" />
+            <meshToonMaterial gradientMap={TOON} color="#9ccc65" />
           </mesh>
           {Array.from({ length: 6 }).map((_, i) => {
             const a = (i / 6) * Math.PI * 2;
             return (
               <mesh key={i} position={[Math.cos(a) * 0.8, 2.4, Math.sin(a) * 0.8]} rotation={[Math.sin(a) * 0.6, -a, Math.cos(a) * 0.6]} castShadow>
                 <boxGeometry args={[1.5, 0.04, 0.45]} />
-                <meshStandardMaterial color="#43a047" />
+                <meshToonMaterial gradientMap={TOON} color="#43a047" />
               </mesh>
             );
           })}
@@ -190,7 +191,7 @@ function PlantBody({ kind }: { kind: PlantKind }) {
           ].map(([x, y, z, r], i) => (
             <mesh key={i} position={[x, y, z]} castShadow>
               <sphereGeometry args={[r, 12, 10]} />
-              <meshStandardMaterial color="#388e3c" roughness={0.9} />
+              <meshToonMaterial gradientMap={TOON} color="#388e3c" />
             </mesh>
           ))}
         </group>
@@ -201,17 +202,17 @@ function PlantBody({ kind }: { kind: PlantKind }) {
           {[-1.3, 1.3].map((x) => (
             <mesh key={x} position={[x, 0.9, 0]} castShadow>
               <boxGeometry args={[0.14, 1.8, 0.14]} />
-              <meshStandardMaterial color="#a1887f" />
+              <meshToonMaterial gradientMap={TOON} color="#a1887f" />
             </mesh>
           ))}
           <mesh position={[0, 1.8, 0]} castShadow>
             <boxGeometry args={[2.8, 0.12, 0.12]} />
-            <meshStandardMaterial color="#a1887f" />
+            <meshToonMaterial gradientMap={TOON} color="#a1887f" />
           </mesh>
           {[-1, -0.3, 0.4, 1].map((x, i) => (
             <mesh key={i} position={[x, 1.7, 0]} castShadow>
               <sphereGeometry args={[0.35, 10, 8]} />
-              <meshStandardMaterial color="#689f38" roughness={0.9} />
+              <meshToonMaterial gradientMap={TOON} color="#689f38" />
             </mesh>
           ))}
         </group>
@@ -221,14 +222,14 @@ function PlantBody({ kind }: { kind: PlantKind }) {
         <group>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
             <circleGeometry args={[1.5, 20]} />
-            <meshStandardMaterial color="#795548" roughness={1} />
+            <meshToonMaterial gradientMap={TOON} color="#795548" />
           </mesh>
           {Array.from({ length: 7 }).map((_, i) => {
             const a = (i / 7) * Math.PI * 2;
             return (
               <mesh key={i} position={[Math.cos(a) * 1.1, 0.12, Math.sin(a) * 1.1]} scale={[1, 0.3, 1]}>
                 <sphereGeometry args={[0.3, 8, 6]} />
-                <meshStandardMaterial color="#558b2f" />
+                <meshToonMaterial gradientMap={TOON} color="#558b2f" />
               </mesh>
             );
           })}
@@ -389,15 +390,15 @@ function GardenSign() {
     <Tappable id="garden-sign" at={[9.5, -1]} reach={1.6} onArrive={() => teach({ wordId: 'garden', kinds: ['repeat'] })} position={[9.5, 0, -2.2]}>
       <mesh position={[0, 0.6, 0]} castShadow>
         <boxGeometry args={[0.12, 1.2, 0.12]} />
-        <meshStandardMaterial color="#8d6e63" />
+        <meshToonMaterial gradientMap={TOON} color="#8d6e63" />
       </mesh>
       <mesh position={[0, 1.25, 0]} castShadow>
         <boxGeometry args={[1.3, 0.55, 0.1]} />
-        <meshStandardMaterial color="#ffcc80" />
+        <meshToonMaterial gradientMap={TOON} color="#ffcc80" />
       </mesh>
       <mesh position={[0, 1.25, 0.06]}>
         <circleGeometry args={[0.2, 16]} />
-        <meshStandardMaterial color="#e53935" />
+        <meshToonMaterial gradientMap={TOON} color="#e53935" />
       </mesh>
     </Tappable>
   );

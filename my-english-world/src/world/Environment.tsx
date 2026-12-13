@@ -1,12 +1,79 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Color, InstancedMesh, Object3D, Path, Shape, type DirectionalLight, type Group } from 'three';
+import {
+  BackSide,
+  CanvasTexture,
+  Color,
+  InstancedMesh,
+  Object3D,
+  Path,
+  RepeatWrapping,
+  Shape,
+  SRGBColorSpace,
+  type DirectionalLight,
+  type Group,
+} from 'three';
 import { useWorld, LAYOUT } from '../game/world';
 import { playerPos, Tappable, teach, uiBusy } from './shared';
 import { sfx } from '../audio/sfx';
+import { TOON } from './toon';
+
+function rnd(i: number) {
+  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * Hand-painted meadow: soft overlapping dabs of greens and a few warm yellow ones, like a
+ * watercolor background. Drawn once on a canvas and tiled every 9 m.
+ */
+function paintMeadow() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#8fc65e';
+  g.fillRect(0, 0, 512, 512);
+  const dabs = ['#7fb84f', '#9fd16a', '#86bf55', '#a9d873', '#78ad4a', '#b9dc7a', '#c9de86'];
+  for (let i = 0; i < 520; i++) {
+    const x = rnd(i) * 512;
+    const y = rnd(i + 999) * 512;
+    const r = 10 + rnd(i + 77) * 38;
+    const col = dabs[Math.floor(rnd(i + 5) * dabs.length)];
+    // draw wrapped copies so the tile has no seams
+    for (const ox of [-512, 0, 512])
+      for (const oy of [-512, 0, 512]) {
+        const grad = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        grad.addColorStop(0, col + 'aa');
+        grad.addColorStop(1, col + '00');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.ellipse(x + ox, y + oy, r * 1.4, r, rnd(i + 3) * Math.PI, 0, Math.PI * 2);
+        g.fill();
+      }
+  }
+  // tiny grass strokes
+  g.lineCap = 'round';
+  for (let i = 0; i < 900; i++) {
+    const x = rnd(i + 4000) * 512;
+    const y = rnd(i + 8000) * 512;
+    g.strokeStyle = rnd(i + 12) > 0.5 ? 'rgba(70,120,45,0.35)' : 'rgba(210,235,150,0.35)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (rnd(i + 9) - 0.5) * 4, y - 5 - rnd(i + 2) * 6);
+    g.stroke();
+  }
+  const t = new CanvasTexture(c);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.repeat.set(1 / 9, 1 / 9);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
 
 /** Ground with a hole where the pond is. Tap the ground to walk there. */
 export function Ground() {
+  const meadow = useMemo(paintMeadow, []);
   const geoShape = useMemo(() => {
     const s = new Shape();
     const R = 60;
@@ -34,7 +101,7 @@ export function Ground() {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onClick={onClick}>
         <shapeGeometry args={[geoShape, 48]} />
-        <meshStandardMaterial color="#8ed16f" roughness={1} />
+        <meshToonMaterial gradientMap={TOON} map={meadow} color="#ffffff" />
       </mesh>
       {/* paths */}
       <Path2 x1={-2.2} z1={-4} x2={-2.2} z2={2} />
@@ -74,7 +141,7 @@ function Path2({ x1, z1, x2, z2 }: { x1: number; z1: number; x2: number; z2: num
   return (
     <mesh position={[(x1 + x2) / 2, 0.015, (z1 + z2) / 2]} rotation={[-Math.PI / 2, 0, ang]} receiveShadow>
       <planeGeometry args={[1.6, len + 1.6]} />
-      <meshStandardMaterial color="#f1dcae" roughness={1} />
+      <meshToonMaterial gradientMap={TOON} color="#e6c891" />
     </mesh>
   );
 }
@@ -92,11 +159,11 @@ export function Lights() {
   });
   return (
     <>
-      <hemisphereLight args={[night ? '#3949ab' : '#e8f6ff', night ? '#1a237e' : '#efe2c8', night ? 0.35 : 1.25]} />
+      <hemisphereLight args={[night ? '#3949ab' : '#dff1ff', night ? '#1a237e' : '#e9dcb4', night ? 0.4 : 0.95]} />
       <directionalLight
         ref={sun}
-        intensity={night ? 0.25 : 1.6}
-        color={night ? '#9fa8da' : '#fff4e0'}
+        intensity={night ? 0.3 : 1.55}
+        color={night ? '#9fa8da' : '#fff0d2'}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-16}
@@ -107,8 +174,9 @@ export function Lights() {
         shadow-camera-far={50}
         shadow-bias={-0.0005}
       />
-      <color attach="background" args={[night ? '#1b2350' : '#9bd8ff']} />
-      <fog attach="fog" args={[night ? '#1b2350' : '#bfe6ff', 38, 75]} />
+      <color attach="background" args={[night ? '#1b2350' : '#a9d9f2']} />
+      <fog attach="fog" args={[night ? '#1b2350' : '#d6ecef', 40, 95]} />
+      <SkyDome night={night} />
     </>
   );
 }
@@ -116,6 +184,54 @@ export function Lights() {
 function rand(seed: number) {
   const x = Math.sin(seed * 999.13) * 43758.5453;
   return x - Math.floor(x);
+}
+
+const SKY_VERT = `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const SKY_FRAG = `
+uniform vec3 top;
+uniform vec3 mid;
+uniform vec3 horizon;
+varying vec3 vDir;
+void main() {
+  float h = clamp(vDir.y, -1.0, 1.0);
+  vec3 c = mix(horizon, mid, smoothstep(0.0, 0.28, h));
+  c = mix(c, top, smoothstep(0.28, 0.9, h));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+/** Painted sky: deep blue overhead fading to a warm, hazy horizon. Follows the camera. */
+function SkyDome({ night }: { night: boolean }) {
+  const ref = useRef<Group>(null);
+  const uniforms = useMemo(
+    () => ({ top: { value: new Color() }, mid: { value: new Color() }, horizon: { value: new Color() } }),
+    [],
+  );
+  uniforms.top.value.set(night ? '#0d1436' : '#3f8fd6');
+  uniforms.mid.value.set(night ? '#1d2a62' : '#8fcbef');
+  uniforms.horizon.value.set(night ? '#2c3a78' : '#e6f3e8');
+  useFrame(({ camera }) => {
+    ref.current?.position.copy(camera.position);
+  });
+  return (
+    <group ref={ref}>
+      <mesh renderOrder={-1}>
+        <sphereGeometry args={[130, 32, 16]} />
+        <shaderMaterial
+          vertexShader={SKY_VERT}
+          fragmentShader={SKY_FRAG}
+          uniforms={uniforms}
+          side={BackSide}
+          depthWrite={false}
+          fog={false}
+        />
+      </mesh>
+    </group>
+  );
 }
 
 /** Border trees, flowers and clouds. */
@@ -137,38 +253,61 @@ export function Scenery() {
       <Flowers />
       <Clouds />
       <Sun />
-      <Tappable id="tree-deco" at={[-3, -1]} reach={2.5} onArrive={() => teach({ wordId: 'tree', kinds: ['repeat', 'what', 'color'] })} position={[-4.5, 0, -1.5]}>
+      <Tappable
+        id="tree-deco"
+        at={[-3, -1]}
+        reach={2.5}
+        onArrive={() => teach({ wordId: 'tree', kinds: ['repeat', 'what', 'color'] })}
+        position={[-4.5, 0, -1.5]}
+      >
         <BigTree />
       </Tappable>
     </group>
   );
 }
 
+const LEAF = ['#5b9d3b', '#6fae45', '#4f8c36'];
+const LEAF_LIGHT = ['#94c85a', '#a5d064', '#86bd52'];
+const BARK = '#7a5a43';
+
+/** Puffy, painterly tree: a cluster of soft leaf clouds with a lighter top where the sun hits. */
 function BorderTree({ x, z, s, k }: { x: number; z: number; s: number; k: number }) {
-  const colors = ['#4caf50', '#66bb6a', '#43a047'];
+  if (k === 2) {
+    return (
+      <group position={[x, 0, z]} scale={s}>
+        <mesh position={[0, 0.8, 0]} castShadow>
+          <cylinderGeometry args={[0.2, 0.3, 1.6, 8]} />
+          <meshToonMaterial gradientMap={TOON} color={BARK} />
+        </mesh>
+        {[0, 1, 2].map((i) => (
+          <mesh key={i} position={[0, 1.9 + i * 0.85, 0]} castShadow>
+            <coneGeometry args={[1.45 - i * 0.35, 1.7, 9]} />
+            <meshToonMaterial gradientMap={TOON} color={i === 2 ? '#6aa84a' : '#3f7d3a'} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
   return (
     <group position={[x, 0, z]} scale={s}>
       <mesh position={[0, 0.8, 0]} castShadow>
-        <cylinderGeometry args={[0.2, 0.28, 1.6, 8]} />
-        <meshStandardMaterial color="#8d6e63" />
+        <cylinderGeometry args={[0.2, 0.3, 1.6, 8]} />
+        <meshToonMaterial gradientMap={TOON} color={BARK} />
       </mesh>
-      {k === 2 ? (
-        <mesh position={[0, 2.4, 0]} castShadow>
-          <coneGeometry args={[1.3, 2.8, 8]} />
-          <meshStandardMaterial color="#2e7d32" />
+      {(
+        [
+          [0, 2.1, 0, 1.2, LEAF[k]],
+          [0.85, 2.0, 0.3, 0.85, LEAF[(k + 1) % 3]],
+          [-0.8, 2.05, -0.2, 0.9, LEAF[(k + 2) % 3]],
+          [0.1, 2.0, -0.8, 0.8, LEAF[k]],
+          [0.25, 2.85, 0.15, 0.85, LEAF_LIGHT[k]],
+        ] as const
+      ).map(([px, py, pz, r, c], i) => (
+        <mesh key={i} position={[px, py, pz]} castShadow>
+          <sphereGeometry args={[r, 12, 10]} />
+          <meshToonMaterial gradientMap={TOON} color={c} />
         </mesh>
-      ) : (
-        <>
-          <mesh position={[0, 2.2, 0]} castShadow>
-            <sphereGeometry args={[1.25, 12, 10]} />
-            <meshStandardMaterial color={colors[k]} roughness={0.9} />
-          </mesh>
-          <mesh position={[0.6, 2.7, 0.2]} castShadow>
-            <sphereGeometry args={[0.8, 10, 8]} />
-            <meshStandardMaterial color={colors[(k + 1) % 3]} roughness={0.9} />
-          </mesh>
-        </>
-      )}
+      ))}
     </group>
   );
 }
@@ -177,17 +316,25 @@ function BigTree() {
   return (
     <group>
       <mesh position={[0, 1, 0]} castShadow>
-        <cylinderGeometry args={[0.28, 0.38, 2, 10]} />
-        <meshStandardMaterial color="#8d6e63" />
+        <cylinderGeometry args={[0.28, 0.42, 2, 10]} />
+        <meshToonMaterial gradientMap={TOON} color={BARK} />
       </mesh>
-      <mesh position={[0, 2.8, 0]} castShadow>
-        <sphereGeometry args={[1.5, 14, 12]} />
-        <meshStandardMaterial color="#66bb6a" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.9, 2.3, 0.6]} castShadow>
-        <sphereGeometry args={[0.9, 12, 10]} />
-        <meshStandardMaterial color="#81c784" roughness={0.9} />
-      </mesh>
+      {(
+        [
+          [0, 2.7, 0, 1.45, LEAF[0]],
+          [1.1, 2.4, 0.5, 1.0, LEAF[1]],
+          [-1.1, 2.5, 0.2, 1.05, LEAF[2]],
+          [0.2, 2.4, -1.0, 1.0, LEAF[1]],
+          [-0.3, 2.3, 1.0, 0.95, LEAF[0]],
+          [0.3, 3.6, 0.2, 1.0, LEAF_LIGHT[0]],
+          [-0.6, 3.3, -0.4, 0.7, LEAF_LIGHT[2]],
+        ] as const
+      ).map(([px, py, pz, r, c], i) => (
+        <mesh key={i} position={[px, py, pz]} castShadow>
+          <sphereGeometry args={[r, 14, 12]} />
+          <meshToonMaterial gradientMap={TOON} color={c} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -223,7 +370,7 @@ function Flowers() {
   return (
     <instancedMesh ref={setup} args={[undefined, undefined, count]}>
       <sphereGeometry args={[0.13, 8, 6]} />
-      <meshStandardMaterial roughness={0.6} />
+      <meshToonMaterial gradientMap={TOON} />
     </instancedMesh>
   );
 }
@@ -248,14 +395,23 @@ function Clouds() {
       ].map((p, i) => (
         <group key={i} position={p as [number, number, number]} scale={1 + (i % 2) * 0.4}>
           {[
-            [0, 0, 0, 1.6],
-            [1.5, -0.2, 0.2, 1.2],
-            [-1.5, -0.3, 0, 1.1],
-            [0.5, 0.6, 0, 1.1],
+            [0, 0, 0, 1.9],
+            [1.8, -0.35, 0.2, 1.4],
+            [-1.8, -0.4, 0, 1.3],
+            [0.7, 0.9, 0, 1.4],
+            [-0.8, 0.7, 0.3, 1.1],
+            [3.1, -0.6, 0, 0.9],
+            [-3.0, -0.7, 0.2, 0.8],
           ].map(([x, y, z, r], j) => (
-            <mesh key={j} position={[x, y, z]}>
-              <sphereGeometry args={[r, 12, 10]} />
-              <meshStandardMaterial color="white" roughness={1} />
+            <mesh key={j} position={[x, y, z]} scale={[1, 0.82, 1]}>
+              <sphereGeometry args={[r, 14, 10]} />
+              <meshToonMaterial
+                gradientMap={TOON}
+                color="#ffffff"
+                emissive="#c4d8ea"
+                emissiveIntensity={0.35}
+                fog={false}
+              />
             </mesh>
           ))}
         </group>

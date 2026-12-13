@@ -10,6 +10,7 @@ import { useGame, useSave } from '../game/store';
 import { Tappable, teach, uiBusy, playerPos } from './shared';
 import { sfx } from '../audio/sfx';
 import { speakEn } from '../voice/tts';
+import { TOON } from './toon';
 
 const P = LAYOUT.pond;
 const WATER_Y = -0.15;
@@ -29,11 +30,11 @@ function FishBody({ type, tail }: { type: string; tail: React.RefObject<Group | 
       <group>
         <mesh scale={[1, 0.45, 1.2]} castShadow>
           <sphereGeometry args={[0.35, 16, 12]} />
-          <meshStandardMaterial color="#6d4c41" roughness={0.6} />
+          <meshToonMaterial gradientMap={TOON} color="#6d4c41" />
         </mesh>
         <mesh position={[0, -0.05, 0.42]}>
           <sphereGeometry args={[0.14, 12, 10]} />
-          <meshStandardMaterial color={l.body} />
+          <meshToonMaterial gradientMap={TOON} color={l.body} />
         </mesh>
         <group ref={tail}>
           {[
@@ -44,7 +45,7 @@ function FishBody({ type, tail }: { type: string; tail: React.RefObject<Group | 
           ].map(([x, z], i) => (
             <mesh key={i} position={[x, -0.08, z]} scale={[1, 0.3, 0.6]}>
               <sphereGeometry args={[0.12, 8, 6]} />
-              <meshStandardMaterial color={l.body} />
+              <meshToonMaterial gradientMap={TOON} color={l.body} />
             </mesh>
           ))}
         </group>
@@ -63,7 +64,7 @@ function FishBody({ type, tail }: { type: string; tail: React.RefObject<Group | 
     <group>
       <mesh scale={puffer ? [0.9, 0.9, 1] : angel ? [0.35, 1.1, 0.9] : [0.45, 0.6, 1]} castShadow>
         <sphereGeometry args={[0.3, 16, 12]} />
-        <meshStandardMaterial color={l.body} roughness={0.35} />
+        <meshToonMaterial gradientMap={TOON} color={l.body} />
       </mesh>
       {puffer &&
         Array.from({ length: 10 }).map((_, i) => {
@@ -71,19 +72,19 @@ function FishBody({ type, tail }: { type: string; tail: React.RefObject<Group | 
           return (
             <mesh key={i} position={[Math.cos(a) * 0.27, Math.sin(a) * 0.27, 0]} rotation={[0, 0, a - Math.PI / 2]}>
               <coneGeometry args={[0.03, 0.1, 4]} />
-              <meshStandardMaterial color={l.fin} />
+              <meshToonMaterial gradientMap={TOON} color={l.fin} />
             </mesh>
           );
         })}
       <group ref={tail} position={[0, 0, -0.28]}>
         <mesh rotation={[Math.PI / 2, 0, 0]} scale={[0.25, 1, 1]} position={[0, 0, -0.1]}>
           <coneGeometry args={[0.22, 0.25, 4]} />
-          <meshStandardMaterial color={l.fin} />
+          <meshToonMaterial gradientMap={TOON} color={l.fin} />
         </mesh>
       </group>
       <mesh position={[0, angel ? 0.38 : 0.18, 0]} scale={[0.15, 1, 1]}>
         <coneGeometry args={[0.1, angel ? 0.35 : 0.18, 4]} />
-        <meshStandardMaterial color={l.fin} />
+        <meshToonMaterial gradientMap={TOON} color={l.fin} />
       </mesh>
       {[-1, 1].map((s) => (
         <group key={s} position={[s * (puffer ? 0.26 : 0.12), 0.06, 0.17]}>
@@ -202,7 +203,8 @@ function Fish({
     }
     s.y += (ty - s.y) * Math.min(1, dt * 2);
     grp.position.set(s.x, s.y + Math.sin(s.phase * 2) * 0.03, s.z);
-    if (import.meta.env.DEV) ((window as unknown as { __mewFish?: Record<string, number[]> }).__mewFish ??= {})[id] = [s.x, s.y, s.z];
+    if (import.meta.env.DEV)
+      ((window as unknown as { __mewFish?: Record<string, number[]> }).__mewFish ??= {})[id] = [s.x, s.y, s.z];
     if (focused && d < 0.3) {
       // turn to face the camera (+z)
       let diff = -s.heading;
@@ -249,14 +251,17 @@ function Decor({ type }: { type: string }) {
   const pos = DECOR_POS[type];
   if (!pos) return null;
   const teachIt = () => teach({ wordId: type, kinds: ['repeat', 'what', 'color'] });
-  const reachPoint: [number, number] = [P.x + ((pos[0] - P.x) / Math.max(0.1, Math.hypot(pos[0] - P.x, pos[2] - P.z))) * (P.r + 0.9), P.z + ((pos[2] - P.z) / Math.max(0.1, Math.hypot(pos[0] - P.x, pos[2] - P.z))) * (P.r + 0.9)];
+  const reachPoint: [number, number] = [
+    P.x + ((pos[0] - P.x) / Math.max(0.1, Math.hypot(pos[0] - P.x, pos[2] - P.z))) * (P.r + 0.9),
+    P.z + ((pos[2] - P.z) / Math.max(0.1, Math.hypot(pos[0] - P.x, pos[2] - P.z))) * (P.r + 0.9),
+  ];
   let body: React.ReactNode = null;
   switch (type) {
     case 'rock':
       body = (
         <mesh scale={[1.2, 0.7, 1]} castShadow>
           <dodecahedronGeometry args={[0.6, 0]} />
-          <meshStandardMaterial color="#9e9e9e" roughness={1} />
+          <meshToonMaterial gradientMap={TOON} color="#9e9e9e" />
         </mesh>
       );
       break;
@@ -264,7 +269,7 @@ function Decor({ type }: { type: string }) {
       body = (
         <mesh rotation={[-0.4, 0, 0]} scale={[1, 0.5, 1]}>
           <sphereGeometry args={[0.35, 12, 8, 0, Math.PI]} />
-          <meshStandardMaterial color="#f8bbd0" roughness={0.4} side={2} />
+          <meshToonMaterial gradientMap={TOON} color="#f8bbd0" side={2} />
         </mesh>
       );
       break;
@@ -273,7 +278,7 @@ function Decor({ type }: { type: string }) {
         <group>
           <mesh position={[0, 0.4, 0]}>
             <boxGeometry args={[0.9, 0.8, 0.9]} />
-            <meshStandardMaterial color="#bcaaa4" />
+            <meshToonMaterial gradientMap={TOON} color="#bcaaa4" />
           </mesh>
           {[
             [-0.4, -0.4],
@@ -284,11 +289,11 @@ function Decor({ type }: { type: string }) {
             <group key={i} position={[x, 0, z]}>
               <mesh position={[0, 0.55, 0]}>
                 <cylinderGeometry args={[0.16, 0.16, 1.1, 10]} />
-                <meshStandardMaterial color="#a1887f" />
+                <meshToonMaterial gradientMap={TOON} color="#a1887f" />
               </mesh>
               <mesh position={[0, 1.2, 0]}>
                 <coneGeometry args={[0.2, 0.3, 10]} />
-                <meshStandardMaterial color="#e57373" />
+                <meshToonMaterial gradientMap={TOON} color="#e57373" />
               </mesh>
             </group>
           ))}
@@ -300,11 +305,11 @@ function Decor({ type }: { type: string }) {
         <group>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[0.6, 20, 0.3, Math.PI * 1.85]} />
-            <meshStandardMaterial color="#43a047" side={2} />
+            <meshToonMaterial gradientMap={TOON} color="#43a047" side={2} />
           </mesh>
           <mesh position={[0.15, 0.08, 0.1]}>
             <sphereGeometry args={[0.12, 10, 8]} />
-            <meshStandardMaterial color="#f48fb1" />
+            <meshToonMaterial gradientMap={TOON} color="#f48fb1" />
           </mesh>
         </group>
       );
@@ -314,16 +319,16 @@ function Decor({ type }: { type: string }) {
         <group>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
             <circleGeometry args={[0.55, 20, 0.3, Math.PI * 1.85]} />
-            <meshStandardMaterial color="#2e7d32" side={2} />
+            <meshToonMaterial gradientMap={TOON} color="#2e7d32" side={2} />
           </mesh>
           <mesh position={[0, 0.2, 0]} scale={[1, 0.75, 1]}>
             <sphereGeometry args={[0.25, 14, 10]} />
-            <meshStandardMaterial color="#7cb342" />
+            <meshToonMaterial gradientMap={TOON} color="#7cb342" />
           </mesh>
           {[-0.1, 0.1].map((x) => (
             <mesh key={x} position={[x, 0.38, 0.1]}>
               <sphereGeometry args={[0.07, 8, 8]} />
-              <meshStandardMaterial color="white" />
+              <meshToonMaterial gradientMap={TOON} color="white" />
             </mesh>
           ))}
         </group>
@@ -356,29 +361,37 @@ function Water() {
       {/* basin */}
       <mesh position={[P.x, -0.55, P.z]}>
         <cylinderGeometry args={[P.r, P.r - 0.3, 1, 40, 1, true]} />
-        <meshStandardMaterial color="#c8b27a" side={1} roughness={1} />
+        <meshToonMaterial gradientMap={TOON} color="#6f9c8c" side={1} />
       </mesh>
       <mesh position={[P.x, -1.04, P.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[P.r - 0.3, 40]} />
-        <meshStandardMaterial color="#d9c58e" roughness={1} />
+        <meshToonMaterial gradientMap={TOON} color="#4f9aa6" />
       </mesh>
       {/* pebbles on the bottom */}
       {Array.from({ length: 14 }).map((_, i) => (
-        <mesh key={i} position={[P.x + Math.cos(i * 2.4) * (1 + (i % 4) * 0.7), -1.0, P.z + Math.sin(i * 2.4) * (1 + (i % 4) * 0.7)]} scale={[1, 0.5, 1]}>
+        <mesh
+          key={i}
+          position={[
+            P.x + Math.cos(i * 2.4) * (1 + (i % 4) * 0.7),
+            -1.0,
+            P.z + Math.sin(i * 2.4) * (1 + (i % 4) * 0.7),
+          ]}
+          scale={[1, 0.5, 1]}
+        >
           <sphereGeometry args={[0.12 + (i % 3) * 0.04, 8, 6]} />
-          <meshStandardMaterial color={['#a1887f', '#bdbdbd', '#ffe0b2'][i % 3]} />
+          <meshToonMaterial gradientMap={TOON} color={['#a1887f', '#bdbdbd', '#ffe0b2'][i % 3]} />
         </mesh>
       ))}
       {/* seaweed */}
       {Array.from({ length: 6 }).map((_, i) => (
         <mesh key={i} position={[P.x + Math.cos(i * 1.1 + 1) * 3.2, -0.7, P.z + Math.sin(i * 1.1 + 1) * 3.2]}>
           <coneGeometry args={[0.12, 0.7, 5]} />
-          <meshStandardMaterial color="#2e7d32" />
+          <meshToonMaterial gradientMap={TOON} color="#2e7d32" />
         </mesh>
       ))}
       <mesh ref={m} position={[P.x, WATER_Y, P.z]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[P.r, 48]} />
-        <meshStandardMaterial color="#4fc3f7" transparent opacity={0.5} roughness={0.1} metalness={0.1} depthWrite={false} />
+        <meshToonMaterial gradientMap={TOON} color="#6fcbe6" transparent opacity={0.55} depthWrite={false} />
       </mesh>
       <group ref={rings} position={[P.x + 0.8, WATER_Y + 0.01, P.z - 0.5]}>
         {[0, 1, 2].map((i) => (
@@ -392,9 +405,14 @@ function Water() {
       {Array.from({ length: 30 }).map((_, i) => {
         const a = (i / 30) * Math.PI * 2;
         return (
-          <mesh key={i} position={[P.x + Math.cos(a) * (P.r + 0.15), 0.08, P.z + Math.sin(a) * (P.r + 0.15)]} scale={[1, 0.55, 1]} castShadow>
+          <mesh
+            key={i}
+            position={[P.x + Math.cos(a) * (P.r + 0.15), 0.08, P.z + Math.sin(a) * (P.r + 0.15)]}
+            scale={[1, 0.55, 1]}
+            castShadow
+          >
             <sphereGeometry args={[0.34 + (i % 3) * 0.05, 8, 6]} />
-            <meshStandardMaterial color={i % 2 ? '#b0bec5' : '#cfd8dc'} roughness={1} />
+            <meshToonMaterial gradientMap={TOON} color={i % 2 ? '#c3baa6' : '#ddd4bf'} />
           </mesh>
         );
       })}
@@ -454,7 +472,12 @@ export function Pond() {
       const look = FISH_LOOK[type] ?? FISH_LOOK.goldfish;
       const sizeWord = look.size >= 1 ? 'big' : 'small';
       teach(
-        { wordId: look.word, count: Math.min(fish.filter((f) => f.type === type).length, 10), size: sizeWord, kinds: ['what', 'color', 'size', 'count', 'repeat'] },
+        {
+          wordId: look.word,
+          count: Math.min(fish.filter((f) => f.type === type).length, 10),
+          size: sizeWord,
+          kinds: ['what', 'color', 'size', 'count', 'repeat'],
+        },
         {
           delay: 1300,
           onClose: () => {
@@ -472,7 +495,16 @@ export function Pond() {
     <group>
       <Water />
       {fish.map((f, i) => (
-        <Fish key={f.id} id={f.id} type={f.type} growth={f.growth} index={i} pellets={pellets} focused={focusId === f.id} onTap={onTapFish} />
+        <Fish
+          key={f.id}
+          id={f.id}
+          type={f.type}
+          growth={f.growth}
+          index={i}
+          pellets={pellets}
+          focused={focusId === f.id}
+          onTap={onTapFish}
+        />
       ))}
       {save.pond.decor.map((d) => (
         <Decor key={d} type={d} />
@@ -487,17 +519,23 @@ export function Pond() {
           position={[p.x, WATER_Y + 0.02, p.z]}
         >
           <sphereGeometry args={[0.06, 6, 6]} />
-          <meshStandardMaterial color="#a1662f" />
+          <meshToonMaterial gradientMap={TOON} color="#a1662f" />
         </mesh>
       ))}
-      <Tappable id="pond-sign" at={[P.x + 4, P.z + 4.2]} reach={1.5} onArrive={() => teach({ wordId: 'pond', kinds: ['repeat', 'what'] })} position={[P.x + 4.6, 0, P.z + 3.4]}>
+      <Tappable
+        id="pond-sign"
+        at={[P.x + 4, P.z + 4.2]}
+        reach={1.5}
+        onArrive={() => teach({ wordId: 'pond', kinds: ['repeat', 'what'] })}
+        position={[P.x + 4.6, 0, P.z + 3.4]}
+      >
         <mesh position={[0, 0.6, 0]} castShadow>
           <boxGeometry args={[0.12, 1.2, 0.12]} />
-          <meshStandardMaterial color="#8d6e63" />
+          <meshToonMaterial gradientMap={TOON} color="#8d6e63" />
         </mesh>
         <mesh position={[0, 1.25, 0]} castShadow>
           <boxGeometry args={[1.2, 0.5, 0.1]} />
-          <meshStandardMaterial color="#81d4fa" />
+          <meshToonMaterial gradientMap={TOON} color="#81d4fa" />
         </mesh>
       </Tappable>
     </group>

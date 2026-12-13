@@ -9,7 +9,7 @@ import { WORDS } from '../learning/vocabulary';
 import { isLearned, needsPractice, TIER_INFO, type Tier } from '../learning/srs';
 import { PLANS, FREE_FEATURES_AR, PREMIUM_FEATURES_AR } from '../game/config';
 import { isRecognitionSupported, onDeviceAvailable } from '../voice/recognition';
-import { hasArabicVoice, ttsSupported } from '../voice/tts';
+import { hasArabicVoice, ttsSupported, voiceName } from '../voice/tts';
 import { getAssessor } from '../voice/pronunciation';
 
 const AR_NUM = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
@@ -223,6 +223,16 @@ function Controls({ s }: { s: SaveFile }) {
           <li>
             حالة الجهاز: التعرّف على الكلام {isRecognitionSupported() ? '✅ مدعوم' : '❌ غير مدعوم (استخدم Chrome أو Edge أو Safari)'} · النطق{' '}
             {ttsSupported() ? '✅' : '❌'}
+          </li>
+          <li>
+            صوت الراوية (أنثوي رقيق): <span className="en">{voiceName('en') ?? '—'}</span>
+            {voiceName('ar') && (
+              <>
+                {' '}
+                · العربي: <span className="en">{voiceName('ar')}</span>
+              </>
+            )}
+            . الصوت من أصوات الجهاز نفسه، لذلك يختلف قليلًا بين الأجهزة.
           </li>
           <li>
             تقييم دقة النطق (لكل صوت): {getAssessor().available ? 'مفعّل' : 'غير مفعّل'}. التعرّف على الكلام يتحقق من الكلمة فقط، ولا يقيس جودة

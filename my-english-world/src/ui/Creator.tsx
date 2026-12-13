@@ -24,6 +24,7 @@ import { useGame } from '../game/store';
 import { tierForAge, TIER_INFO } from '../learning/srs';
 import { sfx, unlockAudio } from '../audio/sfx';
 import type { PlayerAction } from '../game/world';
+import { TOON } from '../world/toon';
 
 const STEPS = ['gender', 'name', 'look', 'voice', 'age', 'family'] as const;
 type Step = (typeof STEPS)[number];
@@ -41,7 +42,15 @@ function Spin({ children, speed = 0.5 }: { children: React.ReactNode; speed?: nu
   return <group ref={g}>{children}</group>;
 }
 
-export function AvatarStage({ look, pose = 'idle', family = false }: { look: Look; pose?: PlayerAction; family?: boolean }) {
+export function AvatarStage({
+  look,
+  pose = 'idle',
+  family = false,
+}: {
+  look: Look;
+  pose?: PlayerAction;
+  family?: boolean;
+}) {
   return (
     <Canvas camera={{ position: family ? [0, 1.4, 7.6] : [0, 0.9, 4.6], fov: 40 }} dpr={[1, 2]} shadows="percentage">
       <hemisphereLight args={['#ffffff', '#ffe6cc', 1.5]} />
@@ -49,7 +58,11 @@ export function AvatarStage({ look, pose = 'idle', family = false }: { look: Loo
       {family ? (
         <group position={[0, -1.1, 0]}>
           {FAMILY.map((m, i) => (
-            <group key={m.id} position={[[-2.1, -0.8, 0.8, 2.1][i], 0, i % 2 ? 0.4 : 0]} rotation={[0, [0.35, 0.15, -0.15, -0.35][i], 0]}>
+            <group
+              key={m.id}
+              position={[[-2.1, -0.8, 0.8, 2.1][i], 0, i % 2 ? 0.4 : 0]}
+              rotation={[0, [0.35, 0.15, -0.15, -0.35][i], 0]}
+            >
               <Avatar look={m.look} scale={m.scale * 0.85} pose="wave" />
             </group>
           ))}
@@ -66,7 +79,7 @@ export function AvatarStage({ look, pose = 'idle', family = false }: { look: Loo
       )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, family ? -1.1 : -0.95, 0]} receiveShadow>
         <circleGeometry args={[family ? 4 : 1.4, 32]} />
-        <meshStandardMaterial color="#9be08a" />
+        <meshToonMaterial gradientMap={TOON} color="#9be08a" />
       </mesh>
     </Canvas>
   );
@@ -84,7 +97,12 @@ export function Creator({ onDone, onBack }: { onDone: () => void; onBack: () => 
 
   const i = STEPS.indexOf(step);
   const canNext =
-    (step === 'gender' && !!gender) || (step === 'name' && name.trim().length > 0) || step === 'look' || step === 'voice' || (step === 'age' && age !== null) || step === 'family';
+    (step === 'gender' && !!gender) ||
+    (step === 'name' && name.trim().length > 0) ||
+    step === 'look' ||
+    step === 'voice' ||
+    (step === 'age' && age !== null) ||
+    step === 'family';
 
   const next = () => {
     unlockAudio();
@@ -116,7 +134,13 @@ export function Creator({ onDone, onBack }: { onDone: () => void; onBack: () => 
   };
 
   return (
-    <div className="creator">
+    <div
+      className="creator"
+      style={{
+        backgroundImage:
+          "linear-gradient(rgba(255, 246, 228, 0.55), rgba(255, 246, 228, 0.88)), url('art/welcome-683.webp')",
+      }}
+    >
       <div className="creator-head">
         <button className="btn white small" onClick={back}>
           → رجوع
@@ -130,7 +154,9 @@ export function Creator({ onDone, onBack }: { onDone: () => void; onBack: () => 
       </div>
 
       <div className="creator-body">
-        <div className="preview">{step === 'family' ? <AvatarStage look={look} family /> : <AvatarStage look={look} pose={pose} />}</div>
+        <div className="preview">
+          {step === 'family' ? <AvatarStage look={look} family /> : <AvatarStage look={look} pose={pose} />}
+        </div>
         <div className="options">
           {step === 'gender' && (
             <>
@@ -194,13 +220,23 @@ export function Creator({ onDone, onBack }: { onDone: () => void; onBack: () => 
               <h3>لون البشرة</h3>
               <div className="row">
                 {SKIN_TONES.map((c) => (
-                  <button key={c} className={`swatch${look.skin === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => upd({ skin: c })} aria-label="Skin tone" />
+                  <button
+                    key={c}
+                    className={`swatch${look.skin === c ? ' sel' : ''}`}
+                    style={{ background: c }}
+                    onClick={() => upd({ skin: c })}
+                    aria-label="Skin tone"
+                  />
                 ))}
               </div>
               <h3>تسريحة الشعر</h3>
               <div className="row">
                 {HAIR_STYLES.map((h) => (
-                  <button key={h.id} className={`pill${look.hairStyle === h.id ? ' sel' : ''}`} onClick={() => upd({ hairStyle: h.id })}>
+                  <button
+                    key={h.id}
+                    className={`pill${look.hairStyle === h.id ? ' sel' : ''}`}
+                    onClick={() => upd({ hairStyle: h.id })}
+                  >
                     {h.ar}
                   </button>
                 ))}
@@ -208,31 +244,59 @@ export function Creator({ onDone, onBack }: { onDone: () => void; onBack: () => 
               <h3>لون الشعر</h3>
               <div className="row">
                 {HAIR_COLORS.map((c) => (
-                  <button key={c} className={`swatch${look.hairColor === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => upd({ hairColor: c })} aria-label="Hair color" />
+                  <button
+                    key={c}
+                    className={`swatch${look.hairColor === c ? ' sel' : ''}`}
+                    style={{ background: c }}
+                    onClick={() => upd({ hairColor: c })}
+                    aria-label="Hair color"
+                  />
                 ))}
               </div>
               <h3>لون القميص</h3>
               <div className="row">
                 {CLOTH_COLORS.map((c) => (
-                  <button key={c} className={`swatch${look.shirt === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => upd({ shirt: c })} aria-label="Shirt color" />
+                  <button
+                    key={c}
+                    className={`swatch${look.shirt === c ? ' sel' : ''}`}
+                    style={{ background: c }}
+                    onClick={() => upd({ shirt: c })}
+                    aria-label="Shirt color"
+                  />
                 ))}
               </div>
               <h3>{look.gender === 'girl' ? 'لون التنورة' : 'لون البنطال'}</h3>
               <div className="row">
                 {PANTS_COLORS.map((c) => (
-                  <button key={c} className={`swatch${look.pants === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => upd({ pants: c })} aria-label="Pants color" />
+                  <button
+                    key={c}
+                    className={`swatch${look.pants === c ? ' sel' : ''}`}
+                    style={{ background: c }}
+                    onClick={() => upd({ pants: c })}
+                    aria-label="Pants color"
+                  />
                 ))}
               </div>
               <h3>لون الحذاء</h3>
               <div className="row">
                 {['#e53935', '#ffffff', '#1e88e5', '#43a047', '#212121', '#ec407a'].map((c) => (
-                  <button key={c} className={`swatch${look.shoes === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => upd({ shoes: c })} aria-label="Shoes color" />
+                  <button
+                    key={c}
+                    className={`swatch${look.shoes === c ? ' sel' : ''}`}
+                    style={{ background: c }}
+                    onClick={() => upd({ shoes: c })}
+                    aria-label="Shoes color"
+                  />
                 ))}
               </div>
               <h3>إكسسوار</h3>
               <div className="row">
                 {ACCESSORIES.map((a) => (
-                  <button key={a.id} className={`pill${look.accessory === a.id ? ' sel' : ''}`} onClick={() => upd({ accessory: a.id })}>
+                  <button
+                    key={a.id}
+                    className={`pill${look.accessory === a.id ? ' sel' : ''}`}
+                    onClick={() => upd({ accessory: a.id })}
+                  >
                     {a.emoji} {a.ar}
                   </button>
                 ))}

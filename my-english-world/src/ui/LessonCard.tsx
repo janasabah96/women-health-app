@@ -2,41 +2,32 @@
  * The heart of the game: show a word, ask a question (Arabic + English), let the child answer
  * by SPEAKING (coins) or by tapping a picture (practice, no coins).
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  buildQuestion,
-  type Choice,
-  type LessonRequest,
-} from "../learning/questions";
-import { getWord, cap } from "../learning/vocabulary";
-import { leniencyFor, listenMsFor } from "../learning/srs";
-import { matchAnswer } from "../voice/matcher";
-import {
-  isRecognitionSupported,
-  listenOnce,
-  stopListening,
-  ERROR_TEXT_AR,
-} from "../voice/recognition";
-import { speakEn, speakAr, stopSpeaking } from "../voice/tts";
-import { useGame, useSave, currentTier } from "../game/store";
-import { useWorld } from "../game/world";
-import { REWARDS } from "../game/config";
-import { sfx, unlockAudio } from "../audio/sfx";
-import { Confetti } from "./Overlays";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { buildQuestion, type Choice, type LessonRequest } from '../learning/questions';
+import { getWord, cap } from '../learning/vocabulary';
+import { leniencyFor, listenMsFor } from '../learning/srs';
+import { matchAnswer } from '../voice/matcher';
+import { isRecognitionSupported, listenOnce, stopListening, ERROR_TEXT_AR } from '../voice/recognition';
+import { speakEn, speakAr, stopSpeaking } from '../voice/tts';
+import { useGame, useSave, currentTier } from '../game/store';
+import { useWorld } from '../game/world';
+import { REWARDS } from '../game/config';
+import { sfx, unlockAudio } from '../audio/sfx';
+import { Confetti } from './Overlays';
 
-type Phase = "ask" | "listening" | "right" | "retry" | "reveal";
+type Phase = 'ask' | 'listening' | 'right' | 'retry' | 'reveal';
 
 export interface LessonResult {
   spokenCorrect: boolean;
   coins: number;
 }
 
-const MIC_NOTE_KEY = "mew-mic-note-seen";
+const MIC_NOTE_KEY = 'mew-mic-note-seen';
 
 export function LessonCard({
   req,
   onDone,
-  doneLabel = "تمّ",
+  doneLabel = 'تمّ',
 }: {
   req: LessonRequest;
   onDone: (r: LessonResult) => void;
@@ -49,20 +40,16 @@ export function LessonCard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const q = useMemo(() => buildQuestion(req, tier), [req]);
   const word = getWord(q.wordId);
-  const hideWordFirst = (q.kind === "what" || q.kind === "who") && tier >= 2;
+  const hideWordFirst = (q.kind === 'what' || q.kind === 'who') && tier >= 2;
 
-  const [phase, setPhase] = useState<Phase>("ask");
-  const [heard, setHeard] = useState("");
+  const [phase, setPhase] = useState<Phase>('ask');
+  const [heard, setHeard] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
-  const [picked, setPicked] = useState<{ id: string; ok: boolean } | null>(
-    null,
-  );
+  const [picked, setPicked] = useState<{ id: string; ok: boolean } | null>(null);
   const [showWord, setShowWord] = useState(!hideWordFirst);
   const [earned, setEarned] = useState(0);
-  const [micNote, setMicNote] = useState(
-    () => !localStorage.getItem(MIC_NOTE_KEY),
-  );
+  const [micNote, setMicNote] = useState(() => !localStorage.getItem(MIC_NOTE_KEY));
   const choiceCounted = useRef(false);
   const alive = useRef(true);
 
@@ -88,19 +75,19 @@ export function LessonCard({
 
   const listen = async () => {
     unlockAudio();
-    if (phase === "listening") {
+    if (phase === 'listening') {
       stopListening();
       return;
     }
     if (micNote) {
-      localStorage.setItem(MIC_NOTE_KEY, "1");
+      localStorage.setItem(MIC_NOTE_KEY, '1');
       setMicNote(false);
     }
     stopSpeaking();
     setErr(null);
-    setHeard("");
+    setHeard('');
     const before = phase;
-    setPhase("listening");
+    setPhase('listening');
     sfx.micOn();
     const out = await listenOnce({
       maxMs: listenMsFor(tier),
@@ -110,7 +97,7 @@ export function LessonCard({
     sfx.micOff();
     if (!out.ok) {
       setPhase(before);
-      setErr(ERROR_TEXT_AR[out.error ?? "unknown"]);
+      setErr(ERROR_TEXT_AR[out.error ?? 'unknown']);
       return;
     }
     const m = matchAnswer(out.alternatives, q.accepted, {
@@ -119,33 +106,27 @@ export function LessonCard({
     });
     setHeard(m.heard);
     const g = useGame.getState();
-    g.recordAnswer(q.wordId, "spoken", m.correct);
+    g.recordAnswer(q.wordId, 'spoken', m.correct);
     if (m.correct) {
       let coins = 0;
       if (g.canReward(q.key)) {
-        coins =
-          REWARDS.spokenCorrect +
-          (tier >= 2 && m.fullSentence ? REWARDS.sentenceBonus : 0);
+        coins = REWARDS.spokenCorrect + (tier >= 2 && m.fullSentence ? REWARDS.sentenceBonus : 0);
         g.markRewarded(q.key);
-        g.addCoins(coins, "speak");
+        g.addCoins(coins, 'speak');
       }
       setEarned(coins);
       setShowWord(true);
-      setPhase("right");
+      setPhase('right');
       sfx.success();
-      useWorld.getState().doAction("cheer", 1800);
+      useWorld.getState().doAction('cheer', 1800);
       void speakEn(`Excellent! You said ${q.answerEn.toLowerCase()}!`);
     } else {
       const t = tries + 1;
       setTries(t);
       sfx.tryAgain();
-      setPhase(t >= 3 ? "reveal" : "retry");
+      setPhase(t >= 3 ? 'reveal' : 'retry');
       if (t >= 3) setShowWord(true);
-      await speakEn(
-        m.guessedMany
-          ? "Say just one answer. Good try!"
-          : "Good try! Let's listen again.",
-      );
+      await speakEn(m.guessedMany ? 'Say just one answer. Good try!' : "Good try! Let's listen again.");
       if (alive.current) await speakEn(q.hintEn, { queue: true, slow: true });
     }
   };
@@ -156,7 +137,7 @@ export function LessonCard({
     setPicked({ id: c.id, ok });
     if (!choiceCounted.current) {
       choiceCounted.current = true;
-      useGame.getState().recordAnswer(q.wordId, "choice", ok);
+      useGame.getState().recordAnswer(q.wordId, 'choice', ok);
     }
     if (ok) {
       sfx.pop();
@@ -183,9 +164,9 @@ export function LessonCard({
 
   return (
     <div className="lesson">
-      {phase === "right" && <Confetti />}
+      {phase === 'right' && <Confetti />}
       <div className="lesson-head">
-        <div className={`visual${many ? " many" : ""}`} aria-hidden>
+        <div className={`visual${many ? ' many' : ''}`} aria-hidden>
           {visual.map((e, i) => (
             <span key={i}>{e}</span>
           ))}
@@ -203,60 +184,48 @@ export function LessonCard({
         <div className="q-box">
           <div className="q-ar">{q.promptAr}</div>
           <div className="q-en en">{q.promptEn}</div>
-          {(tier >= 2 ||
-            phase === "retry" ||
-            phase === "reveal" ||
-            q.kind === "repeat") && (
+          {(tier >= 2 || phase === 'retry' || phase === 'reveal' || q.kind === 'repeat') && (
             <div className="hint">
               قُل: <span className="en">“{q.hintEn}”</span>
             </div>
           )}
         </div>
 
-        {phase === "right" && (
+        {phase === 'right' && (
           <div className="feedback good">
             🎉 <span className="en">Excellent! You said {q.answerEn}!</span>
-            <div>
-              {earned > 0
-                ? `+${earned} عملة`
-                : "رائع! (العملات لهذا السؤال تُمنح مرة كل قليل)"}
-            </div>
+            <div>{earned > 0 ? `+${earned} عملة` : 'رائع! (العملات لهذا السؤال تُمنح مرة كل قليل)'}</div>
           </div>
         )}
-        {phase === "retry" && (
+        {phase === 'retry' && (
           <div className="feedback try">
             💪 <span className="en">Good try! Let's listen again.</span>
             <div>محاولة جميلة! استمع وحاول مرة أخرى.</div>
           </div>
         )}
-        {phase === "reveal" && (
+        {phase === 'reveal' && (
           <div className="feedback try">
-            🌟 الإجابة هي <span className="en">{q.answerEn}</span> —{" "}
-            {q.answerAr}. سنتدرّب عليها مرة أخرى لاحقًا!
+            🌟 الإجابة هي <span className="en">{q.answerEn}</span> — {q.answerAr}. سنتدرّب عليها مرة أخرى لاحقًا!
           </div>
         )}
         {err && <div className="feedback info">{err}</div>}
-        {micNote && supported && micAllowed && phase !== "right" && (
-          <div className="feedback info">
-            🔒 نستخدم الميكروفون فقط لنسمع إجابتك الآن. لا نسجّل صوتك ولا نحفظه.
-          </div>
+        {micNote && supported && micAllowed && phase !== 'right' && (
+          <div className="feedback info">🔒 نستخدم الميكروفون فقط لنسمع إجابتك الآن. لا نسجّل صوتك ولا نحفظه.</div>
         )}
 
-        {phase !== "right" && (
+        {phase !== 'right' && (
           <div className="mic-area">
             {supported && micAllowed ? (
               <>
                 <button
-                  className={`mic-big${phase === "listening" ? " listening" : ""}`}
+                  className={`mic-big${phase === 'listening' ? ' listening' : ''}`}
                   onClick={listen}
                   aria-label="Speak"
                 >
-                  {phase === "listening" ? "👂" : "🎤"}
+                  {phase === 'listening' ? '👂' : '🎤'}
                 </button>
                 <div className="mic-label">
-                  {phase === "listening"
-                    ? "أنا أستمع… تكلّم الآن"
-                    : "اضغط وقُل الإجابة بالإنجليزية"}
+                  {phase === 'listening' ? 'أنا أستمع… تكلّم الآن' : 'اضغط وقُل الإجابة بالإنجليزية'}
                 </div>
                 <div className="heard">
                   {heard ? (
@@ -264,14 +233,14 @@ export function LessonCard({
                       سمعتُ: <span className="en">“{heard}”</span>
                     </>
                   ) : (
-                    " "
+                    ' '
                   )}
                 </div>
               </>
             ) : (
               <div className="feedback info">
                 {!micAllowed
-                  ? "الميكروفون مُطفأ من إعدادات الوالدين. يمكنك التدرّب بالاختيار."
+                  ? 'الميكروفون مُطفأ من إعدادات الوالدين. يمكنك التدرّب بالاختيار.'
                   : ERROR_TEXT_AR.unsupported}
               </div>
             )}
@@ -279,14 +248,12 @@ export function LessonCard({
         )}
 
         <div className="practice">
-          <div className="practice-title">
-            تدريب: اختر الصورة الصحيحة (بدون عملات)
-          </div>
+          <div className="practice-title">تدريب: اختر الصورة الصحيحة (بدون عملات)</div>
           <div className="choices">
             {q.choices.map((c) => (
               <button
                 key={c.id}
-                className={`choice${picked?.id === c.id ? (picked.ok ? " right" : " wrong") : ""}${phase === "right" && c.id === q.correctId ? " right" : ""}`}
+                className={`choice${picked?.id === c.id ? (picked.ok ? ' right' : ' wrong') : ''}${phase === 'right' && c.id === q.correctId ? ' right' : ''}`}
                 onClick={() => choose(c)}
               >
                 {c.swatch ? (
@@ -304,18 +271,13 @@ export function LessonCard({
           <button className="btn sky" onClick={listenAgain}>
             🔊 استمع
           </button>
-          {(phase === "retry" || phase === "reveal") && (
+          {(phase === 'retry' || phase === 'reveal') && (
             <button className="btn white" onClick={sayAnswer}>
               👂 الإجابة
             </button>
           )}
-          <button
-            className="btn mint"
-            onClick={() =>
-              onDone({ spokenCorrect: phase === "right", coins: earned })
-            }
-          >
-            {phase === "right" ? `✅ ${doneLabel}` : doneLabel}
+          <button className="btn mint" onClick={() => onDone({ spokenCorrect: phase === 'right', coins: earned })}>
+            {phase === 'right' ? `✅ ${doneLabel}` : doneLabel}
           </button>
         </div>
       </div>
@@ -330,10 +292,7 @@ export function LessonPanel() {
   return (
     <div className="backdrop">
       <div className="sheet" role="dialog" aria-modal>
-        <LessonCard
-          req={lesson}
-          onDone={() => useWorld.getState().closeLesson()}
-        />
+        <LessonCard req={lesson} onDone={() => useWorld.getState().closeLesson()} />
       </div>
     </div>
   );

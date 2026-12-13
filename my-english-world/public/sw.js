@@ -1,6 +1,6 @@
 // Offline support: cache the app shell and built assets as they are fetched.
-const CACHE = 'mew-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg'];
+const CACHE = 'mew-v2';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './art/welcome-683.webp', './art/welcome.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

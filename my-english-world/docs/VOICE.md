@@ -39,7 +39,14 @@ If recognition is unavailable, the game says so in Arabic and the child can stil
 
 ## Speech output
 
-`src/voice/tts.ts` uses `speechSynthesis`. There are 5 voice presets (pitch and rate). Arabic is spoken only if the device has an Arabic voice; otherwise the Arabic text is shown. To use recorded audio from a voice actor, call `registerRecording(text, url)`: a recording overrides synthesis for that phrase.
+`src/voice/tts.ts` uses `speechSynthesis`. The narrator is always a **soft female voice**:
+
+- Every installed voice is scored. Natural (neural) female voices come first, for example Edge's "Ana" / "Jenny" / "Aria" or Apple's "Samantha". Then come other known female voices. Voices known to be male are never chosen.
+- The voice speaks with a slightly raised pitch (1.18) and a slower rate (0.84).
+- Arabic uses the same rules (e.g. "Zariyah", "Salma", "Hoda", "Laila").
+- The parent area shows which voice the device is using.
+
+The quality depends on the device. For the same gentle voice on every phone, record the words once, with a voice actor or a TTS service, and register the files. The character-creator voice presets only change the child's own character voice. Arabic is spoken only if the device has an Arabic voice; otherwise the Arabic text is shown. To use recorded audio from a voice actor, call `registerRecording(text, url)`: a recording overrides synthesis for that phrase.
 
 ## Privacy rules implemented
 

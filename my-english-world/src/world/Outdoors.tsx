@@ -10,6 +10,7 @@ import { Box, Ball, Cyl, Tappable, teach } from './shared';
 import { sfx } from '../audio/sfx';
 import { speakEn } from '../voice/tts';
 import { toast } from '../game/events';
+import { TOON } from './toon';
 
 export function Playground() {
   const { x, z } = LAYOUT.playground;
@@ -23,7 +24,7 @@ export function Playground() {
     <group position={[x, 0, z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
         <circleGeometry args={[4, 32]} />
-        <meshStandardMaterial color="#ffe0b2" roughness={1} />
+        <meshToonMaterial gradientMap={TOON} color="#ffe0b2" />
       </mesh>
       {/* swing */}
       <Tappable
@@ -102,7 +103,7 @@ export function Farm() {
                 <Ball p={[0, 0.05, 0]} r={0.12} c={r.body} />
                 <mesh position={[0, 0.25, 0]}>
                   <coneGeometry args={[0.1, 0.35, 5]} />
-                  <meshStandardMaterial color={r.top} />
+                  <meshToonMaterial gradientMap={TOON} color={r.top} />
                 </mesh>
               </group>
             ))}

@@ -6,21 +6,27 @@
 @import '@fontsource/fredoka/latin-700.css';
 
 :root {
-  --sky: #7cc6f2;
-  --sky-d: #3e9bd6;
-  --sun: #ffd54f;
-  --sun-d: #f0a500;
-  --coral: #ff7a59;
-  --coral-d: #d9502f;
-  --mint: #4cc9a0;
-  --mint-d: #23a17a;
-  --grape: #8a6cf0;
-  --grape-d: #6146c9;
-  --pink: #ff8fb8;
-  --cream: #fff8ec;
-  --ink: #3b2f4a;
-  --ink-soft: #6d6280;
-  --card: #ffffff;
+  /* Storybook palette: painted sky, meadow, warm wood and paper (matches the welcome art). */
+  --sky: #7ec3e8;
+  --sky-d: #4a95c4;
+  --sun: #ffd166;
+  --sun-d: #e0a23a;
+  --coral: #f2785c;
+  --coral-d: #c9553b;
+  --mint: #6fb35a;
+  --mint-d: #4b8a3c;
+  --grape: #3f86d6;
+  --grape-d: #2c64a8;
+  --pink: #e9668c;
+  --cream: #fff6e4;
+  --paper: #fffaf0;
+  --paper-edge: #e6d2ab;
+  --wood: #ecc98d;
+  --wood-l: #f7e0b2;
+  --wood-d: #b98549;
+  --ink: #4b3628;
+  --ink-soft: #7a6553;
+  --card: #fffaf0;
   --radius: 26px;
   --touch: 52px;
   --safe-t: env(safe-area-inset-top, 0px);
@@ -74,14 +80,18 @@ input {
   padding: 8px 20px;
   border-radius: 999px;
   background: var(--sun);
-  box-shadow: 0 5px 0 var(--sun-d), 0 8px 18px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 5px 0 var(--sun-d),
+    0 8px 18px rgba(0, 0, 0, 0.12);
   font-weight: 700;
   font-size: 1.1rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease;
 }
 .btn:active {
   transform: translateY(4px);
@@ -94,26 +104,36 @@ input {
 .btn.coral {
   background: var(--coral);
   color: white;
-  box-shadow: 0 5px 0 var(--coral-d), 0 8px 18px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 5px 0 var(--coral-d),
+    0 8px 18px rgba(0, 0, 0, 0.12);
 }
 .btn.mint {
   background: var(--mint);
   color: white;
-  box-shadow: 0 5px 0 var(--mint-d), 0 8px 18px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 5px 0 var(--mint-d),
+    0 8px 18px rgba(0, 0, 0, 0.12);
 }
 .btn.grape {
   background: var(--grape);
   color: white;
-  box-shadow: 0 5px 0 var(--grape-d), 0 8px 18px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 5px 0 var(--grape-d),
+    0 8px 18px rgba(0, 0, 0, 0.12);
 }
 .btn.sky {
   background: var(--sky);
   color: white;
-  box-shadow: 0 5px 0 var(--sky-d), 0 8px 18px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 5px 0 var(--sky-d),
+    0 8px 18px rgba(0, 0, 0, 0.12);
 }
 .btn.white {
-  background: white;
-  box-shadow: 0 5px 0 #d9d2e6, 0 8px 18px rgba(0, 0, 0, 0.1);
+  background: var(--paper);
+  box-shadow:
+    0 5px 0 var(--paper-edge),
+    0 8px 18px rgba(0, 0, 0, 0.1);
 }
 .btn.big {
   font-size: 1.5rem;
@@ -137,47 +157,118 @@ input {
   width: var(--touch);
   height: var(--touch);
   border-radius: 18px;
-  background: white;
-  box-shadow: 0 4px 0 #d9d2e6, 0 6px 14px rgba(0, 0, 0, 0.12);
+  background: var(--paper);
+  box-shadow:
+    0 4px 0 var(--paper-edge),
+    0 6px 14px rgba(0, 0, 0, 0.12);
   font-size: 1.6rem;
   display: grid;
   place-items: center;
 }
 .icon-btn:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #d9d2e6;
+  box-shadow: 0 1px 0 var(--paper-edge);
 }
 
 /* ---------- welcome ---------- */
 .welcome {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 120%, #b4f0a0 0 30%, transparent 31%), linear-gradient(#7cc6f2, #c7ecff 70%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
-  overflow-y: auto;
-  gap: 14px;
+  overflow: hidden;
+  background: #9fd3ef;
 }
-.welcome .title {
-  text-align: center;
-  animation: float 3s ease-in-out infinite;
+.welcome-blur {
+  position: absolute;
+  inset: -40px;
+  background: center / cover no-repeat;
+  filter: blur(26px) saturate(1.1) brightness(1.05);
 }
-.welcome .title h1 {
-  margin: 0;
-  font-size: clamp(2.3rem, 9vw, 4.4rem);
-  line-height: 1;
-  color: white;
-  text-shadow: 0 4px 0 var(--grape), 0 8px 18px rgba(0, 0, 0, 0.18);
-  letter-spacing: 1px;
+.poster {
+  position: absolute;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(60, 40, 20, 0.25);
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
-.welcome .title p {
-  margin: 6px 0 0;
-  font-size: clamp(1.2rem, 4vw, 1.7rem);
+.poster.in {
+  opacity: 1;
+}
+.poster img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  -webkit-user-drag: none;
+}
+/* slow drifting light over the painting */
+.poster-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(60% 40% at 30% 20%, rgba(255, 246, 210, 0.35), transparent 70%);
+  animation: glint 9s ease-in-out infinite alternate;
+}
+@keyframes glint {
+  to {
+    transform: translate(18%, 10%);
+  }
+}
+/* Invisible button laid exactly over the painted "ابدأ اللعب" plank. */
+.poster-start {
+  position: absolute;
+  border-radius: 999px;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  animation: invite 2.4s ease-in-out infinite;
+}
+.poster-start::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, rgba(255, 244, 200, 0.55), transparent);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.poster-start:active::after,
+.poster-start:focus-visible::after {
+  opacity: 1;
+}
+.poster-start:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: 2px;
+}
+@keyframes invite {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 236, 170, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 236, 170, 0.45);
+  }
+}
+.wood-chip {
+  min-height: var(--touch);
+  padding: 6px 18px;
+  border-radius: 18px;
   font-weight: 700;
-  color: var(--ink);
+  color: #5a3a1e;
+  background:
+    repeating-linear-gradient(100deg, rgba(150, 100, 50, 0.07) 0 3px, transparent 3px 11px),
+    linear-gradient(var(--wood-l), var(--wood));
+  border: 2px solid rgba(120, 75, 35, 0.35);
+  box-shadow:
+    0 4px 0 var(--wood-d),
+    0 8px 16px rgba(60, 40, 20, 0.2);
+}
+.wood-chip:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--wood-d);
+}
+.parents-chip {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  left: calc(12px + var(--safe-l));
+  z-index: 2;
 }
 .floaty {
   position: absolute;
@@ -210,16 +301,20 @@ input {
   flex-wrap: wrap;
   justify-content: center;
   max-width: 720px;
+  margin: 8px auto 14px;
 }
 .profile-card {
-  background: white;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
   border-radius: 22px;
   padding: 10px 18px;
   min-height: 64px;
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 5px 0 #d9d2e6, 0 10px 20px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 5px 0 var(--paper-edge),
+    0 10px 20px rgba(60, 40, 20, 0.1);
   font-weight: 700;
   font-size: 1.15rem;
 }
@@ -231,18 +326,25 @@ input {
   place-items: center;
   font-size: 1.6rem;
 }
-.welcome .small-links {
+.chooser-foot {
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
   justify-content: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ---------- creator ---------- */
 .creator {
   position: fixed;
   inset: 0;
-  background: linear-gradient(#c7ecff, #fff8ec);
+  /* the welcome art, set inline (relative URL), under a cream wash */
+  background: linear-gradient(rgba(255, 246, 228, 0.55), rgba(255, 246, 228, 0.85)) center / cover no-repeat;
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
@@ -262,7 +364,7 @@ input {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #d9d2e6;
+  background: var(--paper-edge);
 }
 .steps span.on {
   background: var(--grape);
@@ -285,14 +387,14 @@ input {
   }
 }
 .preview {
-  background: radial-gradient(circle at 50% 80%, #b4f0a0 0 35%, #e6f7ff 36%);
+  background: radial-gradient(circle at 50% 82%, #9fd16a 0 34%, transparent 35%), linear-gradient(#8fcbef, #e6f3e8 75%);
   border-radius: var(--radius);
   min-height: 0;
   overflow: hidden;
   position: relative;
 }
 .options {
-  background: white;
+  background: var(--paper);
   border-radius: var(--radius);
   padding: 16px;
   overflow-y: auto;
@@ -318,10 +420,14 @@ input {
   height: 52px;
   border-radius: 50%;
   border: 4px solid white;
-  box-shadow: 0 0 0 2px #e2dcec, 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 0 0 2px #e2dcec,
+    0 4px 8px rgba(0, 0, 0, 0.1);
 }
 .swatch.sel {
-  box-shadow: 0 0 0 4px var(--grape), 0 4px 8px rgba(0, 0, 0, 0.15);
+  box-shadow:
+    0 0 0 4px var(--grape),
+    0 4px 8px rgba(0, 0, 0, 0.15);
   transform: scale(1.08);
 }
 .pill {
@@ -433,11 +539,13 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: white;
+  background: var(--paper);
   border-radius: 999px;
   padding: 4px 14px 4px 4px;
   min-height: var(--touch);
-  box-shadow: 0 4px 0 #d9d2e6, 0 6px 14px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 4px 0 var(--paper-edge),
+    0 6px 14px rgba(0, 0, 0, 0.12);
   font-weight: 700;
   max-width: 46vw;
 }
@@ -471,13 +579,15 @@ input {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: white;
+  background: var(--paper);
   border-radius: 999px;
   padding: 4px 16px 4px 6px;
   min-height: var(--touch);
   font-weight: 700;
   font-size: 1.35rem;
-  box-shadow: 0 4px 0 #d9d2e6, 0 6px 14px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 4px 0 var(--paper-edge),
+    0 6px 14px rgba(0, 0, 0, 0.12);
 }
 .coin-ico {
   width: 38px;
@@ -503,7 +613,7 @@ input {
   top: calc(72px + var(--safe-t));
   right: calc(10px + var(--safe-r));
   max-width: min(420px, 70vw);
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 250, 238, 0.95);
   border-radius: 20px;
   padding: 6px 14px;
   min-height: 48px;
@@ -539,7 +649,9 @@ input {
   font-weight: 700;
   font-size: 1.2rem;
   z-index: 8;
-  animation: pop-in 0.35s ease, fade-out 0.6s ease 2.2s forwards;
+  animation:
+    pop-in 0.35s ease,
+    fade-out 0.6s ease 2.2s forwards;
   pointer-events: none;
   white-space: nowrap;
 }
@@ -571,7 +683,9 @@ input {
   background: var(--coral);
   color: white;
   font-size: 2.4rem;
-  box-shadow: 0 6px 0 var(--coral-d), 0 10px 24px rgba(0, 0, 0, 0.2);
+  box-shadow:
+    0 6px 0 var(--coral-d),
+    0 10px 24px rgba(0, 0, 0, 0.2);
   display: grid;
   place-items: center;
 }
@@ -616,7 +730,7 @@ input {
   top: 50%;
   margin: -31px 0 0 -31px;
   border-radius: 50%;
-  background: white;
+  background: var(--paper);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 .name-tag {
@@ -694,9 +808,9 @@ input {
   width: var(--touch);
   height: var(--touch);
   border-radius: 50%;
-  background: white;
+  background: var(--paper);
   font-size: 1.5rem;
-  box-shadow: 0 3px 0 #d9d2e6;
+  box-shadow: 0 3px 0 var(--paper-edge);
   flex-shrink: 0;
 }
 
@@ -736,7 +850,7 @@ input {
   gap: 10px;
 }
 .menu-tile {
-  background: white;
+  background: var(--paper);
   border-radius: 20px;
   min-height: 84px;
   padding: 8px;
@@ -809,7 +923,7 @@ input {
   font-weight: 700;
 }
 .q-box {
-  background: white;
+  background: var(--paper);
   border-radius: 22px;
   padding: 10px 14px;
   margin: 10px 0;
@@ -842,7 +956,9 @@ input {
   background: var(--coral);
   color: white;
   font-size: 3rem;
-  box-shadow: 0 7px 0 var(--coral-d), 0 12px 26px rgba(255, 122, 89, 0.4);
+  box-shadow:
+    0 7px 0 var(--coral-d),
+    0 12px 26px rgba(255, 122, 89, 0.4);
   display: grid;
   place-items: center;
   position: relative;
@@ -923,7 +1039,7 @@ input {
 }
 .choice {
   min-height: 84px;
-  background: white;
+  background: var(--paper);
   border-radius: 20px;
   box-shadow: 0 4px 0 #e6e0ef;
   display: flex;
@@ -983,7 +1099,7 @@ input {
   width: min(92vw, 520px);
 }
 .toast {
-  background: white;
+  background: var(--paper);
   border-radius: 20px;
   padding: 8px 16px;
   font-weight: 700;
@@ -1016,8 +1132,12 @@ input {
   margin: -20px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff59d, #ffc107 60%, #f29d00);
-  box-shadow: inset 0 -3px 0 #e08e00, 0 4px 10px rgba(0, 0, 0, 0.2);
-  transition: transform 0.9s cubic-bezier(0.5, -0.4, 0.6, 1), opacity 0.9s;
+  box-shadow:
+    inset 0 -3px 0 #e08e00,
+    0 4px 10px rgba(0, 0, 0, 0.2);
+  transition:
+    transform 0.9s cubic-bezier(0.5, -0.4, 0.6, 1),
+    opacity 0.9s;
 }
 .plus-coins {
   position: absolute;
@@ -1027,7 +1147,9 @@ input {
   font-size: 3rem;
   font-weight: 700;
   color: #f29d00;
-  text-shadow: 0 3px 0 white, 0 6px 16px rgba(0, 0, 0, 0.2);
+  text-shadow:
+    0 3px 0 white,
+    0 6px 16px rgba(0, 0, 0, 0.2);
   animation: rise 1.3s ease forwards;
 }
 @keyframes rise {
@@ -1072,7 +1194,7 @@ input {
   gap: 12px;
 }
 .tile {
-  background: white;
+  background: var(--paper);
   border-radius: 22px;
   padding: 12px;
   box-shadow: 0 4px 0 #eee6f6;
@@ -1102,7 +1224,7 @@ input {
   color: var(--ink-soft);
 }
 .section {
-  background: white;
+  background: var(--paper);
   border-radius: 22px;
   padding: 14px;
   margin-bottom: 12px;
@@ -1131,7 +1253,7 @@ input {
   width: 64px;
   height: 38px;
   border-radius: 999px;
-  background: #d9d2e6;
+  background: var(--paper-edge);
   position: relative;
   flex-shrink: 0;
 }
@@ -1143,7 +1265,7 @@ input {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: white;
+  background: var(--paper);
   transition: right 0.2s;
 }
 .toggle.on {
@@ -1208,7 +1330,7 @@ input {
   }
 }
 .paper {
-  background: white;
+  background: var(--paper);
   border-radius: 24px;
   padding: 10px;
   box-shadow: 0 4px 0 #eee6f6;
@@ -1238,7 +1360,7 @@ input {
   justify-content: center;
   font-weight: 700;
   font-size: 0.85rem;
-  background: white;
+  background: var(--paper);
   box-shadow: 0 3px 0 #eee6f6;
   gap: 2px;
 }
@@ -1266,7 +1388,7 @@ input {
   gap: 6px;
   font-size: clamp(2rem, 9vw, 3.2rem);
   min-height: 80px;
-  background: white;
+  background: var(--paper);
   border-radius: 22px;
   padding: 12px;
   box-shadow: 0 4px 0 #eee6f6;
@@ -1280,7 +1402,7 @@ input {
   gap: 10px;
 }
 .num-card {
-  background: white;
+  background: var(--paper);
   border-radius: 22px;
   padding: 10px;
   box-shadow: 0 4px 0 #eee6f6;
@@ -1393,4 +1515,66 @@ input {
     font-size: 0.85rem;
     padding: 6px 10px;
   }
+}
+
+/* ---------- storybook finish ---------- */
+html,
+body,
+#root {
+  background: var(--sky);
+}
+/* Default button: a warm wooden plank, like the one on the welcome art. */
+.btn {
+  color: #5a3a1e;
+  background:
+    repeating-linear-gradient(100deg, rgba(150, 100, 50, 0.07) 0 3px, transparent 3px 11px),
+    linear-gradient(var(--wood-l), var(--wood));
+  box-shadow:
+    0 5px 0 var(--wood-d),
+    0 8px 18px rgba(60, 40, 20, 0.16);
+  border: 2px solid rgba(120, 75, 35, 0.28);
+}
+.btn:active {
+  box-shadow: 0 1px 0 var(--wood-d);
+}
+.btn.coral,
+.btn.mint,
+.btn.grape,
+.btn.sky {
+  border-color: rgba(60, 35, 20, 0.18);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+.btn.white {
+  color: var(--ink);
+  border-color: var(--paper-edge);
+}
+/* Sheets and cards look like soft watercolor paper. */
+.sheet {
+  background:
+    radial-gradient(120% 60% at 10% 0%, rgba(255, 236, 200, 0.6), transparent 60%),
+    radial-gradient(90% 50% at 100% 100%, rgba(214, 236, 214, 0.45), transparent 60%), var(--cream);
+  border: 3px solid var(--paper-edge);
+  border-bottom: 0;
+}
+@media (min-height: 560px) and (min-width: 700px) {
+  .sheet {
+    border-bottom: 3px solid var(--paper-edge);
+  }
+}
+.word-big {
+  color: var(--grape);
+  text-shadow:
+    0 3px 0 rgba(255, 255, 255, 0.9),
+    0 6px 14px rgba(60, 40, 20, 0.15);
+}
+/* A gentle painted vignette and paper grain over the 3D world. */
+.game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(70, 50, 25, 0.22) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

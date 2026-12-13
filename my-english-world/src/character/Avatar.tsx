@@ -7,6 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import type { Look } from './look';
 import type { PlayerAction } from '../game/world';
+import { TOON } from '../world/toon';
 
 export interface Motion {
   /** 0 = still, 1 = walk, 2 = run */
@@ -21,8 +22,6 @@ interface Props {
   pose?: PlayerAction;
   scale?: number;
 }
-
-const BLACK = '#2d2320';
 
 export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
   const root = useRef<Group>(null);
@@ -42,7 +41,16 @@ export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
     const t = phase.current;
     const swing = speed > 0.05 ? Math.sin(t) * (0.5 + 0.25 * Math.min(speed, 2)) : 0;
     const a = m.action;
-    if (!root.current || !body.current || !armL.current || !armR.current || !legL.current || !legR.current || !head.current) return;
+    if (
+      !root.current ||
+      !body.current ||
+      !armL.current ||
+      !armR.current ||
+      !legL.current ||
+      !legR.current ||
+      !head.current
+    )
+      return;
 
     // defaults
     let rootRotX = 0;
@@ -130,11 +138,11 @@ export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
           <group key={String(x)} ref={ref as MutableRefObject<Group>} position={[x as number, 0.52, 0]}>
             <mesh position={[0, -0.2, 0]} castShadow>
               <capsuleGeometry args={[0.1, 0.26, 4, 10]} />
-              <meshStandardMaterial color={girl ? look.skin : look.pants} />
+              <meshToonMaterial gradientMap={TOON} color={girl ? look.skin : look.pants} />
             </mesh>
             <mesh position={[0, -0.44, 0.05]} castShadow>
               <boxGeometry args={[0.2, 0.12, 0.3]} />
-              <meshStandardMaterial color={look.shoes} roughness={0.6} />
+              <meshToonMaterial gradientMap={TOON} color={look.shoes} />
             </mesh>
           </group>
         ))}
@@ -145,22 +153,22 @@ export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
             <>
               <mesh position={[0, 0.3, 0]} castShadow>
                 <capsuleGeometry args={[0.22, 0.22, 4, 12]} />
-                <meshStandardMaterial color={look.shirt} />
+                <meshToonMaterial gradientMap={TOON} color={look.shirt} />
               </mesh>
               <mesh position={[0, 0.08, 0]} castShadow>
                 <cylinderGeometry args={[0.22, 0.38, 0.36, 16]} />
-                <meshStandardMaterial color={look.pants} />
+                <meshToonMaterial gradientMap={TOON} color={look.pants} />
               </mesh>
             </>
           ) : (
             <>
               <mesh position={[0, 0.3, 0]} castShadow>
                 <capsuleGeometry args={[0.25, 0.24, 4, 12]} />
-                <meshStandardMaterial color={look.shirt} />
+                <meshToonMaterial gradientMap={TOON} color={look.shirt} />
               </mesh>
               <mesh position={[0, 0.06, 0]} castShadow>
                 <cylinderGeometry args={[0.25, 0.25, 0.16, 16]} />
-                <meshStandardMaterial color={look.pants} />
+                <meshToonMaterial gradientMap={TOON} color={look.pants} />
               </mesh>
             </>
           )}
@@ -173,11 +181,11 @@ export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
             <group key={String(x)} ref={ref as MutableRefObject<Group>} position={[x as number, 0.5, 0]}>
               <mesh position={[0, -0.18, 0]} castShadow>
                 <capsuleGeometry args={[0.075, 0.24, 4, 8]} />
-                <meshStandardMaterial color={look.shirt} />
+                <meshToonMaterial gradientMap={TOON} color={look.shirt} />
               </mesh>
               <mesh position={[0, -0.38, 0]} castShadow>
                 <sphereGeometry args={[0.08, 12, 10]} />
-                <meshStandardMaterial color={look.skin} />
+                <meshToonMaterial gradientMap={TOON} color={look.skin} />
               </mesh>
             </group>
           ))}
@@ -186,30 +194,43 @@ export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
           <group ref={head} position={[0, 0.92, 0]}>
             <mesh castShadow>
               <sphereGeometry args={[0.36, 24, 20]} />
-              <meshStandardMaterial color={look.skin} roughness={0.7} />
+              <meshToonMaterial gradientMap={TOON} color={look.skin} />
             </mesh>
-            {/* face */}
-            {[-0.12, 0.12].map((x) => (
-              <group key={x} position={[x, 0.02, 0.32]}>
-                <mesh>
-                  <sphereGeometry args={[0.055, 12, 10]} />
-                  <meshStandardMaterial color={BLACK} roughness={0.3} />
+            {/* face: big, soft anime eyes with two catch-lights, rosy cheeks, small smile */}
+            {[-0.125, 0.125].map((x) => (
+              <group key={x} position={[x, -0.035, 0.324]} rotation={[0, x * 1.6, 0]}>
+                <mesh scale={[1, 1.38, 0.55]}>
+                  <sphereGeometry args={[0.06, 16, 12]} />
+                  <meshBasicMaterial color="#3a2418" />
                 </mesh>
-                <mesh position={[0.018, 0.02, 0.04]}>
-                  <sphereGeometry args={[0.018, 8, 6]} />
+                <mesh position={[0, -0.022, 0.018]} scale={[0.78, 0.8, 0.4]}>
+                  <sphereGeometry args={[0.06, 14, 10]} />
+                  <meshBasicMaterial color="#7a4a2c" />
+                </mesh>
+                <mesh position={[x > 0 ? -0.018 : 0.018, 0.03, 0.034]}>
+                  <sphereGeometry args={[0.02, 10, 8]} />
                   <meshBasicMaterial color="white" />
+                </mesh>
+                <mesh position={[x > 0 ? 0.016 : -0.016, -0.03, 0.033]}>
+                  <sphereGeometry args={[0.009, 8, 6]} />
+                  <meshBasicMaterial color="white" />
+                </mesh>
+                {/* brow */}
+                <mesh position={[0, 0.115, 0.004]} rotation={[0, 0, x > 0 ? -0.12 : 0.12]} scale={[1, 0.28, 0.3]}>
+                  <sphereGeometry args={[0.05, 10, 6]} />
+                  <meshBasicMaterial color={look.hairColor} />
                 </mesh>
               </group>
             ))}
-            {[-0.2, 0.2].map((x) => (
-              <mesh key={x} position={[x, -0.08, 0.29]}>
-                <sphereGeometry args={[0.055, 10, 8]} />
-                <meshStandardMaterial color="#ff8a80" transparent opacity={0.55} />
+            {[-0.21, 0.21].map((x) => (
+              <mesh key={x} position={[x, -0.115, 0.28]} scale={[1.3, 0.75, 0.4]}>
+                <sphereGeometry args={[0.05, 12, 8]} />
+                <meshBasicMaterial color="#ff9e9e" transparent opacity={0.5} depthWrite={false} />
               </mesh>
             ))}
-            <mesh position={[0, -0.12, 0.33]} rotation={[0, 0, Math.PI]}>
-              <torusGeometry args={[0.06, 0.016, 6, 12, Math.PI]} />
-              <meshStandardMaterial color="#b23a3a" />
+            <mesh position={[0, -0.155, 0.33]} rotation={[0, 0, Math.PI]}>
+              <torusGeometry args={[0.042, 0.013, 6, 12, Math.PI]} />
+              <meshBasicMaterial color="#a8443d" />
             </mesh>
             <Hair look={look} />
             <AccessoryMesh look={look} />
@@ -230,7 +251,7 @@ export function Avatar({ look, motion, pose = 'idle', scale = 1 }: Props) {
 
 function Hair({ look }: { look: Look }) {
   const c = look.hairColor;
-  const mat = <meshStandardMaterial color={c} roughness={0.8} />;
+  const mat = <meshToonMaterial gradientMap={TOON} color={c} />;
   const cap = (
     <mesh position={[0, 0.06, -0.02]} scale={[1.05, 0.9, 1.05]} castShadow>
       <sphereGeometry args={[0.36, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
@@ -326,11 +347,11 @@ function AccessoryMesh({ look }: { look: Look }) {
         <group position={[0, 0.2, 0]}>
           <mesh scale={[1.08, 0.75, 1.08]}>
             <sphereGeometry args={[0.36, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshStandardMaterial color="#e53935" />
+            <meshToonMaterial gradientMap={TOON} color="#e53935" />
           </mesh>
           <mesh position={[0, 0.01, 0.34]} rotation={[0.15, 0, 0]}>
             <boxGeometry args={[0.42, 0.03, 0.26]} />
-            <meshStandardMaterial color="#c62828" />
+            <meshToonMaterial gradientMap={TOON} color="#c62828" />
           </mesh>
         </group>
       );
@@ -340,12 +361,12 @@ function AccessoryMesh({ look }: { look: Look }) {
           {[-0.08, 0.08].map((x) => (
             <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
               <coneGeometry args={[0.08, 0.14, 4]} />
-              <meshStandardMaterial color="#ff4081" />
+              <meshToonMaterial gradientMap={TOON} color="#ff4081" />
             </mesh>
           ))}
           <mesh>
             <sphereGeometry args={[0.04, 8, 8]} />
-            <meshStandardMaterial color="#f50057" />
+            <meshToonMaterial gradientMap={TOON} color="#f50057" />
           </mesh>
         </group>
       );
@@ -355,12 +376,12 @@ function AccessoryMesh({ look }: { look: Look }) {
           {[-0.12, 0.12].map((x) => (
             <mesh key={x} position={[x, 0, 0]}>
               <torusGeometry args={[0.08, 0.015, 6, 16]} />
-              <meshStandardMaterial color="#37474f" />
+              <meshToonMaterial gradientMap={TOON} color="#37474f" />
             </mesh>
           ))}
           <mesh>
             <boxGeometry args={[0.08, 0.015, 0.015]} />
-            <meshStandardMaterial color="#37474f" />
+            <meshToonMaterial gradientMap={TOON} color="#37474f" />
           </mesh>
         </group>
       );
@@ -369,14 +390,14 @@ function AccessoryMesh({ look }: { look: Look }) {
         <group position={[0, 0.38, 0]}>
           <mesh>
             <cylinderGeometry args={[0.2, 0.2, 0.1, 10, 1, true]} />
-            <meshStandardMaterial color="#ffd54f" metalness={0.5} roughness={0.3} side={2} />
+            <meshToonMaterial gradientMap={TOON} color="#ffd54f" side={2} />
           </mesh>
           {Array.from({ length: 5 }).map((_, i) => {
             const a = (i / 5) * Math.PI * 2;
             return (
               <mesh key={i} position={[Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19]}>
                 <coneGeometry args={[0.04, 0.1, 4]} />
-                <meshStandardMaterial color="#ffca28" metalness={0.5} roughness={0.3} />
+                <meshToonMaterial gradientMap={TOON} color="#ffca28" />
               </mesh>
             );
           })}
@@ -387,12 +408,12 @@ function AccessoryMesh({ look }: { look: Look }) {
         <group>
           <mesh position={[0, 0.12, 0]}>
             <torusGeometry args={[0.38, 0.03, 6, 20, Math.PI]} />
-            <meshStandardMaterial color="#7e57c2" />
+            <meshToonMaterial gradientMap={TOON} color="#7e57c2" />
           </mesh>
           {[-0.37, 0.37].map((x) => (
             <mesh key={x} position={[x, 0.05, 0]} rotation={[0, 0, Math.PI / 2]}>
               <cylinderGeometry args={[0.1, 0.1, 0.08, 14]} />
-              <meshStandardMaterial color="#5e35b1" />
+              <meshToonMaterial gradientMap={TOON} color="#5e35b1" />
             </mesh>
           ))}
         </group>
