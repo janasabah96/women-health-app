@@ -1,6 +1,6 @@
-# My English World — عالمي الإنجليزي
+# Jana World — عالم جنى
 
-A 3D English-learning life simulation for children aged 3–10. The interface is in Arabic (right to left); the words and audio are in English.
+Jana World (formerly "My English World") is a 3D English-learning life simulation for children aged 3–10. The interface is in Arabic (right to left); the words and audio are in English.
 The child walks around a small world (house, garden, pond, chicken coop, playground) with a virtual family. They tap objects and answer by speaking English into the microphone.
 
 This folder is a standalone web app (React + TypeScript + Vite + React Three Fiber). It is separate from the Expo app at the repository root and shares no code with it.

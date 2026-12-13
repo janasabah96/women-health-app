@@ -102,7 +102,7 @@ export function Welcome({ onPlay, onNew }: { onPlay: () => void; onNew: () => vo
         />
       </div>
 
-      <h1 className="sr-only">أتعلّم وألعب مع جنى — My English World</h1>
+      <h1 className="sr-only">Jana World — عالم جنى: أتعلّم وألعب مع جنى</h1>
 
       <button className="wood-chip parents-chip" onClick={() => setParent(true)}>
         👨‍👩‍👧 للوالدين

@@ -109,7 +109,7 @@ export function Creator({ onDone, onBack }: { onDone: () => void; onBack: () => 
     sfx.pop();
     if (step === 'family') {
       create({ name: name.trim(), look, voice, age: age ?? 5, createdAt: Date.now() });
-      void speakEn(`Welcome to My English World, ${name.trim()}!`, { voice });
+      void speakEn(`Welcome to Jana World, ${name.trim()}!`, { voice });
       onDone();
       return;
     }
