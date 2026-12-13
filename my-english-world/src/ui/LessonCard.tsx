@@ -7,7 +7,7 @@ import { buildQuestion, type Choice, type LessonRequest } from '../learning/ques
 import { getWord, cap } from '../learning/vocabulary';
 import { leniencyFor, listenMsFor } from '../learning/srs';
 import { matchAnswer } from '../voice/matcher';
-import { isRecognitionSupported, listenOnce, stopListening, ERROR_TEXT_AR } from '../voice/recognition';
+import { useRecognitionSupported, listenOnce, stopListening, ERROR_TEXT_AR } from '../voice/recognition';
 import { speakEn, speakAr, stopSpeaking } from '../voice/tts';
 import { useGame, useSave, currentTier } from '../game/store';
 import { useWorld } from '../game/world';
@@ -49,11 +49,17 @@ export function LessonCard({
   const [picked, setPicked] = useState<{ id: string; ok: boolean } | null>(null);
   const [showWord, setShowWord] = useState(!hideWordFirst);
   const [earned, setEarned] = useState(0);
-  const [micNote, setMicNote] = useState(() => !localStorage.getItem(MIC_NOTE_KEY));
+  const [micNote, setMicNote] = useState(() => {
+    try {
+      return !localStorage.getItem(MIC_NOTE_KEY);
+    } catch {
+      return true;
+    }
+  });
   const choiceCounted = useRef(false);
   const alive = useRef(true);
 
-  const supported = isRecognitionSupported();
+  const supported = useRecognitionSupported();
   const micAllowed = settings.micEnabled;
 
   useEffect(() => {
@@ -80,7 +86,11 @@ export function LessonCard({
       return;
     }
     if (micNote) {
-      localStorage.setItem(MIC_NOTE_KEY, '1');
+      try {
+        localStorage.setItem(MIC_NOTE_KEY, '1');
+      } catch {
+        /* storage unavailable: the note simply shows again */
+      }
       setMicNote(false);
     }
     stopSpeaking();

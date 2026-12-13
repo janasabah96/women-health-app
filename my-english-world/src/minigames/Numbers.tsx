@@ -10,7 +10,7 @@ import { useGame, useSave, currentTier } from '../game/store';
 import { REWARDS } from '../game/config';
 import { speakEn, speakAr } from '../voice/tts';
 import { sfx, unlockAudio } from '../audio/sfx';
-import { isRecognitionSupported, listenOnce, ERROR_TEXT_AR } from '../voice/recognition';
+import { useRecognitionSupported, listenOnce, ERROR_TEXT_AR } from '../voice/recognition';
 import { matchAnswer } from '../voice/matcher';
 import { Confetti } from '../ui/Overlays';
 
@@ -108,6 +108,7 @@ function Learn() {
 
 function Play({ tier }: { tier: number }) {
   const settings = useGame((s) => s.settings);
+  const recognitionOk = useRecognitionSupported();
   const TOTAL = 5;
   const [i, setI] = useState(0);
   const [round, setRound] = useState(() => makeRound(tier, 0));
@@ -120,7 +121,8 @@ function Play({ tier }: { tier: number }) {
   const ask = useMemo(() => {
     const r = round;
     if (r.kind === 'count') return { ar: `كم ${r.thing.ar} ترى؟`, en: `How many ${r.thing.en}?` };
-    if (r.kind === 'add') return { ar: `كم يساوي ${r.a} + ${r.b}؟`, en: `What is ${NUMBERS[r.a - 1].en} plus ${NUMBERS[r.b - 1].en}?` };
+    if (r.kind === 'add')
+      return { ar: `كم يساوي ${r.a} + ${r.b}؟`, en: `What is ${NUMBERS[r.a - 1].en} plus ${NUMBERS[r.b - 1].en}?` };
     return { ar: `كم يساوي ${r.a} − ${r.b}؟`, en: `What is ${NUMBERS[r.a - 1].en} minus ${NUMBERS[r.b - 1].en}?` };
   }, [round]);
 
@@ -197,7 +199,10 @@ function Play({ tier }: { tier: number }) {
     }
     const num = NUMBERS[round.answer - 1];
     const others = round.choices.filter((c) => c !== round.answer).map((c) => NUMBERS[c - 1].en);
-    const m = matchAnswer(out.alternatives, [num.en, ...num.say], { leniency: leniencyFor(tier as 0), distractors: others });
+    const m = matchAnswer(out.alternatives, [num.en, ...num.say], {
+      leniency: leniencyFor(tier as 0),
+      distractors: others,
+    });
     useGame.getState().recordSpeech(m.correct);
     if (m.correct) win(true);
     else {
@@ -232,7 +237,7 @@ function Play({ tier }: { tier: number }) {
   }
 
   const showObjects = round.kind === 'count' ? round.a : 0;
-  const speechOk = isRecognitionSupported() && settings.micEnabled;
+  const speechOk = recognitionOk && settings.micEnabled;
 
   return (
     <div className="lesson">
@@ -256,7 +261,8 @@ function Play({ tier }: { tier: number }) {
             {round.a} {round.kind === 'add' ? '+' : '−'} {round.b} = ?
           </div>
           <div style={{ fontSize: '1.6rem' }}>
-            {round.thing.e.repeat(Math.min(round.a, 10))} {round.kind === 'add' ? '➕' : '➖'} {round.thing.e.repeat(Math.min(round.b, 10))}
+            {round.thing.e.repeat(Math.min(round.a, 10))} {round.kind === 'add' ? '➕' : '➖'}{' '}
+            {round.thing.e.repeat(Math.min(round.b, 10))}
           </div>
         </div>
       )}
@@ -272,7 +278,12 @@ function Play({ tier }: { tier: number }) {
       {msg && <div className="feedback info">{msg}</div>}
       {state !== 'right' && speechOk && (
         <div className="mic-area">
-          <button className={`mic-big${state === 'listening' ? ' listening' : ''}`} onClick={listen} aria-label="Speak the number" disabled={state === 'listening'}>
+          <button
+            className={`mic-big${state === 'listening' ? ' listening' : ''}`}
+            onClick={listen}
+            aria-label="Speak the number"
+            disabled={state === 'listening'}
+          >
             {state === 'listening' ? '👂' : '🎤'}
           </button>
           <div className="mic-label">قُل الرقم بالإنجليزية (+عملات)</div>
@@ -281,7 +292,12 @@ function Play({ tier }: { tier: number }) {
       <div className="practice-title">أو اختر الرقم (تدريب)</div>
       <div className="choices">
         {round.choices.map((n) => (
-          <button key={n} className={`choice${picked === n ? (n === round.answer ? ' right' : ' wrong') : ''}`} onClick={() => choose(n)} disabled={state === 'right'}>
+          <button
+            key={n}
+            className={`choice${picked === n ? (n === round.answer ? ' right' : ' wrong') : ''}`}
+            onClick={() => choose(n)}
+            disabled={state === 'right'}
+          >
             <span className="em en">{n}</span>
             <span className="en">{NUMBERS[n - 1].en}</span>
           </button>

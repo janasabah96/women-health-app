@@ -17,6 +17,10 @@ if (import.meta.env.DEV) {
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    try {
+      navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+    } catch {
+      /* sandboxed frames (e.g. an artifact viewer) refuse service workers */
+    }
   });
 }

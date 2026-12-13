@@ -8,7 +8,7 @@ import { useGame, levelOf, currentTier, type SaveFile } from '../game/store';
 import { WORDS } from '../learning/vocabulary';
 import { isLearned, needsPractice, TIER_INFO, type Tier } from '../learning/srs';
 import { PLANS, FREE_FEATURES_AR, PREMIUM_FEATURES_AR } from '../game/config';
-import { isRecognitionSupported, onDeviceAvailable } from '../voice/recognition';
+import { useRecognitionSupported, onDeviceAvailable } from '../voice/recognition';
 import { hasArabicVoice, ttsSupported, voiceName } from '../voice/tts';
 import { getAssessor } from '../voice/pronunciation';
 
@@ -65,7 +65,10 @@ function fmtTime(sec: number) {
 
 function Progress({ s }: { s: SaveFile }) {
   const learned = WORDS.filter((w) => isLearned(s.words[w.id]));
-  const practice = WORDS.filter((w) => needsPractice(s.words[w.id]) || (s.words[w.id] && s.words[w.id].spokenTries > 0 && s.words[w.id].spokenOk === 0));
+  const practice = WORDS.filter(
+    (w) =>
+      needsPractice(s.words[w.id]) || (s.words[w.id] && s.words[w.id].spokenTries > 0 && s.words[w.id].spokenOk === 0),
+  );
   const met = Object.keys(s.words).length;
   const st = s.stats;
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
@@ -97,11 +100,16 @@ function Progress({ s }: { s: SaveFile }) {
             <b>{fmtTime(st.secondsPlayed)}</b>وقت التعلّم
           </div>
           <div className="stat">
-            <b className="en">{Object.values(st.activities).reduce((a, b) => a + b, 0) + Object.values(st.counts).reduce((a, b) => a + (b ?? 0), 0)}</b>أنشطة مكتملة
+            <b className="en">
+              {Object.values(st.activities).reduce((a, b) => a + b, 0) +
+                Object.values(st.counts).reduce((a, b) => a + (b ?? 0), 0)}
+            </b>
+            أنشطة مكتملة
           </div>
         </div>
         <p className="muted">
-          مستوى التعلّم الحالي: {TIER_INFO[tier].ar} (أعمار {TIER_INFO[tier].ages}){s.tierOverride !== null ? ' — مُحدَّد يدويًا' : ' — يتكيّف تلقائيًا مع النتائج'}.
+          مستوى التعلّم الحالي: {TIER_INFO[tier].ar} (أعمار {TIER_INFO[tier].ages})
+          {s.tierOverride !== null ? ' — مُحدَّد يدويًا' : ' — يتكيّف تلقائيًا مع النتائج'}.
         </p>
       </div>
       <div className="section">
@@ -149,6 +157,7 @@ function Progress({ s }: { s: SaveFile }) {
 
 function Controls({ s }: { s: SaveFile }) {
   const settings = useGame((x) => x.settings);
+  const recognitionOk = useRecognitionSupported();
   const set = useGame((x) => x.setSettings);
   const updateProfile = useGame((x) => x.updateProfile);
   const setTier = useGame((x) => x.setTierOverride);
@@ -164,7 +173,11 @@ function Controls({ s }: { s: SaveFile }) {
           <span>عمر الطفل</span>
           <div className="row">
             {[3, 4, 5, 6, 7, 8, 9, 10].map((a) => (
-              <button key={a} className={`pill${s.profile.age === a ? ' sel' : ''}`} onClick={() => updateProfile({ age: a })}>
+              <button
+                key={a}
+                className={`pill${s.profile.age === a ? ' sel' : ''}`}
+                onClick={() => updateProfile({ age: a })}
+              >
                 <span className="en">{a}</span>
               </button>
             ))}
@@ -195,7 +208,10 @@ function Controls({ s }: { s: SaveFile }) {
           <Toggle label="Music" on={settings.music} onChange={(v) => set({ music: v })} />
         </div>
         <div className="setting-row">
-          <span>قراءة التعليمات بالعربية بصوت مسموع{!hasArabicVoice() && ' (لا يوجد صوت عربي على هذا الجهاز؛ تظهر التعليمات مكتوبة)'}</span>
+          <span>
+            قراءة التعليمات بالعربية بصوت مسموع
+            {!hasArabicVoice() && ' (لا يوجد صوت عربي على هذا الجهاز؛ تظهر التعليمات مكتوبة)'}
+          </span>
           <Toggle label="Arabic voice" on={settings.speakArabic} onChange={(v) => set({ speakArabic: v })} />
         </div>
         <p className="muted">لغة الواجهة: العربية، والمفردات بالإنجليزية (الإنجليزية الأمريكية).</p>
@@ -211,7 +227,11 @@ function Controls({ s }: { s: SaveFile }) {
             تفضيل التعرّف على الكلام داخل الجهاز
             <br />
             <small className="muted">
-              {onDevice === null ? '…' : onDevice ? 'متاح على هذا المتصفح: الصوت لا يغادر الجهاز.' : 'غير متاح هنا: المتصفح يرسل الصوت إلى خدمة التعرّف الخاصة به (Google أو Apple) ليحوّله إلى نص.'}
+              {onDevice === null
+                ? '…'
+                : onDevice
+                  ? 'متاح على هذا المتصفح: الصوت لا يغادر الجهاز.'
+                  : 'غير متاح هنا: المتصفح يرسل الصوت إلى خدمة التعرّف الخاصة به (Google أو Apple) ليحوّله إلى نص.'}
             </small>
           </span>
           <Toggle label="On-device" on={settings.preferOnDevice} onChange={(v) => set({ preferOnDevice: v })} />
@@ -221,7 +241,8 @@ function Controls({ s }: { s: SaveFile }) {
           <li>يُطلب إذن الميكروفون فقط عند الضغط على زر 🎤.</li>
           <li>كل التقدّم محفوظ على هذا الجهاز فقط. لا حسابات، لا دردشة، لا لوحات صدارة عامة، لا إعلانات.</li>
           <li>
-            حالة الجهاز: التعرّف على الكلام {isRecognitionSupported() ? '✅ مدعوم' : '❌ غير مدعوم (استخدم Chrome أو Edge أو Safari)'} · النطق{' '}
+            حالة الجهاز: التعرّف على الكلام{' '}
+            {recognitionOk ? '✅ مدعوم' : '❌ غير مدعوم (استخدم Chrome أو Edge أو Safari)'} · النطق{' '}
             {ttsSupported() ? '✅' : '❌'}
           </li>
           <li>
@@ -235,8 +256,8 @@ function Controls({ s }: { s: SaveFile }) {
             . الصوت من أصوات الجهاز نفسه، لذلك يختلف قليلًا بين الأجهزة.
           </li>
           <li>
-            تقييم دقة النطق (لكل صوت): {getAssessor().available ? 'مفعّل' : 'غير مفعّل'}. التعرّف على الكلام يتحقق من الكلمة فقط، ولا يقيس جودة
-            النطق.
+            تقييم دقة النطق (لكل صوت): {getAssessor().available ? 'مفعّل' : 'غير مفعّل'}. التعرّف على الكلام يتحقق من
+            الكلمة فقط، ولا يقيس جودة النطق.
           </li>
         </ul>
       </div>
@@ -271,8 +292,8 @@ function Plans() {
           ))}
         </div>
         <p className="muted">
-          الاشتراكات غير مفعّلة في هذه النسخة: لا يوجد أي دفع داخل اللعبة. عند تفعيلها ستتم فقط من هنا (ركن الوالدين) عبر متجر التطبيقات أو خادم دفع آمن،
-          وبعد موافقة أحد الوالدين.
+          الاشتراكات غير مفعّلة في هذه النسخة: لا يوجد أي دفع داخل اللعبة. عند تفعيلها ستتم فقط من هنا (ركن الوالدين)
+          عبر متجر التطبيقات أو خادم دفع آمن، وبعد موافقة أحد الوالدين.
         </p>
       </div>
     </>
@@ -369,4 +390,3 @@ export function ParentArea({ onClose }: { onClose: () => void }) {
     </Sheet>
   );
 }
-
