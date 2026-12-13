@@ -7,6 +7,7 @@ export const REWARDS = {
   dailyChest: 30,
   coloringDone: 5,
   numbersRound: 5,
+  helpMomRound: 5,
   /** the same question pays again only after this long (stops tap-farming one tree) */
   sameQuestionCooldownMs: 45_000,
 };

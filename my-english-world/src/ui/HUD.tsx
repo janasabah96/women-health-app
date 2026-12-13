@@ -55,7 +55,7 @@ const ZONE_NAMES: Record<Exclude<Zone, null>, { ar: string; en: string }> = {
   garden: { ar: 'الحديقة', en: 'Garden' },
   pond: { ar: 'البركة', en: 'Pond' },
   coop: { ar: 'قنّ الدجاج', en: 'Chicken coop' },
-  farm: { ar: 'المزرعة', en: 'Farm' },
+  farm: { ar: 'رفوف الزراعة', en: 'Planting shelves' },
   playground: { ar: 'الملعب', en: 'Playground' },
 };
 

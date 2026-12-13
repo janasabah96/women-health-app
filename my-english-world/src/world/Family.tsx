@@ -11,7 +11,7 @@ import { FAMILY } from '../character/look';
 import { useWorld } from '../game/world';
 import { playerPos, teach, uiBusy } from './shared';
 import { sfx } from '../audio/sfx';
-import { speakEn } from '../voice/tts';
+import { speakEn, speakAr } from '../voice/tts';
 
 type Area = { x1: number; x2: number; z1: number; z2: number };
 
@@ -104,6 +104,15 @@ function Member({ m }: { m: (typeof FAMILY)[number] }) {
           run: () => {
             s.waveUntil = performance.now() + 2000;
             s.pause = performance.now() + 6000;
+            if (m.id === 'mother') {
+              // Mom always has a little job: open the Help Mom game
+              void speakEn('Hello sweetie! Can you help me, please?');
+              void speakAr('مرحبًا حبيبي! هل تساعدني من فضلك؟', { queue: true });
+              setTimeout(() => {
+                if (!useWorld.getState().panel) useWorld.getState().setPanel('helpMom');
+              }, 2600);
+              return;
+            }
             void speakEn(GREET[m.id]);
             teach({ wordId: m.id, kinds: ['who', 'repeat'] }, { delay: 2200 });
           },

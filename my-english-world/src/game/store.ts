@@ -8,6 +8,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { Look } from '../character/look';
 import type { VoiceKind } from '../voice/tts';
 import { review, type AnswerKind, type Tier, type WordProgress, effectiveTier, levelFromXp } from '../learning/srs';
+import { emptyPot, emptyPots, plantSeed, potNow, waterPot, RIPE, type Pot } from './plants';
 import { REWARDS, MAX_FISH } from './config';
 import { emitGame } from './events';
 
@@ -19,7 +20,18 @@ export interface Profile {
   createdAt: number;
 }
 
-export type TrackKind = 'fruit' | 'egg' | 'feedFish' | 'feedChicken' | 'speakOk' | 'coloring' | 'numbers' | 'word';
+export type TrackKind =
+  | 'fruit'
+  | 'egg'
+  | 'feedFish'
+  | 'feedChicken'
+  | 'speakOk'
+  | 'coloring'
+  | 'numbers'
+  | 'word'
+  | 'harvest'
+  | 'water'
+  | 'helpMom';
 
 export interface Mission {
   id: string;
@@ -70,6 +82,8 @@ export interface SaveFile {
   daily: Daily | null;
   rewardLog: Record<string, number>;
   tierOverride: Tier | null;
+  /** planting shelves; missing in saves made before they existed */
+  pots?: Pot[];
 }
 
 export interface Settings {
@@ -107,6 +121,11 @@ interface State {
   openChest: () => boolean;
   buyPondItem: (type: string, kind: 'fish' | 'decor', price: number) => 'ok' | 'coins' | 'full' | 'owned';
   growFish: (id: string, by: number) => void;
+  plantPot: (i: number, seed: string) => void;
+  /** false when the pot did not need water */
+  waterPotAt: (i: number) => boolean;
+  /** the plant picked, or null when the pot was not ready */
+  harvestPot: (i: number) => string | null;
   tickPlayed: (seconds: number) => void;
   awardBadge: (id: string) => void;
 }
@@ -136,6 +155,9 @@ const MISSION_TEMPLATES: Omit<Mission, 'id' | 'progress' | 'done'>[] = [
   { kind: 'coloring', target: 1, ar: 'لوّن صورة', en: 'Color a picture', emoji: '🎨' },
   { kind: 'numbers', target: 1, ar: 'العب لعبة الأرقام', en: 'Play the number game', emoji: '🔢' },
   { kind: 'word', target: 4, ar: 'اكتشف ٤ كلمات', en: 'Discover 4 words', emoji: '📖' },
+  { kind: 'water', target: 3, ar: 'اسقِ النباتات ٣ مرات', en: 'Water the plants 3 times', emoji: '💧' },
+  { kind: 'harvest', target: 1, ar: 'اقطف نبتة من رفوف الزراعة', en: 'Harvest a plant', emoji: '🥕' },
+  { kind: 'helpMom', target: 1, ar: 'ساعد ماما في المطبخ', en: 'Help Mom', emoji: '👩' },
 ];
 
 function seeded(seed: string) {
@@ -153,7 +175,10 @@ export function makeDaily(date: string, childId: string): Daily {
   const rng = seeded(date + childId);
   const pool = [...MISSION_TEMPLATES];
   // always one speaking mission: speaking is the heart of the game
-  const speak = pool.splice(pool.findIndex((m) => m.kind === 'speakOk'), 1)[0];
+  const speak = pool.splice(
+    pool.findIndex((m) => m.kind === 'speakOk'),
+    1,
+  )[0];
   const picks: typeof pool = [speak];
   while (picks.length < 3) picks.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
   return {
@@ -173,6 +198,8 @@ export const BADGES: Record<string, { ar: string; emoji: string }> = {
   artist: { ar: 'فنان صغير', emoji: '🎨' },
   counter: { ar: 'بطل الأرقام', emoji: '🔢' },
   chest: { ar: 'أنهيت مهام اليوم', emoji: '🎁' },
+  gardener: { ar: 'مزارع صغير', emoji: '🧑‍🌾' },
+  helper: { ar: 'مساعد ماما', emoji: '💐' },
 };
 
 function newSave(profile: Profile): SaveFile {
@@ -197,6 +224,7 @@ function newSave(profile: Profile): SaveFile {
     daily: makeDaily(todayKey(), id),
     rewardLog: {},
     tierOverride: null,
+    pots: emptyPots(),
   };
 }
 
@@ -226,6 +254,8 @@ export const useGame = create<State>()(
         if ((s.stats.counts.egg ?? 0) >= 5) add('egg_5');
         if ((s.stats.counts.coloring ?? 0) >= 3) add('artist');
         if ((s.stats.counts.numbers ?? 0) >= 3) add('counter');
+        if ((s.stats.counts.harvest ?? 0) >= 3) add('gardener');
+        if ((s.stats.counts.helpMom ?? 0) >= 3) add('helper');
       };
 
       return {
@@ -337,7 +367,9 @@ export const useGame = create<State>()(
           upd((s) => {
             s.rewardLog[key] = Date.now();
             // keep the log small
-            const entries = Object.entries(s.rewardLog).sort((a, b) => b[1] - a[1]).slice(0, 60);
+            const entries = Object.entries(s.rewardLog)
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 60);
             s.rewardLog = Object.fromEntries(entries);
           }),
 
@@ -363,6 +395,39 @@ export const useGame = create<State>()(
           });
           get().addCoins(REWARDS.dailyChest, 'chest');
           return true;
+        },
+
+        plantPot: (i, seed) =>
+          upd((s) => {
+            s.pots ??= emptyPots();
+            if (s.pots[i]) s.pots[i] = plantSeed(s.pots[i], seed);
+          }),
+
+        waterPotAt: (i) => {
+          const s = activeSave(get());
+          const pot = (s?.pots ?? emptyPots())[i];
+          const next = pot ? waterPot(pot, Date.now()) : null;
+          if (!next) return false;
+          upd((x) => {
+            x.pots ??= emptyPots();
+            x.pots[i] = next;
+            x.stats.counts.water = (x.stats.counts.water ?? 0) + 1;
+            trackInto(x, 'water', 1);
+          });
+          return true;
+        },
+
+        harvestPot: (i) => {
+          const s = activeSave(get());
+          const pot = (s?.pots ?? emptyPots())[i];
+          if (!pot) return null;
+          const cur = potNow(pot, Date.now());
+          if (!cur.plant || cur.stage < RIPE) return null;
+          upd((x) => {
+            x.pots ??= emptyPots();
+            x.pots[i] = emptyPot();
+          });
+          return cur.plant;
         },
 
         buyPondItem: (type, kind, price) => {

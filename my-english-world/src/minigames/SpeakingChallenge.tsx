@@ -21,7 +21,9 @@ export function pickChallengeWords(save: SaveFile, tier: Tier, n = 5, now = Date
   Object.entries(save.words)
     .sort((a, b) => a[1].box - b[1].box)
     .forEach(([id]) => add(id));
-  const fresh = WORDS.filter((w) => w.tier <= tier && !save.words[w.id] && w.cat !== 'size' && w.cat !== 'verb').sort(() => Math.random() - 0.5);
+  const fresh = WORDS.filter((w) => w.tier <= tier && !save.words[w.id] && w.cat !== 'size' && w.cat !== 'verb').sort(
+    () => Math.random() - 0.5,
+  );
   fresh.forEach((w) => add(w.id));
   return out;
 }

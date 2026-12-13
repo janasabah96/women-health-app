@@ -34,11 +34,13 @@ The microphone needs a secure context: `localhost` or HTTPS. To try it on a phon
 | Coins | Only for correct **spoken** answers. Tapped practice choices never pay coins |
 | Learning | Spaced repetition, difficulty from the child's age plus their recent accuracy, word book with stars |
 | Mini-games | Coloring (5 pictures; color names spoken), Numbers 1–10 (counting, then + and − at higher levels), 5-word speaking challenge |
+| Help Mom | Mom asks for things in English. The child finds them on the kitchen shelves or the washing line. Job types: fetch one thing, count several things, or pick a color of clothing. Then the child says the word: coins only for the spoken answer. Opens from the menu or by tapping Mom in the world |
+| Planting shelves | Six pots on two shelves. The child plants a seed, waters it, and it grows in 4 stages in real time; the pots are saved and also shown on the 3D shelves at the farm. Then the child picks the vegetables and answers a spoken question about them. Narration teaches plant / water / grow / pick |
 | Missions | 3 daily missions (always one speaking mission), a fixed 30-coin chest. No random rewards |
 | Parents | Math gate; progress, controls (age, level, sound, mic, on-device recognition), plans (display only), data export and delete |
 | PWA | Manifest, icons, offline cache via service worker |
 
-Not in Phase 1 (placeholders only): the farm (shows "coming soon"), cloud sync, real purchases and pronunciation scoring. See `docs/ARCHITECTURE.md`.
+Not built yet: cloud sync, real purchases and pronunciation scoring. See `docs/ARCHITECTURE.md`.
 
 ## Look and voice
 

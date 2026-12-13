@@ -13,6 +13,8 @@ import { SideMenu } from './ui/SideMenu';
 import { SettingsPanel, ShopPanel, WordBook, MissionsPanel } from './ui/Panels';
 import { Coloring } from './minigames/Coloring';
 import { NumbersGame } from './minigames/Numbers';
+import { HelpMom } from './minigames/HelpMom';
+import { Planting } from './minigames/Planting';
 import { SpeakingChallenge } from './minigames/SpeakingChallenge';
 import { ParentArea } from './parent/ParentArea';
 
@@ -68,6 +70,8 @@ function Game({ onExit }: { onExit: () => void }) {
       {panel === 'missions' && <MissionsPanel />}
       {panel === 'coloring' && <Coloring />}
       {panel === 'numbers' && <NumbersGame />}
+      {panel === 'helpMom' && <HelpMom />}
+      {panel === 'planting' && <Planting />}
       {panel === 'speaking' && <SpeakingChallenge />}
       {panel === 'parent' && <ParentArea onClose={() => setPanel(null)} />}
     </div>

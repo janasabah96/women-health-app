@@ -30,6 +30,8 @@ export function SideMenu({ onExit }: { onExit: () => void }) {
           <Tile em="🎤" ar="تحدّي التحدّث" en="Speaking" onClick={() => setPanel('speaking')} />
           <Tile em="🎨" ar="التلوين" en="Coloring" onClick={() => setPanel('coloring')} />
           <Tile em="🔢" ar="الأرقام" en="Numbers" onClick={() => setPanel('numbers')} />
+          <Tile em="👩‍🍳" ar="ساعد ماما" en="Help Mom" onClick={() => setPanel('helpMom')} />
+          <Tile em="🪴" ar="رفوف الزراعة" en="Planting" onClick={() => setPanel('planting')} />
           <Tile em="📖" ar="كلماتي" en="My words" onClick={() => setPanel('words')} />
         </div>
 

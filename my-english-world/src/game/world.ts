@@ -15,6 +15,8 @@ export type Panel =
   | 'shop'
   | 'coloring'
   | 'numbers'
+  | 'helpMom'
+  | 'planting'
   | 'speaking'
   | 'words'
   | 'missions'
@@ -131,5 +133,5 @@ export const PLACES_MENU: { id: Exclude<Zone, null>; ar: string; en: string; emo
   { id: 'pond', ar: 'البركة', en: 'Pond', emoji: '🐟', x: -8.5, z: 3 },
   { id: 'coop', ar: 'قنّ الدجاج', en: 'Chicken coop', emoji: '🐔', x: -3, z: 9 },
   { id: 'playground', ar: 'الملعب', en: 'Playground', emoji: '🛝', x: 2, z: 11 },
-  { id: 'farm', ar: 'المزرعة', en: 'Farm', emoji: '🥕', x: 7, z: 11 },
+  { id: 'farm', ar: 'المزرعة', en: 'Farm', emoji: '🪴', x: 7, z: 11 },
 ];

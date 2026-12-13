@@ -39,8 +39,19 @@ const PICTURES: Picture[] = [
     emoji: '🍎',
     regions: [
       { id: 'stem', shape: { t: 'rect', x: 143, y: 48, w: 14, h: 52, rx: 6 }, hint: 'brown' },
-      { id: 'body', shape: { t: 'path', d: 'M150 95 C 110 70, 50 90, 55 160 C 60 230, 110 265, 150 250 C 190 265, 240 230, 245 160 C 250 90, 190 70, 150 95 Z' }, hint: 'red' },
-      { id: 'leaf', shape: { t: 'path', d: 'M157 70 C 180 40, 220 45, 232 60 C 210 82, 180 86, 157 70 Z' }, hint: 'green' },
+      {
+        id: 'body',
+        shape: {
+          t: 'path',
+          d: 'M150 95 C 110 70, 50 90, 55 160 C 60 230, 110 265, 150 250 C 190 265, 240 230, 245 160 C 250 90, 190 70, 150 95 Z',
+        },
+        hint: 'red',
+      },
+      {
+        id: 'leaf',
+        shape: { t: 'path', d: 'M157 70 C 180 40, 220 45, 232 60 C 210 82, 180 86, 157 70 Z' },
+        hint: 'green',
+      },
       { id: 'shine', shape: { t: 'ellipse', cx: 100, cy: 140, rx: 13, ry: 26 }, hint: 'white' },
     ],
   },
@@ -54,7 +65,11 @@ const PICTURES: Picture[] = [
       { id: 'fin1', shape: { t: 'path', d: 'M108 98 Q 140 48 178 98 Z' }, hint: 'yellow' },
       { id: 'fin2', shape: { t: 'path', d: 'M122 203 Q 145 242 168 203 Z' }, hint: 'yellow' },
       { id: 'body', shape: { t: 'ellipse', cx: 140, cy: 150, rx: 92, ry: 60 }, hint: 'orange' },
-      { id: 'stripe', shape: { t: 'path', d: 'M150 92 Q 166 150 150 208 L 168 206 Q 184 150 168 94 Z' }, hint: 'white' },
+      {
+        id: 'stripe',
+        shape: { t: 'path', d: 'M150 92 Q 166 150 150 208 L 168 206 Q 184 150 168 94 Z' },
+        hint: 'white',
+      },
       { id: 'eye', shape: { t: 'circle', cx: 92, cy: 135, r: 15 }, hint: 'white' },
       { id: 'bub1', shape: { t: 'circle', cx: 40, cy: 72, r: 11 }, hint: 'blue' },
       { id: 'bub2', shape: { t: 'circle', cx: 58, cy: 38, r: 15 }, hint: 'blue' },
@@ -88,7 +103,11 @@ const PICTURES: Picture[] = [
       { id: 'leaf2', shape: { t: 'ellipse', cx: 178, cy: 175, rx: 26, ry: 11, rot: 30 }, hint: 'green' },
       ...Array.from({ length: 6 }, (_, i) => {
         const a = (i / 6) * Math.PI * 2;
-        return { id: `petal${i}`, shape: { t: 'circle' as const, cx: 150 + Math.cos(a) * 36, cy: 100 + Math.sin(a) * 36, r: 27 }, hint: 'pink' as ColorId };
+        return {
+          id: `petal${i}`,
+          shape: { t: 'circle' as const, cx: 150 + Math.cos(a) * 36, cy: 100 + Math.sin(a) * 36, r: 27 },
+          hint: 'pink' as ColorId,
+        };
       }),
       { id: 'center', shape: { t: 'circle', cx: 150, cy: 100, r: 22 }, hint: 'yellow' },
       { id: 'pot', shape: { t: 'polygon', points: '108,230 192,230 180,292 120,292' }, hint: 'orange' },
@@ -120,7 +139,16 @@ function render(s: Shape, props: Record<string, unknown>): JSX.Element {
     case 'circle':
       return <circle cx={s.cx} cy={s.cy} r={s.r} {...props} />;
     case 'ellipse':
-      return <ellipse cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry} transform={s.rot ? `rotate(${s.rot} ${s.cx} ${s.cy})` : undefined} {...props} />;
+      return (
+        <ellipse
+          cx={s.cx}
+          cy={s.cy}
+          rx={s.rx}
+          ry={s.ry}
+          transform={s.rot ? `rotate(${s.rot} ${s.cx} ${s.cy})` : undefined}
+          {...props}
+        />
+      );
     case 'rect':
       return <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} {...props} />;
     case 'polygon':
@@ -184,12 +212,12 @@ export function Coloring() {
             {pic.regions.map((r) => (
               <g key={r.id}>
                 {render(r.shape, {
-                'data-region': r.id,
-                fill: current[r.id] ? COLORS[current[r.id]].hex : '#ffffff',
-                stroke: '#3b2f4a',
-                strokeWidth: 4,
-                strokeLinejoin: 'round',
-                onClick: () => paint(r),
+                  'data-region': r.id,
+                  fill: current[r.id] ? COLORS[current[r.id]].hex : '#ffffff',
+                  stroke: '#3b2f4a',
+                  strokeWidth: 4,
+                  strokeLinejoin: 'round',
+                  onClick: () => paint(r),
                 })}
               </g>
             ))}
@@ -205,7 +233,11 @@ export function Coloring() {
                 🎉 <span className="en">Beautiful {pic.en}!</span> لوحة رائعة!
               </div>
             ) : suggestion ? (
-              <button className="btn white" style={{ width: '100%' }} onClick={() => speakEn(`Color it ${COLORS[suggestion.hint!].en}!`)}>
+              <button
+                className="btn white"
+                style={{ width: '100%' }}
+                onClick={() => speakEn(`Color it ${COLORS[suggestion.hint!].en}!`)}
+              >
                 💡 فكرة: لوّن بـ <span className="en">{COLORS[suggestion.hint!].en.toUpperCase()}</span>
               </button>
             ) : null}
