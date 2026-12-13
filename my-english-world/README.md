@@ -1,0 +1,46 @@
+# My English World — عالمي الإنجليزي
+
+A 3D English-learning life simulation for children aged 3–10. The interface is in Arabic (right to left); the words and audio are in English.
+The child walks around a small world (house, garden, pond, chicken coop, playground) with a virtual family. They tap objects and answer by speaking English into the microphone.
+
+This folder is a standalone web app (React + TypeScript + Vite + React Three Fiber). It is separate from the Expo app at the repository root and shares no code with it.
+
+## Run
+
+```bash
+cd my-english-world
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # typecheck + production build into dist/
+npm run preview    # serve dist/ (service worker active)
+npm test           # unit tests (answer matching, learning engine, navigation)
+```
+
+The microphone needs a secure context: `localhost` or HTTPS. To try it on a phone, deploy `dist/` to any HTTPS static host. A LAN IP over plain http will not get mic access.
+
+## Phase 1 contents
+
+| Area | What works |
+| --- | --- |
+| Welcome | Animated title, saved child profiles, new player, parents button |
+| Character creator | Boy/girl, name, skin, hair style and color, clothes, accessories, voice (5 presets), age 3–10 (sets difficulty), family preview |
+| Family | Mom, Dad, brother and sister wander in their own areas, wave when you come close, and greet you and start a "who" lesson when tapped |
+| World | Walk with the joystick, WASD/arrows, or tap the ground. Paths route through doorways. The camera follows you; zoom buttons |
+| Garden | 8 fruit plants: shake, fruit falls, count/color/size lessons, pick up, regrows |
+| Pond | Fish swim up close when tapped; feed pellets (fed fish grow); a pond shop for fish and decor, paid with coins |
+| Coop | Feed chickens → eggs appear in nests → count/"where" lessons → collect |
+| House | Auto door, lamp, TV, ball, fridge and drawer, fruit bowl (eat), bed (sleep → night → "Good morning"), bath, sink |
+| Voice | Real browser speech recognition, English speech, Arabic prompts |
+| Coins | Only for correct **spoken** answers. Tapped practice choices never pay coins |
+| Learning | Spaced repetition, difficulty from the child's age plus their recent accuracy, word book with stars |
+| Mini-games | Coloring (5 pictures; color names spoken), Numbers 1–10 (counting, then + and − at higher levels), 5-word speaking challenge |
+| Missions | 3 daily missions (always one speaking mission), a fixed 30-coin chest. No random rewards |
+| Parents | Math gate; progress, controls (age, level, sound, mic, on-device recognition), plans (display only), data export and delete |
+| PWA | Manifest, icons, offline cache via service worker |
+
+Not in Phase 1 (placeholders only): the farm (shows "coming soon"), cloud sync, real purchases and pronunciation scoring. See `docs/ARCHITECTURE.md`.
+
+## Docs
+
+- `docs/VOICE.md`: speech recognition, browser support, privacy, and how to add pronunciation scoring
+- `docs/ARCHITECTURE.md`: code map, save format, and how to add a backend, payments and art
