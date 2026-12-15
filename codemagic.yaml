@@ -1,6 +1,7 @@
-# Codemagic: builds the iPhone app and sends it to TestFlight (same steps as .github/workflows/ios.yml).
-# In Codemagic → this app → Environment variables, add a group named "appstore" with
-#   APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 (the whole text of the AuthKey_XXXX.p8 file, marked Secret).
+# Codemagic: builds the iPhone app and sends it to TestFlight.
+# Environment group "appstore" (Codemagic → app → Environment variables, all secure):
+#   APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (text of AuthKey_XXXX.p8),
+#   CERTIFICATE_PRIVATE_KEY (an RSA key kept only here, so every build reuses the same distribution certificate).
 workflows:
   ios-testflight:
     name: iOS → TestFlight
@@ -20,56 +21,53 @@ workflows:
           include: true
       cancel_previous_builds: true
     scripts:
+      - name: App Store Connect access
+        script: |
+          echo "APP_STORE_CONNECT_ISSUER_ID=$ASC_ISSUER_ID" >> $CM_ENV
+          echo "APP_STORE_CONNECT_KEY_IDENTIFIER=$ASC_KEY_ID" >> $CM_ENV
+          echo "APP_STORE_CONNECT_PRIVATE_KEY=@env:ASC_KEY_P8" >> $CM_ENV
+      - name: Builds already on App Store Connect
+        script: |
+          set +e
+          APP_ID=$(app-store-connect apps list --bundle-id-identifier com.janasabah.womenshealth --strict-match-identifier --json | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['id'])")
+          app-store-connect builds list --app-id "$APP_ID" --json | python3 -c "
+          import json,sys
+          for b in json.load(sys.stdin)[:10]:
+              a=b['attributes']; print(a.get('version'), a.get('processingState'), a.get('uploadedDate'), a.get('expired'))"
+          exit 0
       - name: Install packages
         script: npm ci
       - name: Make the iOS project
         script: |
-          # a build number above every earlier upload (GitHub builds went up to 29)
+          # a build number above every earlier upload
           export BUILD_NO=$((100 + ${BUILD_NUMBER:-0}))
           echo "BUILD_NO=$BUILD_NO" >> $CM_ENV
           node -e 'const f="app.json",j=require("./"+f);j.expo.ios.buildNumber=process.env.BUILD_NO;require("fs").writeFileSync(f,JSON.stringify(j,null,2))'
           npx expo prebuild -p ios --clean --no-install
           /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" ios/*/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" ios/*/Info.plist
           xcodebuild -version
       - name: Install CocoaPods
         script: cd ios && pod install --repo-update
-      - name: App Store Connect key
+      - name: Signing files
         script: |
-          mkdir -p "$HOME/asckeys"
-          printf '%s\n' "$ASC_KEY_P8" > "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8"
-          chmod 600 "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8"
-      - name: Build and sign
+          keychain initialize
+          app-store-connect fetch-signing-files com.janasabah.womenshealth \
+            --type IOS_APP_STORE --create \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build
         script: |
           WS=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
-          set -o pipefail
-          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$HOME/GirlyCare.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION="$BUILD_NO" \
-            archive | tee "$HOME/build.log" | grep -E "error:|warning: .*signing|ARCHIVE" || true
-          test -d "$HOME/GirlyCare.xcarchive"
+          xcode-project build-ipa --workspace "$WS" --scheme "$SCHEME" \
+            --archive-flags="-destination 'generic/platform=iOS'" \
+            --log-path "$HOME/build.log"
       - name: Send to TestFlight
         script: |
-          cat > "$HOME/export.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$HOME/GirlyCare.xcarchive" \
-            -exportOptionsPlist "$HOME/export.plist" -exportPath "$HOME/out" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$HOME/asckeys/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          rm -rf "$HOME/asckeys"
+          app-store-connect publish --path build/ios/ipa/*.ipa
     artifacts:
+      - build/ios/ipa/*.ipa
       - $HOME/build.log
+      - /tmp/xcodebuild_logs/*.log
