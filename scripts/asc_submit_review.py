@@ -71,7 +71,12 @@ print("== Review submissions")
 subs = submissions()
 
 print(f"== Build {BUILD_NO}")
-b = call("GET", f"/v1/builds?filter[app]={APP_ID}&filter[version]={BUILD_NO}&limit=1")["data"]
+allb = call("GET", f"/v1/builds?filter[app]={APP_ID}&sort=-uploadedDate&limit=20&include=preReleaseVersion")
+pre = {i["id"]: i["attributes"].get("version") for i in allb.get("included", [])}
+for x in allb["data"]:
+    pv = (x["relationships"].get("preReleaseVersion", {}).get("data") or {}).get("id")
+    print(f"   build {pre.get(pv)} ({x['attributes']['version']}) {x['attributes']['processingState']} {x['attributes'].get('uploadedDate')}")
+b = [x for x in allb["data"] if x["attributes"]["version"] == BUILD_NO]
 if not b:
     sys.exit(f"build {BUILD_NO} not found")
 b = b[0]
