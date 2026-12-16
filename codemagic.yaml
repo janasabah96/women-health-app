@@ -61,13 +61,10 @@ workflows:
         script: |
           WS=$(ls -d ios/*.xcworkspace | head -1)
           SCHEME=$(basename "$WS" .xcworkspace)
-          xcode-project build-ipa --workspace "$WS" --scheme "$SCHEME" \
-            --archive-flags="-destination 'generic/platform=iOS'" \
-            --log-path "$HOME/build.log"
+          xcode-project build-ipa --workspace "$WS" --scheme "$SCHEME"
       - name: Send to TestFlight
         script: |
           app-store-connect publish --path build/ios/ipa/*.ipa
     artifacts:
       - build/ios/ipa/*.ipa
-      - $HOME/build.log
       - /tmp/xcodebuild_logs/*.log
