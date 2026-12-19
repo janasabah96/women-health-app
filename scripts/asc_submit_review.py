@@ -145,8 +145,44 @@ if not has_item:
              "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": open_sub["id"]}},
              "appStoreVersion": {"data": {"type": "appStoreVersions", "id": target["id"]}}}}},
          ok_fail=True)
-call("PATCH", f"/v1/reviewSubmissions/{open_sub['id']}",
-     {"data": {"type": "reviewSubmissions", "id": open_sub["id"], "attributes": {"submitted": True}}})
+def submit(sub_id):
+    return call("PATCH", f"/v1/reviewSubmissions/{sub_id}",
+                {"data": {"type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}}, ok_fail=True)
+
+
+def new_submission():
+    sub = call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions",
+               "attributes": {"platform": "IOS"},
+               "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}}})["data"]
+    print(f"   new submission {sub['id']}")
+    call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems",
+         "relationships": {
+             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
+             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": target["id"]}}}}})
+    return sub
+
+
+if submit(open_sub["id"]) is None:
+    # a rejected submission (UNRESOLVED_ISSUES) won't take the version back once its number or build changed:
+    # cancel it and send the version in a fresh submission
+    print(f"== Cancelling submission {open_sub['id']} and sending a new one")
+    call("PATCH", f"/v1/reviewSubmissions/{open_sub['id']}",
+         {"data": {"type": "reviewSubmissions", "id": open_sub["id"], "attributes": {"canceled": True}}}, ok_fail=True)
+    for _ in range(40):
+        time.sleep(15)
+        st = call("GET", f"/v1/reviewSubmissions/{open_sub['id']}")["data"]["attributes"].get("state")
+        print(f"   old submission now {st}")
+        if st not in ("CANCELING", "UNRESOLVED_ISSUES"):
+            break
+    versions()
+    sub = new_submission()
+    for _ in range(8):
+        if submit(sub["id"]) is not None:
+            break
+        print("   not ready yet, waiting a minute")
+        time.sleep(60)
+    else:
+        sys.exit("could not submit")
 
 time.sleep(10)
 print("== After sending")
