@@ -9,7 +9,7 @@ export const FRUIT: string[] = [
   "a strawberry",
   "a fig",
   "a lime",
-  "a plum",
+  "a peach",
   "a lemon",
   "an apple",
   "an avocado",

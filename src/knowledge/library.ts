@@ -7,6 +7,8 @@
 //         d = route by baby age in days [[max days, next], ...];  otherwise an answer card with a level.
 // Levels: 0 green (mild), 1 orange (needs follow-up), 2 red (needs a prompt visit).
 // Rules: gentle wording; no medicines, doses or prescriptions: treatment is always the specialist's decision.
+import { PF_NODES, PF_TOPICS } from './pregFood';
+
 export const LIBRARY: any = {
   disclaimer: 'هذه النصائح والإرشادات لا تغني عن الفحص الدوري ومراجعة الطبيبة المختصة.',
 
@@ -548,3 +550,7 @@ export const LIBRARY: any = {
     fw_mom: { level: 2, title: 'الحرارة بعد الولادة تحتاج تقييم اليوم', body: 'الحرارة 38 أو أكثر بعد الولادة الأفضل تنفحص اليوم.', causes: 'التهاب بالرحم، أو الثدي، أو الجرح، أو المجاري البولية.', advice: 'روحي لطبيبتكِ أو المستشفى اليوم، واستمري بالرضاعة.' }
   }
 };
+
+// food in pregnancy, month by month, and getting ready for birth: after the symptom topics, so a symptom always wins
+LIBRARY.topics.splice(LIBRARY.topics.findIndex((t: any) => t.mode === 'post'), 0, ...PF_TOPICS);
+Object.assign(LIBRARY.nodes, PF_NODES);

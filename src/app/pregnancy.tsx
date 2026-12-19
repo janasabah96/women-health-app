@@ -4,7 +4,6 @@ import { PREG_TABS, TabBar } from '../components/ui';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Grid } from '../components/Grid';
 import { MonthCalendar } from '../components/MonthCalendar';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Screen } from '../components/Screen';
@@ -34,7 +33,46 @@ const FETUS: Record<number, number> = {
   17: require('../../assets/images/fetus/f17.webp'),
   18: require('../../assets/images/fetus/f18.webp'),
 };
-const FRUIT_SPRITE = require('../../assets/images/fruit-sprite.webp'); // 8 × 5 cells, one per week 4–40
+// one picture per week 4–40, the same order as FRUIT (separate files: a sprite offset flips in right-to-left layouts)
+const FRUIT_IMG = [
+  require('../../assets/images/fruit/w04.webp'),
+  require('../../assets/images/fruit/w05.webp'),
+  require('../../assets/images/fruit/w06.webp'),
+  require('../../assets/images/fruit/w07.webp'),
+  require('../../assets/images/fruit/w08.webp'),
+  require('../../assets/images/fruit/w09.webp'),
+  require('../../assets/images/fruit/w10.webp'),
+  require('../../assets/images/fruit/w11.webp'),
+  require('../../assets/images/fruit/w12.webp'),
+  require('../../assets/images/fruit/w13.webp'),
+  require('../../assets/images/fruit/w14.webp'),
+  require('../../assets/images/fruit/w15.webp'),
+  require('../../assets/images/fruit/w16.webp'),
+  require('../../assets/images/fruit/w17.webp'),
+  require('../../assets/images/fruit/w18.webp'),
+  require('../../assets/images/fruit/w19.webp'),
+  require('../../assets/images/fruit/w20.webp'),
+  require('../../assets/images/fruit/w21.webp'),
+  require('../../assets/images/fruit/w22.webp'),
+  require('../../assets/images/fruit/w23.webp'),
+  require('../../assets/images/fruit/w24.webp'),
+  require('../../assets/images/fruit/w25.webp'),
+  require('../../assets/images/fruit/w26.webp'),
+  require('../../assets/images/fruit/w27.webp'),
+  require('../../assets/images/fruit/w28.webp'),
+  require('../../assets/images/fruit/w29.webp'),
+  require('../../assets/images/fruit/w30.webp'),
+  require('../../assets/images/fruit/w31.webp'),
+  require('../../assets/images/fruit/w32.webp'),
+  require('../../assets/images/fruit/w33.webp'),
+  require('../../assets/images/fruit/w34.webp'),
+  require('../../assets/images/fruit/w35.webp'),
+  require('../../assets/images/fruit/w36.webp'),
+  require('../../assets/images/fruit/w37.webp'),
+  require('../../assets/images/fruit/w38.webp'),
+  require('../../assets/images/fruit/w39.webp'),
+  require('../../assets/images/fruit/w40.webp'),
+];
 const MF_BG = require('../../assets/images/mf-bg.webp');
 const { BABY_FACT, FRUIT, MYTH_FACT, SIZE, STAGE } = currentLang() === 'en' ? PREG_EN : PREG_AR;
 const TRI = [tr('الأول', 'First'), tr('الثاني', 'Second'), tr('الثالث', 'Third')];
@@ -81,7 +119,6 @@ export default function PregnancyHome() {
   }
 
   setItem('pregWeek', String(Math.max(4, Math.min(40, g.week))));
-  const two = L.columns(320, 2) > 1;
   const week = viewWeek ?? Math.max(4, Math.min(40, g.week));
   const i = weekIndex(week);
   const stage = STAGE.reduce((a, r) => (week >= r[0] ? r : a), STAGE[0]);
@@ -93,7 +130,7 @@ export default function PregnancyHome() {
   const picked = answer && answer.day === g.days ? answer.pick : null;
 
   const babyCard = (
-    <View style={[styles.card, styles.glass, two && { flex: 1 }]}>
+    <View style={[styles.card, styles.glass]}>
       <BabyImage week={week} days={viewWeek === null && g.week >= 4 && g.week <= 40 ? g.dayOfWeek : undefined} onPrev={week > 4 ? () => setViewWeek(week - 1) : undefined} onNext={week < 40 ? () => setViewWeek(week + 1) : undefined} />
       {viewWeek !== null && viewWeek !== Math.max(4, Math.min(40, g.week)) ? (
         <Pressable onPress={() => setViewWeek(null)} accessibilityRole="button" style={styles.backNow}>
@@ -125,7 +162,7 @@ export default function PregnancyHome() {
   );
 
   const sideCards = (
-    <View style={[{ gap: 12 }, two && { flex: 1 }]}>
+    <View style={{ gap: 12 }}>
       <View style={[styles.card, styles.glass]}>
         <View style={styles.tabs} accessibilityRole="tablist">
           {([['body', tr('جسمكِ', 'Your body')], ['tip', tr('نصيحة الأسبوع', 'Tip of the week')]] as const).map(([k, l]) => (
@@ -197,17 +234,8 @@ export default function PregnancyHome() {
             <Text style={[styles.body, { color: '#8A5A12' }]}>{tr('تجاوزتِ الموعد المتوقع بـ', 'You are past your due date by')} {-g.daysLeft} {dayWord(-g.daysLeft)}{tr('. هذا شائع، بس خلي طبيبتكِ تتابعكِ وتقرر الخطوة الجاية.', '. This is common, but let your doctor keep an eye on you and decide the next step.')}</Text>
           </View>
         ) : null}
-        {two ? (
-          <Grid minItem={320} max={2} gap={16}>
-            {babyCard}
-            {sideCards}
-          </Grid>
-        ) : (
-          <>
-            {babyCard}
-            {sideCards}
-          </>
-        )}
+        {babyCard}
+        {sideCards}
         <Text style={styles.disclaimer}>{tr('التطبيق للتوعية والمتابعة، وما يغني عن طبيبتكِ.', 'This app is for awareness and tracking, and doesn\'t replace your doctor.')}</Text>
       </ScrollView>
       <TabBar tabs={PREG_TABS} active="baby" />
@@ -251,12 +279,9 @@ function BabyImage({ week, days, onPrev, onNext }: { week: number; days?: number
 }
 
 function FruitIcon({ index }: { index: number }) {
-  const cell = 64;
   return (
     <View style={styles.fruitBox}>
-      <View style={{ width: cell, height: cell, overflow: 'hidden' }}>
-        <Image source={FRUIT_SPRITE} style={{ position: 'absolute', width: cell * 8, height: cell * 5, left: -(index % 8) * cell, top: -Math.floor(index / 8) * cell }} contentFit="fill" accessibilityLabel={FRUIT[index]} />
-      </View>
+      <Image source={FRUIT_IMG[index]} style={{ width: 92, height: 92 }} contentFit="contain" accessibilityLabel={FRUIT[index]} />
     </View>
   );
 }
@@ -349,7 +374,7 @@ const styles = StyleSheet.create({
   progressRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   card: { borderRadius: 26, padding: 12 },
   glass: { backgroundColor: 'rgba(255,255,255,0.72)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', ...shadow('#6E56A8', 0.08, 18, 5) },
-  stage: { width: '100%', aspectRatio: 666 / 320, borderRadius: 22, overflow: 'hidden', backgroundColor: '#2E1B17' },
+  stage: { width: '100%', aspectRatio: 666 / 400, minHeight: 230, maxHeight: 460, borderRadius: 22, overflow: 'hidden', backgroundColor: '#2E1B17' },
   weekBadge: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.9)' },
   beat: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E07A8E' },
   weekBadgeText: { fontFamily: F.title, fontSize: 15, color: '#5C4F86' },
@@ -358,9 +383,9 @@ const styles = StyleSheet.create({
   backNow: { alignSelf: 'center', minHeight: TOUCH.min, justifyContent: 'center', paddingHorizontal: 14 },
   backNowText: { fontFamily: F.bodySemi, fontSize: 13, color: C.lilac },
   sizeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingHorizontal: 4 },
-  fruitBox: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#F6F1FC', alignItems: 'center', justifyContent: 'center' },
+  fruitBox: { width: 110, height: 110, borderRadius: 55, backgroundColor: '#F6F1FC', alignItems: 'center', justifyContent: 'center' },
   small: { fontFamily: F.body, fontSize: 12, color: C.muted },
-  fruit: { fontFamily: F.title, fontSize: 22, color: C.plum },
+  fruit: { fontFamily: F.title, fontSize: 24, color: C.plum },
   sizeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   sizeChip: { fontFamily: F.bodyMedium, fontSize: 12, color: '#5C4F86', backgroundColor: '#F3EEFB', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: 'hidden' },
   factBox: { marginTop: 10, padding: 12, borderRadius: 18, backgroundColor: '#FFF7EE', gap: 4 },

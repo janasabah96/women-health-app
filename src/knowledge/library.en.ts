@@ -2,6 +2,8 @@
 // English text for the «اسأليني» library (src/knowledge/library.ts).
 // Same topic and node ids; only the words change: routing, levels and references stay in library.ts.
 // Keywords are lower case; a keyword of 4 letters or more also matches longer words that start with it.
+import { PF_NODES_EN, PF_TOPICS_EN } from './pregFood.en';
+
 export const EN: any = {
   disclaimer: 'This advice and guidance does not replace regular check-ups and seeing your specialist doctor.',
   topics: {
@@ -1482,3 +1484,6 @@ export const EN: any = {
     }
   },
 };
+
+Object.assign(EN.topics, PF_TOPICS_EN);
+Object.assign(EN.nodes, PF_NODES_EN);

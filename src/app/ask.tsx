@@ -15,7 +15,7 @@ type Mode = 'preg' | 'post';
 type Msg =
   | { kind: 'user'; text: string }
   | { kind: 'bot'; text: string; bold?: string; opts?: [string, string][] }
-  | { kind: 'card'; level: 0 | 1 | 2; title: string; body: string; causes: string; advice: string; ctx: string; lbl?: string };
+  | { kind: 'card'; level: 0 | 1 | 2; title: string; body: string; causes: string; advice: string; ctx: string; lbl?: string; note?: string };
 
 const TRIAL_DAYS = 1; // one free day, shared with «غذائي»; then the yearly $10 subscription
 const DAY = 864e5;
@@ -181,7 +181,7 @@ export default function Ask() {
       setMsgs(m => [...m, { kind: 'bot', text: fill(n.ask), bold: fill(n.bold), opts: n.opts }]);
       setPending(true);
     } else {
-      setMsgs(m => [...m, { kind: 'card', level: n.level, title: n.title, body: fill(n.body), causes: fill(n.causes), advice: fill(n.advice), ctx: ctx(), lbl: n.lbl }]);
+      setMsgs(m => [...m, { kind: 'card', level: n.level, title: n.title, body: fill(n.body), causes: fill(n.causes), advice: fill(n.advice), ctx: ctx(), lbl: n.lbl, note: n.note }]);
     }
   };
   const send = () => {
@@ -276,10 +276,17 @@ export default function Ask() {
               <P color={L.fg}>{m.body}</P>
               <P color={L.fg}><Text style={{ fontFamily: F.bodySemi }}>{m.lbl ?? tr('الأسباب المحتملة:', 'Possible causes:')} </Text>{m.causes}</P>
               <P color={L.fg}><Text style={{ fontFamily: F.bodySemi }}>{tr('نصائح:', 'Advice:')} </Text>{m.advice}</P>
-              <P color={L.fg} bold>🩺 {L.note}</P>
+              <P color={L.fg} bold>🩺 {m.note ?? L.note}</P>
             </View>
           );
         })}
+        {!post && !locked && !typing && msgs.length <= 2 ? (
+          <View style={styles.opts}>
+            <Pressable onPress={() => pick(tr('🍽️ الأكل بالحمل والتحضير للولادة', '🍽️ Food in pregnancy and getting ready for birth'), 'food1')} accessibilityRole="button" style={styles.opt}>
+              <Text style={styles.optText}>{tr('🍽️ الأكل بالحمل والتحضير للولادة', '🍽️ Food in pregnancy and getting ready for birth')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {typing ? <View style={styles.bot}><Text style={styles.botText}>• • •</Text></View> : null}
       </ScrollView>
 
