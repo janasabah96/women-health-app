@@ -282,7 +282,7 @@ export default function Ask() {
         })}
         {!post && !locked && !typing && msgs.length <= 2 ? (
           <View style={styles.opts}>
-            {([['🍽️ الأكل بالحمل والتحضير للولادة', '🍽️ Food in pregnancy and getting ready for birth', 'food1'], ['📚 مواضيع تفيدكِ: السفر، النوم، المزاج، الصيام، الرضاعة', '📚 Helpful topics: travel, sleep, mood, fasting, breastfeeding', 'more1']] as const).map(([ar, en, id]) => (
+            {([['🍽️ الأكل بالحمل والتحضير للولادة', '🍽️ Food in pregnancy and getting ready for birth', 'food1']] as const).map(([ar, en, id]) => (
               <Pressable key={id} onPress={() => pick(tr(ar, en), id)} accessibilityRole="button" style={styles.opt}>
                 <Text style={styles.optText}>{tr(ar, en)}</Text>
               </Pressable>
