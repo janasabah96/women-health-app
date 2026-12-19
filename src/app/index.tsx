@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Flower } from '../components/Flower';
 import { PrimaryButton } from '../components/PrimaryButton';
@@ -84,7 +84,9 @@ export default function LanguageScreen() {
         </Pressable>
 
         {open && (
-          <ScrollView style={[styles.list, { maxHeight: Math.min(330, L.height * 0.42) }]} contentContainerStyle={{ padding: 6 }}>
+          // a plain list (only the ready languages, two for now): a ScrollView here sized itself to nothing on iPad,
+          // where the card has no fixed height, so tapping «Choose your language» looked like it did nothing
+          <View style={[styles.list, { padding: 6 }]}>
             {LANGS.filter(l => isReady(l.code)).map((l, i) => {
               const sel = l.code === picked;
               const ok = isReady(l.code);
@@ -110,7 +112,7 @@ export default function LanguageScreen() {
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </View>
         )}
         <Text style={[styles.h2, { marginTop: 16 }]} nativeID="nameLabel">{picked === 'en' ? 'What\'s your name?' : 'شنو اسمكِ؟'}</Text>
         <TextInput
