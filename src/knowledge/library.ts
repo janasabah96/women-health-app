@@ -8,6 +8,7 @@
 // Levels: 0 green (mild), 1 orange (needs follow-up), 2 red (needs a prompt visit).
 // Rules: gentle wording; no medicines, doses or prescriptions: treatment is always the specialist's decision.
 import { PF_NODES, PF_TOPICS } from './pregFood';
+import { PT_NODES, PT_TOPICS } from './pregTopics';
 
 export const LIBRARY: any = {
   disclaimer: 'هذه النصائح والإرشادات لا تغني عن الفحص الدوري ومراجعة الطبيبة المختصة.',
@@ -552,5 +553,7 @@ export const LIBRARY: any = {
 };
 
 // food in pregnancy, month by month, and getting ready for birth: after the symptom topics, so a symptom always wins
-LIBRARY.topics.splice(LIBRARY.topics.findIndex((t: any) => t.mode === 'post'), 0, ...PF_TOPICS);
-Object.assign(LIBRARY.nodes, PF_NODES);
+LIBRARY.topics.splice(LIBRARY.topics.findIndex((t: any) => t.mode === 'post'), 0, ...PF_TOPICS, ...PT_TOPICS);
+Object.assign(LIBRARY.nodes, PF_NODES, PT_NODES);
+// sleep opens a small menu now (positions, insomnia, restless legs, snoring)
+LIBRARY.topics.find((t: any) => t.id === 'sleep').start = 'slp1';
