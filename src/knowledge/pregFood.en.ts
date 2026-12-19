@@ -1,4 +1,5 @@
 /* eslint-disable */
+import { tidy } from './pregFood';
 // English for pregFood.ts (same ids and option order).
 const NOTE = 'Every pregnancy is different: if you have diabetes, high blood pressure, a food allergy or another condition, your doctor will adjust this advice for you.';
 const ALWAYS = 'And the general list (raw food, unpasteurised milk and cheese, liver, high-mercury fish, alcohol) stays off the menu all pregnancy.';
@@ -7,7 +8,7 @@ const month = (n: number, weeks: string, body: string, careful: string, eat: str
 });
 
 export const PF_TOPICS_EN: any = {
-  pf_m9: { name: 'The ninth month and getting ready for birth', k: ['ninth month', '9th month', 'last month', 'last weeks', 'hospital bag', 'birth ball', 'exercise', 'exercises', 'workout', 'perineal massage', 'go to hospital', 'signs of labour', 'signs of labor'] },
+  pf_m9: { name: 'The ninth month and getting ready for birth', k: ['ninth', 'ninth month', '9th month', 'last month', 'last weeks', 'hospital bag', 'birth ball', 'exercise', 'exercises', 'workout', 'perineal massage', 'go to hospital', 'signs of labour', 'signs of labor'] },
   pf_labor: { name: 'Foods that may help labour', k: ['easier labour', 'easier labor', 'easy birth', 'natural birth', 'speed up labour', 'speed up labor', 'induce', 'dates', 'date fruit', 'pineapple', 'raspberry leaf', 'castor oil', 'evening primrose'] },
   pf_drink: { name: 'Coffee, tea and herbs in pregnancy', k: ['caffeine', 'coffee', 'tea', 'herbal', 'herbs', 'liquorice', 'licorice', 'energy drink', 'chamomile', 'anise', 'fenugreek', 'saffron', 'cola', 'soda', 'fizzy'] },
   pf_food: { name: 'Foods to avoid and foods that are fine in pregnancy', k: ['avoid', 'allowed', 'safe to eat', 'can i eat', 'can i drink', 'forbidden', 'food', 'foods', 'eat', 'eating', 'diet in pregnancy', 'nutrition', 'sushi', 'cheese', 'liver', 'mercury', 'tuna', 'fish', 'egg', 'eggs', 'raw', 'salami', 'myth', 'myths', 'eating for two', 'month'] },
@@ -98,9 +99,11 @@ export const PF_NODES_EN: any = {
     lbl: 'Hospital bag:',
     causes: 'Your medical file, test results and ID, comfortable clothes that open at the front for feeding, maternity pads, a nursing bra, a phone charger, baby clothes, nappies, a blanket and hat, and a car seat for the baby.',
     advice: 'Agree who will drive you and who will stay with you, and save your doctor\'s and hospital\'s numbers. Rest well, and learn about breastfeeding now.' },
-  m9_when: { title: 'When should you go to hospital?',
+  m9_when: { tag: null, title: 'When should you go to hospital?',
     body: 'Go to the labour ward if any of these happen:',
     lbl: 'Signs:',
     causes: 'Regular contractions that get stronger (with a first baby: about every 5 minutes for an hour), leaking fluid, bleeding, fewer baby movements, a severe headache with blurred vision, or a fever.',
     advice: 'If your baby is moving less, don\'t wait until morning: go straight away. Take your file and hospital bag.' },
 };
+
+tidy(PF_NODES_EN, 'Info 💡');
