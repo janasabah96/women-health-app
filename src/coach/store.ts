@@ -16,6 +16,8 @@ export const CK = {
   buddy: 'coachBuddy', // Buddy | null
   buddyChat: 'coachBuddyChat',
   myCode: 'coachMyCode',
+  myKey: 'coachMyKey', // this phone's secret for its ID
+  account: 'coachAccount', // { email, token, backedUp } when signed in
   reminders: 'coachReminders', // boolean
   swaps: 'coachSwaps', // { [day]: { [meal index]: meal id } }
 } as const;

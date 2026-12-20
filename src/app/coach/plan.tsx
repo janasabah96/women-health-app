@@ -10,6 +10,7 @@ import { F } from '../../lib/theme';
 import { DIET_NAME, SLOT_NAME } from '../../coach/labels';
 import { alternatives, amount, dayTargets, FOODS, highCarbDay, itemTotals, MEALS, withSwaps } from '../../coach/meals';
 import { scheduleReminders } from '../../coach/notify';
+import { useAutoBackup } from '../../coach/account';
 import { CK, useCoach } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { Bar, CICON, CoachPage, cs, Pill } from '../../coach/ui';
@@ -25,6 +26,7 @@ export default function CoachPlan() {
   const [swaps, setSwaps] = useStored<Record<string, Record<number, string>>>(CK.swaps, {});
   const [openVals, setOpenVals] = useState<string | null>(null);
   const chips = useRef<any>(null);
+  useAutoBackup();
 
   useEffect(() => {
     if (remindersScheduled || !profile) return;

@@ -31,7 +31,30 @@ export async function myCode(): Promise<string> {
   return code;
 }
 
-export const validCode = (code: string) => /^GC-[A-Z0-9]{5}$/.test(code.trim().toUpperCase());
+/** IDs: 3–15 letters (English), digits, «_», «.» or «-»; shown and stored in capitals. The first ones were GC-XXXXX. */
+export const CODE_RULE = /^[A-Z0-9][A-Z0-9_.-]{2,14}$/;
+export const normCode = (code: string) => code.trim().toUpperCase();
+export const validCode = (code: string) => CODE_RULE.test(normCode(code));
+/** pulls every ID out of a typed list ("SARA, noor_96 GC-7KQ2M") */
+export const parseCodes = (text: string) => [...new Set(text.toUpperCase().split(/[\s,،;]+/).filter(c => CODE_RULE.test(c)))];
+
+export async function setMyCode(code: string) {
+  await writeJSON(CK.myCode, normCode(code));
+}
+
+/** this phone's secret for its ID: the server only lets the phone that claimed an ID act for it */
+export async function myKey(): Promise<string> {
+  const saved = await readJSON<string | null>(CK.myKey, null);
+  if (saved) return saved;
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = new Uint8Array(32);
+  const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
+  if (c?.getRandomValues) c.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const key = Array.from(bytes, b => abc[b % abc.length]).join('');
+  await writeJSON(CK.myKey, key);
+  return key;
+}
 
 export function makeBuddy(code: string | null, lang: 'ar' | 'en'): Buddy {
   const c = code ? code.trim().toUpperCase() : 'GC-' + Array.from({ length: 5 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');

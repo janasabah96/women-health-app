@@ -6,13 +6,12 @@ import { Btn, Field, Notice } from '../../components/ui';
 import { useI18n } from '../../lib/i18n';
 import { createComp, declineComp, joinComp, type Comp } from '../../coach/api';
 import { feedText, rank, useCompetitions } from '../../coach/compete';
-import { myCode } from '../../coach/social';
+import { myCode, parseCodes } from '../../coach/social';
 import { useSteps } from '../../coach/steps';
 import { useCoach } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { Bar, CoachPage, cs, Pill } from '../../coach/ui';
 
-const CODE_RE = /GC-[A-Z0-9]{5}/g;
 const MEDAL = ['🥇', '🥈', '🥉'];
 
 /** «مسابقة المجموعة»: 24 hours of steps between friends invited by their codes, with a live board and news. */
@@ -34,7 +33,7 @@ export default function Compete() {
   if (!loaded) return null;
   if (!profile) return <Redirect href="/coach" />;
 
-  const codes = [...new Set((invites.toUpperCase().match(CODE_RE) ?? []).filter(c => c !== mine))];
+  const codes = parseCodes(invites).filter(c => c !== mine);
   const run = async (f: () => Promise<unknown>, ok: string) => {
     setBusy(true); setMsg(null);
     try { await f(); setMsg({ tone: 'ok', text: ok }); await refresh(); } catch (e) {
@@ -112,7 +111,7 @@ export default function Compete() {
         <View style={cs.card}>
           <Text style={cs.h}>{t('سوي مسابقة جديدة (٢٤ ساعة)', 'Start a new one (24 hours)')}</Text>
           <Field label={t('اسم المسابقة (اختياري)', 'Name (optional)')} value={title} onChangeText={setTitle} maxLength={40} />
-          <Field label={t('معرفات الأصدقاء (مثلاً GC-7KQ2M، GC-AB12C)', 'Friends’ codes (e.g. GC-7KQ2M, GC-AB12C)')} value={invites} onChangeText={setInvites} autoCapitalize="characters" multiline />
+          <Field label={t('معرفات الأصدقاء (مثلاً SARA_22، NOOR)', 'Friends’ IDs (e.g. SARA_22, NOOR)')} value={invites} onChangeText={setInvites} autoCapitalize="characters" multiline />
           {codes.length ? <View style={cs.wrap}>{codes.map(c => <Pill key={c} text={c} bg={K.lilacSoft} />)}</View> : null}
           <Btn label={t(codes.length ? `ابدي وادعي ${codes.length}` : 'ابدي المسابقة', codes.length ? `Start and invite ${codes.length}` : 'Start')} color={K.indigo} disabled={busy || !mine} onPress={create} />
           <Text style={cs.small}>{t(`معرفج: ${mine}. كل ما واحد يعبر ٥٠٠٠ خطوة يوصل إشعار للمجموعة باسمه.`, `Your code: ${mine}. Each time someone passes 5,000 steps the group gets a notification with their name.`)}</Text>

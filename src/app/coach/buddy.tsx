@@ -1,11 +1,12 @@
 import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Grid } from '../../components/Grid';
 import { Btn, Field, Icon, Notice, ui } from '../../components/ui';
 import { useI18n } from '../../lib/i18n';
 import { useStored } from '../../lib/store';
 import { F } from '../../lib/theme';
+import { MyCode } from '../../coach/MyCode';
 import { buddySteps, makeBuddy, myCode, UNLOCK, validCode, type Buddy } from '../../coach/social';
 import { HEALTH_NAME } from '../../coach/health';
 import { IS_DEMO, useSteps } from '../../coach/steps';
@@ -34,7 +35,7 @@ export default function CoachBuddy() {
   const theirs = buddy ? buddySteps(buddy, now) : 0;
   const n = (x: number) => x.toLocaleString(lang === 'ar' ? 'ar-IQ' : 'en-US');
   const connect = (c: string | null) => {
-    if (c !== null && !validCode(c)) return setErr(t('المعرف يبدي بـ GC- وبعده ٥ حروف أو أرقام', 'The code starts with GC- followed by 5 letters or numbers'));
+    if (c !== null && !validCode(c)) return setErr(t('المعرف من ٣ لـ ١٥ حرف إنكليزي أو رقم', 'An ID is 3 to 15 English letters or digits'));
     if (c && c.trim().toUpperCase() === mine) return setErr(t('هذا معرفج انتِ 😄', 'That’s your own code 😄'));
     setErr('');
     setBuddy(makeBuddy(c, lang));
@@ -112,22 +113,16 @@ export default function CoachBuddy() {
           ) : (
             <>
               <Text style={cs.h}>{t('التزمي ويا رفيقة', 'Commit with a buddy')}</Text>
-              <Text style={cs.p}>{t('دخلي معرف صديقتج، أو خلي التطبيق يربطج ويا وحدة عشوائية تشاركين وياها الخطوات والوجبات.', 'Enter your friend’s code, or let the app match you with someone to share steps and meals.')}</Text>
+              <Text style={cs.p}>{t('دخلي معرف صديقتج، أو خلي التطبيق يربطج ويا صديق عشوائي تشاركين وياها الخطوات والوجبات.', 'Enter your friend’s code, or let the app match you with someone to share steps and meals.')}</Text>
               <View style={ui.rowWrap}>
-                <Field label={t('معرف صديقتج', 'Your friend’s code')} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="GC-XXXXX" maxLength={8} />
+                <Field label={t('معرف صديقتج', 'Your friend’s code')} value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="SARA_22" maxLength={15} />
                 <Btn label={t('ربط', 'Connect')} color={K.indigo} onPress={() => connect(code)} style={{ minWidth: 90 }} />
               </View>
-              <Btn kind="soft" label={t('ربطني بوحدة عشوائية 🎲', 'Match me with someone 🎲')} onPress={() => connect(null)} />
+              <Btn kind="soft" label={t('صديق عشوائي 🎲', 'Random friend 🎲')} onPress={() => connect(null)} />
               {err ? <Notice tone="warn" title={err} /> : null}
             </>
           )}
-          <View style={[cs.row, styles.code]}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={cs.small}>{t('معرفي', 'My code')}</Text>
-              <Text style={styles.codeText} selectable>{mine}</Text>
-            </View>
-            <Btn kind="soft" label={t('شاركيه', 'Share')} onPress={() => Share.share({ message: t(`تعالي نلتزم سوا بمدربي اليومي! معرفي: ${mine}`, `Let’s commit together on My Daily Coach! My code: ${mine}`) })} />
-          </View>
+          <MyCode onChange={setMine} />
         </View>
       </Grid>
 

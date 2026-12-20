@@ -44,7 +44,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/nutrition/*.test.mjs src/lib/*.test.mjs src/coach/*.test.mjs"
+    "test": "node --test src/nutrition/*.test.mjs src/lib/*.test.mjs src/coach/*.test.mjs server/*.test.mjs"
   },
   "private": true
 }

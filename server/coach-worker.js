@@ -5,6 +5,10 @@
 //  - POST /comp/create     a 24-hour step competition, inviting codes
 //  - POST /comp/join       accept an invitation
 //  - GET  /comps?code=…    her competitions: members, steps, feed of milestones
+//  - GET  /code/check?code=…  is this ID free?      POST /code/rename  change her ID (unique app-wide)
+//  - GET  /profile?code=…  competitions played and won since she started
+//  - POST /account/register | /account/login | /account/backup   email + password, a copy of her saved data
+// Every write for an ID needs the secret key of the phone that first claimed it (or of an account signed in to it).
 // Competition data lives in one SQLite-backed Durable Object ("Hub"). Deploy: scripts/deploy-coach-api.sh
 import { DurableObject } from 'cloudflare:workers';
 
@@ -14,7 +18,27 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
-const CODE = /^GC-[A-Z0-9]{5}$/;
+/** IDs: 3–15 letters, digits, «_», «.» or «-», stored in capitals (the first ones were GC-XXXXX) */
+const CODE = /^[A-Z0-9][A-Z0-9_.-]{2,14}$/;
+const KEY = /^[A-Za-z0-9]{20,64}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
+const enc = new TextEncoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const randomId = (n, alpha = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789') => {
+  const bytes = crypto.getRandomValues(new Uint8Array(n));
+  return Array.from(bytes, b => alpha[b % alpha.length]).join('');
+};
+/** PBKDF2-SHA256, 100 000 rounds (the most Workers allow) */
+async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, key, 256));
+}
+function sameText(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 const MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.2-11b-vision-instruct'];
 
 const MEAL_PROMPT = `You are a precise dietitian looking at a photo of a meal.
@@ -86,7 +110,8 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS feed (id INTEGER PRIMARY KEY AUTOINCREMENT, comp TEXT, t INTEGER, kind TEXT, code TEXT, steps INTEGER);
     `);
     // last accepted count per person, for the plausibility check
-    for (const col of ['steps INTEGER DEFAULT 0', 'last_at INTEGER DEFAULT 0']) {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS accounts (email TEXT PRIMARY KEY, salt TEXT, hash TEXT, code TEXT, token TEXT, data TEXT, updated INTEGER, fails INTEGER DEFAULT 0, locked INTEGER DEFAULT 0)');
+    for (const col of ['steps INTEGER DEFAULT 0', 'last_at INTEGER DEFAULT 0', 'key TEXT']) {
       try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
     }
   }
@@ -121,16 +146,119 @@ export class Hub extends DurableObject {
     return u && now - u.last_at < 20 * 3600_000 ? u.steps : 0;
   }
 
+  /**
+   * Is this phone allowed to act for this ID? The first phone to use an ID claims it with its key;
+   * after that only that key (or one signed in to the same account) works.
+   */
+  owns(code, key) {
+    if (!KEY.test(String(key || ''))) return false;
+    const u = this.sql.exec('SELECT key FROM users WHERE code = ?', code).toArray()[0];
+    if (u && u.key) return sameText(u.key, key);
+    this.sql.exec('INSERT INTO users (code, name, updated, key) VALUES (?, ?, ?, ?) ON CONFLICT(code) DO UPDATE SET key = excluded.key', code, code, Date.now(), key);
+    return true;
+  }
+
+  wins(code, now) {
+    const row = this.sql.exec(`SELECT COUNT(*) AS played,
+        SUM(CASE WHEN m.steps > 0 AND m.steps >= (SELECT MAX(x.steps) FROM members x WHERE x.comp = c.id AND x.status = 'joined') THEN 1 ELSE 0 END) AS won
+      FROM comps c JOIN members m ON m.comp = c.id WHERE m.code = ? AND m.status = 'joined' AND c.ends < ?`, code, now).toArray()[0];
+    const live = this.sql.exec("SELECT COUNT(*) AS n FROM comps c JOIN members m ON m.comp = c.id WHERE m.code = ? AND m.status = 'joined' AND c.ends >= ?", code, now).toArray()[0];
+    return { played: row ? row.played || 0 : 0, won: row ? row.won || 0 : 0, live: live ? live.n : 0 };
+  }
+
+  async account(path, body, now) {
+    const email = String(body.email || '').trim().toLowerCase();
+    if (path === '/account/backup') {
+      const token = String(body.token || '');
+      const acc = token.length >= 32 ? this.sql.exec('SELECT email FROM accounts WHERE token = ?', token).toArray()[0] : null;
+      if (!acc) return json({ error: 'signed out' }, 401);
+      const data = JSON.stringify(body.data || {});
+      if (data.length > 400000) return json({ error: 'too big' }, 413);
+      this.sql.exec('UPDATE accounts SET data = ?, updated = ? WHERE email = ?', data, now, acc.email);
+      return json({ ok: true, updated: now });
+    }
+    if (!EMAIL.test(email)) return json({ error: 'bad email' }, 400);
+    const password = String(body.password || '');
+    if (password.length < 8 || password.length > 200) return json({ error: 'weak password' }, 400);
+
+    if (path === '/account/register') {
+      const code = String(body.code || '').toUpperCase();
+      if (!CODE.test(code) || !this.owns(code, body.key)) return json({ error: 'not your code' }, 403);
+      if (this.sql.exec('SELECT 1 FROM accounts WHERE email = ?', email).toArray().length) return json({ error: 'email taken' }, 409);
+      const salt = randomId(16), token = randomId(40);
+      const data = JSON.stringify(body.data || {});
+      if (data.length > 400000) return json({ error: 'too big' }, 413);
+      this.sql.exec('INSERT INTO accounts (email, salt, hash, code, token, data, updated) VALUES (?, ?, ?, ?, ?, ?, ?)', email, salt, await hashPassword(password, salt), code, token, data, now);
+      return json({ ok: true, token, updated: now });
+    }
+
+    if (path === '/account/login') {
+      const acc = this.sql.exec('SELECT * FROM accounts WHERE email = ?', email).toArray()[0];
+      if (acc && acc.locked > now) return json({ error: 'locked', until: acc.locked }, 429);
+      if (!acc || !sameText(await hashPassword(password, acc.salt), acc.hash)) {
+        if (acc) {
+          const fails = (acc.fails || 0) + 1;
+          this.sql.exec('UPDATE accounts SET fails = ?, locked = ? WHERE email = ?', fails >= 5 ? 0 : fails, fails >= 5 ? now + 15 * 60000 : 0, email);
+        }
+        return json({ error: 'wrong email or password' }, 401);
+      }
+      const token = randomId(40);
+      this.sql.exec('UPDATE accounts SET token = ?, fails = 0, locked = 0 WHERE email = ?', token, email);
+      const u = this.sql.exec('SELECT key FROM users WHERE code = ?', acc.code).toArray()[0];
+      return json({ ok: true, token, code: acc.code, key: u ? u.key : null, data: JSON.parse(acc.data || '{}'), updated: acc.updated });
+    }
+    return json({ error: 'not found' }, 404);
+  }
+
   async fetch(req) {
     const url = new URL(req.url);
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
     const now = Date.now();
+    if (url.pathname.startsWith('/account/') && req.method === 'POST') return this.account(url.pathname, body, now);
     const code = String(body.code || url.searchParams.get('code') || '').toUpperCase();
     if (!CODE.test(code)) return json({ error: 'bad code' }, 400);
 
+    if (url.pathname === '/code/check') {
+      return json({ free: !this.sql.exec('SELECT 1 FROM users WHERE code = ?', code).toArray().length });
+    }
+
+    if (url.pathname === '/profile') {
+      return json({ code, name: this.name(code), ...this.wins(code, now) });
+    }
+
+    if (url.pathname === '/comps') {
+      const since = now - 48 * 3600_000;
+      const comps = this.sql.exec('SELECT c.*, m.status AS my FROM comps c JOIN members m ON m.comp = c.id WHERE m.code = ? AND c.ends > ? ORDER BY c.ends DESC LIMIT 10', code, since).toArray();
+      return json({
+        now,
+        comps: comps.map(c => ({
+          id: c.id, name: c.name, owner: c.owner, ownerName: this.name(c.owner), starts: c.starts, ends: c.ends, my: c.my,
+          members: this.sql.exec('SELECT code, status, steps FROM members WHERE comp = ? ORDER BY steps DESC', c.id).toArray().map(m => ({ ...m, name: this.name(m.code) })),
+          feed: this.sql.exec('SELECT id, t, kind, code, steps FROM feed WHERE comp = ? ORDER BY id DESC LIMIT 40', c.id).toArray().map(f => ({ ...f, name: this.name(f.code) })),
+        })),
+      });
+    }
+    // everything below changes data for this ID: only its own phone may do it
+    if (req.method !== 'POST' || !this.owns(code, body.key)) return json({ error: 'not your code' }, 403);
+
+    if (url.pathname === '/code/rename') {
+      const to = String(body.to || '').trim().toUpperCase();
+      if (!CODE.test(to)) return json({ error: 'bad code' }, 400);
+      if (to === code) return json({ ok: true, code });
+      if (this.sql.exec('SELECT 1 FROM users WHERE code = ?', to).toArray().length) return json({ error: 'taken' }, 409);
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec('UPDATE users SET code = ? WHERE code = ?', to, code);
+        this.sql.exec('UPDATE OR REPLACE members SET code = ? WHERE code = ?', to, code);
+        this.sql.exec('UPDATE comps SET owner = ? WHERE owner = ?', to, code);
+        this.sql.exec('UPDATE feed SET code = ? WHERE code = ?', to, code);
+        this.sql.exec('UPDATE accounts SET code = ? WHERE code = ?', to, code);
+      });
+      return json({ ok: true, code: to });
+    }
+
     if (url.pathname === '/user') {
       const name = String(body.name || '').trim().slice(0, 30) || code;
-      this.sql.exec('INSERT INTO users (code, name, updated) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET name = excluded.name, updated = excluded.updated', code, name, now);
+      this.sql.exec('UPDATE users SET name = ?, updated = ? WHERE code = ?', name, now, code);
       return json({ ok: true });
     }
 
@@ -177,18 +305,6 @@ export class Hub extends DurableObject {
       return json({ ok: true });
     }
 
-    if (url.pathname === '/comps') {
-      const since = now - 48 * 3600_000;
-      const comps = this.sql.exec('SELECT c.*, m.status AS my FROM comps c JOIN members m ON m.comp = c.id WHERE m.code = ? AND c.ends > ? ORDER BY c.ends DESC LIMIT 10', code, since).toArray();
-      return json({
-        now,
-        comps: comps.map(c => ({
-          id: c.id, name: c.name, owner: c.owner, ownerName: this.name(c.owner), starts: c.starts, ends: c.ends, my: c.my,
-          members: this.sql.exec('SELECT code, status, steps FROM members WHERE comp = ? ORDER BY steps DESC', c.id).toArray().map(m => ({ ...m, name: this.name(m.code) })),
-          feed: this.sql.exec('SELECT id, t, kind, code, steps FROM feed WHERE comp = ? ORDER BY id DESC LIMIT 40', c.id).toArray().map(f => ({ ...f, name: this.name(f.code) })),
-        })),
-      });
-    }
     return json({ error: 'not found' }, 404);
   }
 }
