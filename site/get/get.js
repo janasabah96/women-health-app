@@ -17,10 +17,18 @@
     try { fetch('/api/ev', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: 'install', p: android ? 'home-android' : 'home-pc' }) }); } catch (x) {}
   });
 
-  if (android) {
+  if (android && inApp) {
+    go.textContent = '⬇️ ثبّتي التطبيق';
+    sub.textContent = 'إذا ما انفتح كروم: دوسي ⋮ فوگ ← «فتح في Chrome»';
+    alt.hidden = false;
+  } else if (android) {
     go.textContent = '⬇️ ثبّتي التطبيق';
     sub.textContent = 'ضغطة وحدة وينزل على شاشتكِ';
     alt.hidden = false;
+  } else if (ios && inApp) {
+    // Instagram / Facebook on iPhone can't add apps to the home screen: Safari can
+    go.textContent = '🧭 افتحي بسفاري';
+    sub.textContent = 'إذا ما انفتح: دوسي ••• فوگ ← «فتح في متصفح خارجي»';
   } else if (ios) {
     sub.textContent = 'حتى تصير أيقونة: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»';
   }
