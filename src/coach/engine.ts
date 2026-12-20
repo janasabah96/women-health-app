@@ -14,7 +14,9 @@ export type Sex = 'f' | 'm';
 /** what she or he trains with: body weight, light dumbbells, or a gym with heavy weights */
 export type Equipment = 'none' | 'light' | 'heavy';
 export type Activity = 'sedentary' | 'light' | 'moderate' | 'active' | 'athlete';
-export type DietType = 'keto' | 'lowcarb' | 'calorie';
+export type DietType = 'keto' | 'lowcarb' | 'calorie' | 'carbcycle' | 'carnivore';
+/** the order the diets are listed in */
+export const DIETS: DietType[] = ['keto', 'lowcarb', 'calorie', 'carbcycle', 'carnivore'];
 export type Condition =
   | 'prediabetes' | 'diabetes1' | 'diabetes2' | 'pcos' | 'hypothyroid' | 'hypertension' | 'heart'
   | 'kidney' | 'liver' | 'gout' | 'anemia' | 'pregnant' | 'breastfeeding' | 'eating';
@@ -107,6 +109,8 @@ export interface DietAdvice {
   reasons: string[];
   /** why keto is not offered, when it is not */
   ketoBlocked: string[];
+  /** why the meat-only diet is not offered, when it is not */
+  carnivoreBlocked: string[];
 }
 
 export function adviseDiet(p: Profile): DietAdvice {
@@ -120,9 +124,16 @@ export function adviseDiet(p: Profile): DietAdvice {
   for (const s of ['sleeve', 'bypass', 'gallbladder'] as Surgery[]) if (p.surgeries.includes(s)) ketoBlocked.push(s);
 
   const lowcarbBlocked = has(p.conditions, 'pregnant', 'eating', 'kidney') || p.goal === 'gain' || p.age < 18;
+  // carb cycling: low-carb days with higher-carb days between; fine for gaining too
+  const cycleBlocked = has(p.conditions, 'pregnant', 'eating', 'kidney', 'diabetes1') || p.age < 18;
+  // carnivore (meat, fish, eggs, dairy): the same medical limits as keto, plus high cholesterol risk with the heart
+  const carnivoreBlocked = ketoBlocked.filter(k => k !== 'goal' && k !== 'bmi');
+  if (has(p.conditions, 'hypertension') && !carnivoreBlocked.includes('heart')) carnivoreBlocked.push('heart');
   const allowed: DietType[] = ['calorie'];
   if (!lowcarbBlocked) allowed.unshift('lowcarb');
   if (!ketoBlocked.length) allowed.unshift('keto');
+  if (!cycleBlocked) allowed.push('carbcycle');
+  if (!carnivoreBlocked.length) allowed.push('carnivore');
 
   const reasons: string[] = [];
   let recommended: DietType = 'calorie';
@@ -143,7 +154,7 @@ export function adviseDiet(p: Profile): DietAdvice {
     reasons.push('balanced');
   }
   if (has(p.conditions, 'diabetes1', 'diabetes2') && recommended !== 'calorie') reasons.push('meds');
-  return { recommended, allowed, reasons, ketoBlocked };
+  return { recommended, allowed, reasons, ketoBlocked, carnivoreBlocked };
 }
 
 export interface Targets {
@@ -161,6 +172,8 @@ export interface Targets {
   carbs: number;
   fat: number;
   fiber: number;
+  /** carb cycling only: the carbs and fat of a high-carb day and of a low-carb day (same calories and protein) */
+  cycle?: { high: { carbs: number; fat: number }; low: { carbs: number; fat: number } };
   waterMl: number;
   steps: number;
   /** expected change per week in kg (negative when losing) */
@@ -226,11 +239,17 @@ export function computeTargets(p: Profile): Targets {
   let protein = Math.round(refKg * perKg);
   if (has(p.surgeries, 'sleeve', 'bypass')) protein = Math.max(protein, 70);
   protein = Math.min(protein, Math.round((kcal * 0.35) / 4));
+  // carnivore: animal foods carry protein with their fat, so the day is protein-heavy by nature
+  if (diet === 'carnivore') protein = Math.max(protein, Math.round((kcal * 0.3) / 4));
 
   let carbs: number;
+  const lowCarbs = Math.min(130, Math.max(90, Math.round((kcal * 0.25) / 4)));
+  const highCarbs = Math.round((kcal * (goal === 'gain' ? 0.5 : 0.45)) / 4);
   if (diet === 'keto') carbs = 30;
-  else if (diet === 'lowcarb') carbs = Math.min(130, Math.max(90, Math.round((kcal * 0.25) / 4)));
-  else carbs = Math.round((kcal * (goal === 'gain' ? 0.5 : 0.45)) / 4);
+  else if (diet === 'carnivore') carbs = 15; // only what eggs and dairy carry
+  else if (diet === 'lowcarb') carbs = lowCarbs;
+  else if (diet === 'carbcycle') carbs = Math.round((lowCarbs + highCarbs) / 2);
+  else carbs = highCarbs;
 
   let fat = Math.round((kcal - protein * 4 - carbs * 4) / 9);
   // fat stays at least 20 % of the day: take the room from carbs
@@ -240,6 +259,14 @@ export function computeTargets(p: Profile): Targets {
     carbs = Math.round((kcal - protein * 4 - fat * 9) / 4);
   }
   kcal = protein * 4 + carbs * 4 + fat * 9; // exact sum, so the plan adds up
+  let cycle: Targets['cycle'];
+  if (diet === 'carbcycle') {
+    const day = (c: number) => {
+      const f = Math.max(minFat, Math.round((kcal - protein * 4 - c * 4) / 9));
+      return { carbs: Math.round((kcal - protein * 4 - f * 9) / 4), fat: f };
+    };
+    cycle = { high: day(Math.min(highCarbs, carbs * 2 - lowCarbs)), low: day(lowCarbs) };
+  }
 
   const weeklyKg = Math.round(((kcal - tdee) * 7 / KCAL_PER_KG) * 100) / 100;
   let weeks: number | null = null;
@@ -263,7 +290,8 @@ export function computeTargets(p: Profile): Targets {
     protein,
     carbs,
     fat,
-    fiber: diet === 'keto' ? 20 : 25,
+    fiber: diet === 'carnivore' ? 0 : diet === 'keto' ? 20 : 25,
+    cycle,
     waterMl: round(Math.min(3500, Math.max(2000, p.weightKg * 35)), 250),
     steps: STEP_GOAL[p.activity],
     weeklyKg,

@@ -1,12 +1,13 @@
 // Her numbers and the coach's advice: BMI, body ratios, which diet and why, calories and macros, how fast and how long.
 // Used right after the info steps (with the "make my plan" button) and as the «ملفي» tab.
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Grid } from '../components/Grid';
 import { Notice } from '../components/ui';
 import { useI18n } from '../lib/i18n';
+import { TOUCH } from '../lib/layout';
 import { F } from '../lib/theme';
-import type { DietType } from './engine';
+import { DIETS, type DietType } from './engine';
 import { BMI_NAME, DIET_DESC, DIET_NAME, FLAG, KETO_BLOCK, REASON } from './labels';
 import type { CoachProfile } from './store';
 import { K } from './theme';
@@ -23,6 +24,7 @@ export function ResultView({ profile, targets, onDiet, footer }: { profile: Coac
   const bmiPos = Math.max(0, Math.min(1, (tg.bmi - 15) / 30));
   const r = tg.ratios;
   const dn = DIET_NAME();
+  const [open, setOpen] = useState(false);
   const change = tg.weeklyKg === 0 ? t('ثابت', 'steady') : `${tg.weeklyKg > 0 ? '+' : '−'}${n(Math.abs(tg.weeklyKg))} ${t('كغ', 'kg')}`;
 
   return (
@@ -32,58 +34,71 @@ export function ResultView({ profile, targets, onDiet, footer }: { profile: Coac
         return <Notice key={f.code} tone={f.level === 'stop' ? 'warn' : 'note'} title={title} body={body} />;
       })}
 
-      <Grid minItem={300} max={2} gap={12}>
-        <View style={cs.card}>
-          <Text style={cs.h}>{t('مؤشر كتلة الجسم (BMI)', 'Body mass index (BMI)')}</Text>
+      <Grid minItem={260} max={3} gap={10}>
+        <View style={[cs.card, styles.compact]}>
           <View style={cs.row}>
+            <Text style={[cs.small, { flex: 1 }]}>{t('مؤشر كتلة الجسم', 'BMI')}</Text>
             <Text style={styles.big}>{n(tg.bmi)}</Text>
-            <Text style={[cs.p, { flex: 1 }]}>{BMI_NAME()[tg.bmiClass]}</Text>
           </View>
           <View style={styles.scale} accessibilityElementsHidden>
             {BANDS.map(([w, c], i) => <View key={i} style={{ flex: w, backgroundColor: c }} />)}
             <View style={[styles.marker, { [lang === 'ar' ? 'right' : 'left']: `${bmiPos * 100}%` }]} />
           </View>
-          <Text style={cs.small}>{t(`الوزن الصحي لطولج: ${n(tg.healthy[0])}–${n(tg.healthy[1])} كغ`, `Healthy weight for your height: ${tg.healthy[0]}–${tg.healthy[1]} kg`)}</Text>
+          <Text style={cs.small}>{BMI_NAME()[tg.bmiClass]} · {t(`الصحي: ${n(tg.healthy[0])}–${n(tg.healthy[1])} كغ`, `Healthy: ${tg.healthy[0]}–${tg.healthy[1]} kg`)}</Text>
         </View>
 
-        <View style={cs.card}>
-          <Text style={cs.h}>{t('شكل الجسم ودهون البطن', 'Body shape and belly fat')}</Text>
+        <View style={[cs.card, styles.compact]}>
+          <Text style={cs.small}>{t('شكل الجسم ودهون البطن', 'Body shape and belly fat')}</Text>
           {r.whr == null && r.whtr == null ? (
-            <Text style={cs.p}>{t('ضيفي قياس الخصر والأرداف حتى أحسبلج نسبة دهون البطن.', 'Add your waist and hip measurements and I’ll work out your belly-fat ratio.')}</Text>
+            <Text style={cs.small}>{t('ضيفي قياس الخصر والأرداف حتى أحسبها.', 'Add waist and hips to work it out.')}</Text>
           ) : (
-            <>
-              {r.whr != null ? <Text style={cs.p}>{t('الخصر ÷ الأرداف: ', 'Waist ÷ hips: ')}<Text style={styles.strong}>{n(r.whr)}</Text>{r.whrRisk ? t(' (أعلى من ٠٫٨٥: دهون بطن)', ' (above 0.85: belly fat)') : t(' (ممتاز)', ' (good)')}</Text> : null}
-              {r.whtr != null ? <Text style={cs.p}>{t('الخصر ÷ الطول: ', 'Waist ÷ height: ')}<Text style={styles.strong}>{n(r.whtr)}</Text>{r.whtrRisk ? t(' (أعلى من ٠٫٥: نركز على البطن)', ' (above 0.5: we’ll target the belly)') : t(' (ممتاز)', ' (good)')}</Text> : null}
-            </>
+            <View style={cs.wrap}>
+              {r.whr != null ? <Ratio label={t('خصر ÷ أرداف', 'Waist ÷ hips')} value={n(r.whr)} risk={!!r.whrRisk} /> : null}
+              {r.whtr != null ? <Ratio label={t('خصر ÷ طول', 'Waist ÷ height')} value={n(r.whtr)} risk={!!r.whtrRisk} /> : null}
+            </View>
           )}
-          {profile.measures.chest || profile.measures.arm ? (
-            <Text style={cs.small}>{t('سجلت قياساتج؛ عيدي القياس كل أسبوعين من «ملفي» حتى نشوف الفرق.', 'Your measurements are saved; measure again every two weeks from Profile to see the change.')}</Text>
-          ) : null}
+        </View>
+
+        <View style={[cs.card, styles.compact, { backgroundColor: K.vanilla }]}>
+          <View style={cs.row}>
+            <Text style={[cs.small, { flex: 1 }]}>{t('الحمية اللي تناسبج أكثر', 'The diet that suits you best')}</Text>
+            <Text style={styles.diet}>{dn[tg.advice.recommended]} ⭐</Text>
+          </View>
+          {tg.advice.reasons.slice(0, 2).map(x => <Text key={x} style={cs.small}>• {REASON()[x]}</Text>)}
         </View>
       </Grid>
 
-      <View style={[cs.card, { backgroundColor: K.vanilla }]}>
-        <Text style={cs.small}>{t('الحمية اللي تناسبج أكثر', 'The diet that suits you best')}</Text>
-        <Text style={styles.diet}>{dn[tg.advice.recommended]}</Text>
-        {tg.advice.reasons.map(x => <Text key={x} style={cs.p}>• {REASON()[x]}</Text>)}
-        {tg.advice.ketoBlocked.length && profile.goal === 'lose' ? (
-          <Text style={cs.small}>{t('ما أنصحج بالكيتو بسبب: ', 'I don’t advise keto because of: ')}{tg.advice.ketoBlocked.map(k => KETO_BLOCK()[k]).filter(Boolean).join(t('، ', ', '))}</Text>
+      <View style={{ gap: 6 }}>
+        <Text style={cs.h}>{t('اختاري نظامج', 'Choose your plan')}</Text>
+        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+          accessibilityLabel={t(`النظام: ${dn[tg.diet]}`, `Plan: ${dn[tg.diet]}`)} style={styles.select}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={cs.h}>{dn[tg.diet]}{tg.diet === tg.advice.recommended ? ' ⭐' : ''}</Text>
+            <Text style={cs.small}>{DIET_DESC()[tg.diet]}</Text>
+          </View>
+          <Text style={styles.caret}>{open ? '▴' : '▾'}</Text>
+        </Pressable>
+        {open ? (
+          <View style={styles.menu}>
+            {DIETS.map(d => {
+              const allowed = tg.advice.allowed.includes(d);
+              const on = tg.diet === d;
+              const why = d === 'keto' ? tg.advice.ketoBlocked : d === 'carnivore' ? tg.advice.carnivoreBlocked : [];
+              const whyText = why.map(k => KETO_BLOCK()[k]).filter(Boolean).join(t('، ', ', '));
+              return (
+                <Pressable key={d} disabled={!allowed} onPress={() => { setOpen(false); onDiet(d); }} accessibilityRole="radio"
+                  accessibilityState={{ selected: on, disabled: !allowed }} style={[styles.item, on && styles.itemOn, !allowed && { opacity: 0.5 }]}>
+                  <Text style={[cs.h, { flex: 1 }, on && { color: K.white }]}>{dn[d]}{d === tg.advice.recommended ? ' ⭐' : ''}</Text>
+                  {!allowed ? <Text style={[cs.small, { flexShrink: 1 }]}>{whyText ? t(`ما يناسب: ${whyText}`, `Not for you: ${whyText}`) : t('ما يناسب حالتج', 'Not suitable for you')}</Text> : on ? <Text style={[cs.h, { color: K.white }]}>✓</Text> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {tg.diet === 'carbcycle' && tg.cycle ? (
+          <Text style={cs.small}>{t(`الأيام الفردية نشويات قليلة (${tg.cycle.low.carbs} غ) والزوجية أعلى (${tg.cycle.high.carbs} غ).`, `Odd days low carb (${tg.cycle.low.carbs} g), even days higher (${tg.cycle.high.carbs} g).`)}</Text>
         ) : null}
       </View>
-
-      <Text style={cs.h}>{t('اختاري نظامج', 'Choose your plan')}</Text>
-      <Grid minItem={240} max={3} gap={10}>
-        {(['keto', 'lowcarb', 'calorie'] as DietType[]).map(d => {
-          const allowed = tg.advice.allowed.includes(d);
-          const on = tg.diet === d;
-          return (
-            <Pressable key={d} disabled={!allowed} onPress={() => onDiet(d)} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: !allowed }} style={[styles.opt, on && styles.optOn, !allowed && { opacity: 0.45 }]}>
-              <Text style={[cs.h, on && { color: K.white }]}>{dn[d]}{d === tg.advice.recommended ? ' ⭐' : ''}</Text>
-              <Text style={[cs.small, on && { color: K.white }]}>{allowed ? DIET_DESC()[d] : t('ما يناسب حالتج', 'Not suitable for you')}</Text>
-            </Pressable>
-          );
-        })}
-      </Grid>
 
       <View style={cs.card}>
         <Text style={cs.h}>{t('سعراتج اليومية', 'Your daily calories')}</Text>
@@ -93,9 +108,9 @@ export function ResultView({ profile, targets, onDiet, footer }: { profile: Coac
           <Stat label={t('بالأسبوع', 'Per week')} value={change} sub={tg.weeks ? t(`توصلين هدفج بحدود ${n(tg.weeks)} أسبوع`, `You reach your goal in about ${tg.weeks} weeks`) : undefined} tone={K.lilacSoft} />
         </View>
         <Macro label={t('بروتين', 'Protein')} g={tg.protein} kcal={tg.kcal} per={4} color={K.indigo} />
-        <Macro label={tg.diet === 'keto' ? t('كارب صافي', 'Net carbs') : t('كاربوهيدرات', 'Carbs')} g={tg.carbs} kcal={tg.kcal} per={4} color={K.butter} />
+        <Macro label={tg.diet === 'keto' || tg.diet === 'carnivore' ? t('كارب صافي', 'Net carbs') : tg.diet === 'carbcycle' ? t('كارب (معدل)', 'Carbs (average)') : t('كاربوهيدرات', 'Carbs')} g={tg.carbs} kcal={tg.kcal} per={4} color={K.butter} />
         <Macro label={t('دهون', 'Fat')} g={tg.fat} kcal={tg.kcal} per={9} color={K.lilacDeep} />
-        <Text style={cs.small}>{t(`مي: ${n(tg.waterMl / 1000)} لتر باليوم · خطوات: ${n(tg.steps)} · ${tg.meals} وجبات`, `Water: ${tg.waterMl / 1000} L a day · Steps: ${tg.steps} · ${tg.meals} meals`)}</Text>
+        <Text style={cs.small}>{t(`خطوات: ${n(tg.steps)} باليوم · ${tg.meals} وجبات`, `Steps: ${tg.steps} a day · ${tg.meals} meals`)}</Text>
       </View>
 
       {tg.flags.filter(f => f.level === 'info').map(f => {
@@ -104,6 +119,16 @@ export function ResultView({ profile, targets, onDiet, footer }: { profile: Coac
       })}
       {footer}
       <Text style={[cs.small, { textAlign: 'center' }]}>{t('الحسابات: BMI منظمة الصحة العالمية، معادلة Mifflin-St Jeor. تقديرية وما تغني عن الطبيب.', 'Based on WHO BMI and the Mifflin-St Jeor equation. Estimates only; not a substitute for your doctor.')}</Text>
+    </View>
+  );
+}
+
+function Ratio({ label, value, risk }: { label: string; value: string; risk: boolean }) {
+  const { t } = useI18n();
+  return (
+    <View style={[styles.ratio, { backgroundColor: risk ? '#F9E1E4' : '#E6F2E4' }]}>
+      <Text style={cs.small}>{label}</Text>
+      <Text style={styles.strong}>{value} {risk ? t('· دهون بطن', '· belly fat') : t('· ممتاز', '· good')}</Text>
     </View>
   );
 }
@@ -124,11 +149,16 @@ function Macro({ label, g, kcal, per, color }: { label: string; g: number; kcal:
 }
 
 const styles = StyleSheet.create({
-  big: { fontFamily: F.title, fontSize: 40, lineHeight: 54, color: K.ink },
+  big: { fontFamily: F.title, fontSize: 26, lineHeight: 36, color: K.ink },
+  compact: { padding: 12, gap: 6, borderRadius: 20 },
+  ratio: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, flexShrink: 1 },
+  select: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH.min, borderRadius: 18, padding: 12, backgroundColor: 'rgba(255,255,255,0.9)', borderWidth: 1.5, borderColor: K.lilac },
+  caret: { fontSize: 20, color: K.indigo },
+  menu: { borderRadius: 18, padding: 6, gap: 4, backgroundColor: 'rgba(255,255,255,0.95)' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: TOUCH.min, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, flexWrap: 'wrap' },
+  itemOn: { backgroundColor: K.indigo },
   strong: { fontFamily: F.bodySemi, color: K.ink },
-  diet: { fontFamily: F.title, fontSize: 26, lineHeight: 38, color: K.ink },
+  diet: { fontFamily: F.bodySemi, fontSize: 15, lineHeight: 22, color: K.ink, flexShrink: 1 },
   scale: { flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden' },
   marker: { position: 'absolute', top: -3, width: 4, height: 18, marginHorizontal: -2, borderRadius: 2, backgroundColor: K.ink },
-  opt: { flex: 1, minHeight: 100, borderRadius: 20, padding: 14, backgroundColor: 'rgba(255,255,255,0.85)', gap: 4 },
-  optOn: { backgroundColor: K.indigo },
 });

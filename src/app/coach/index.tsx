@@ -22,7 +22,7 @@ export default function CoachIntro() {
     [ICON.food, t('خطة أكل لشهر كامل', 'A full month of meals'), t('محسوبة السعرات والماكروز، وتختارلج كيتو أو لو كارب أو سعرات', 'Calories and macros worked out; keto, low carb or calorie plan picked for you')],
     [CICON.dumbbell, t('تمارين بالصور والشرح', 'Workouts with pictures'), t('جدول ٣٠ يوم يناسب جسمج وعملياتج', 'A 30-day schedule that suits your body and surgeries')],
     [CICON.people, t('رفيقة الرحلة', 'A journey buddy'), t('تتشاركون الخطوات، وتنفتحلكم ألعاب من توصلون', 'Share your steps and unlock games when you reach them')],
-    [CICON.coach, t('مدربي', 'My coach'), t('دزيله صور أكلج، يحفزج ويرزلج حتى تلتزمين', 'Send it your meals; it cheers you on and keeps you on track')],
+    [CICON.coach, t('مدربي', 'My coach'), t('دزيله صور أكلج، يحفزج ويتابعج حتى تلتزمين', 'Send it your meals; it cheers you on and keeps you on track')],
   ];
 
   return (

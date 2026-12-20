@@ -25,6 +25,8 @@ export const FOODS = {
   beef: { name: t('لحم مشوي (تكة)', 'Grilled lean beef'), kcal: 217, p: 26, c: 0, f: 12, fiber: 0, role: 'p' },
   kebab: { name: t('كباب مشوي', 'Grilled kebab'), kcal: 250, p: 20, c: 3, f: 18, fiber: 0, role: 'p' },
   fish: { name: t('سمك مشوي', 'Grilled fish'), kcal: 128, p: 26, c: 0, f: 2.7, fiber: 0, role: 'p' },
+  lamb: { name: t('ريش غنم مشوية', 'Grilled lamb chops'), kcal: 282, p: 25, c: 0, f: 20, fiber: 0, role: 'p' },
+  shrimp: { name: t('روبيان', 'Shrimp'), kcal: 99, p: 24, c: 0.2, f: 0.3, fiber: 0, role: 'p' },
   salmon: { name: t('سلمون', 'Salmon'), kcal: 208, p: 20, c: 0, f: 13, fiber: 0, role: 'p' },
   tuna: { name: t('تونة بالماء', 'Tuna in water'), kcal: 116, p: 26, c: 0, f: 1, fiber: 0, role: 'p' },
   greek: { name: t('زبادي يوناني', 'Greek yogurt'), kcal: 73, p: 10, c: 3.9, f: 2, fiber: 0, role: 'p' },
@@ -34,8 +36,7 @@ export const FOODS = {
   milk: { name: t('حليب قليل الدسم', 'Low-fat milk'), kcal: 42, p: 3.4, c: 5, f: 1, fiber: 0, role: 'c' },
   rice: { name: t('تمن مطبوخ', 'Cooked rice'), kcal: 130, p: 2.7, c: 28, f: 0.3, fiber: 0.4, role: 'c' },
   bulgur: { name: t('برغل مطبوخ', 'Cooked bulgur'), kcal: 83, p: 3.1, c: 18.6, f: 0.2, fiber: 4.5, role: 'c' },
-  bread: { name: t('خبز أسمر', 'Brown bread'), kcal: 250, p: 13, c: 41, f: 3.4, fiber: 7, role: 'c', unit: { g: 30, name: t('شريحة', 'slice') } },
-  samoon: { name: t('صمون', 'Samoon bread'), kcal: 275, p: 9, c: 55, f: 1.5, fiber: 2.5, role: 'c' },
+  bread: { name: t('توست أسمر', 'Brown toast'), kcal: 250, p: 13, c: 41, f: 3.4, fiber: 7, role: 'c', unit: { g: 30, name: t('شريحة', 'slice') } },
   oats: { name: t('شوفان', 'Oats'), kcal: 379, p: 13, c: 68, f: 6.5, fiber: 10, role: 'c' },
   potato: { name: t('بطاطا مسلوقة', 'Boiled potato'), kcal: 87, p: 1.9, c: 20, f: 0.1, fiber: 1.8, role: 'c' },
   sweetpotato: { name: t('بطاطا حلوة', 'Sweet potato'), kcal: 86, p: 1.6, c: 20, f: 0.1, fiber: 3, role: 'c' },
@@ -76,6 +77,8 @@ export interface Meal {
 }
 
 const ALL: DietType[] = ['keto', 'lowcarb', 'calorie'];
+const ALLC: DietType[] = ['keto', 'lowcarb', 'calorie', 'carnivore'];
+const CARN: DietType[] = ['carnivore'];
 const LC: DietType[] = ['keto', 'lowcarb'];
 const LCC: DietType[] = ['lowcarb', 'calorie'];
 const CAL: DietType[] = ['calorie'];
@@ -83,54 +86,70 @@ const KETO: DietType[] = ['keto'];
 
 export const MEALS: Meal[] = [
   // breakfast
-  { id: 'b1', slot: 'breakfast', name: t('بيض مسلوق مع خبز أسمر وخضرة', 'Boiled eggs, brown bread and greens'), diets: CAL, items: [['egg', 100], ['bread', 60], ['salad', 150], ['olives', 15]] },
+  { id: 'b1', slot: 'breakfast', name: t('بيض مسلوق مع توست أسمر وخضرة', 'Boiled eggs, brown toast and greens'), diets: CAL, items: [['egg', 100], ['bread', 60], ['salad', 150], ['olives', 15], ['oil', 5]] },
   { id: 'b2', slot: 'breakfast', name: t('شوفان بالحليب والموز', 'Oats with milk and banana'), diets: CAL, items: [['oats', 45], ['milk', 200], ['banana', 60], ['walnuts', 10]] },
-  { id: 'b3', slot: 'breakfast', name: t('جبن أبيض وزيتون وخبز', 'White cheese, olives and bread'), diets: CAL, items: [['cheese', 50], ['bread', 60], ['salad', 150], ['olives', 20]] },
-  { id: 'b4', slot: 'breakfast', name: t('باقلاء بالزيت مع صمون', 'Fava beans with olive oil and samoon'), diets: CAL, items: [['foul', 150], ['samoon', 50], ['oil', 7], ['salad', 100], ['egg', 50]] },
+  { id: 'b3', slot: 'breakfast', name: t('جبن أبيض وزيتون وتوست أسمر', 'White cheese, olives and brown toast'), diets: CAL, items: [['cheese', 50], ['bread', 60], ['salad', 150], ['olives', 20]] },
+  { id: 'b4', slot: 'breakfast', name: t('باقلاء بالزيت مع توست أسمر', 'Fava beans with olive oil and brown toast'), diets: CAL, items: [['foul', 150], ['bread', 60], ['oil', 7], ['salad', 100], ['egg', 50]] },
   { id: 'b5', slot: 'breakfast', name: t('عجة خضار بالجبن', 'Vegetable omelette with cheese'), diets: ALL, items: [['egg', 150], ['cheese', 25], ['spinach', 80], ['oil', 5]] },
   { id: 'b6', slot: 'breakfast', name: t('زبادي يوناني بالتوت واللوز', 'Greek yogurt with berries and almonds'), diets: LCC, items: [['greek', 200], ['berries', 80], ['almonds', 15]] },
   { id: 'b7', slot: 'breakfast', name: t('بيض بالطماطة مع أفوكادو', 'Eggs in tomato with avocado'), diets: LC, items: [['egg', 150], ['veg', 120], ['avocado', 60], ['oil', 5]] },
   { id: 'b8', slot: 'breakfast', name: t('حلوم مشوي وبيض وخيار', 'Grilled halloumi, eggs and cucumber'), diets: KETO, items: [['halloumi', 50], ['egg', 100], ['salad', 120], ['olives', 20]] },
+  { id: 'cb1', slot: 'breakfast', name: t('بيض بالزبدة وجبن', 'Eggs in butter with cheese'), diets: CARN, items: [['egg', 150], ['butter', 15], ['cheese', 30]] },
+  { id: 'cb2', slot: 'breakfast', name: t('بيض وحلوم مشوي', 'Eggs and grilled halloumi'), diets: CARN, items: [['egg', 100], ['halloumi', 50]] },
+  { id: 'cb3', slot: 'breakfast', name: t('زبادي يوناني وبيض مسلوق', 'Greek yogurt and boiled eggs'), diets: CARN, items: [['greek', 150], ['egg', 100]] },
+  { id: 'cb4', slot: 'breakfast', name: t('بيض وتكة لحم', 'Eggs and beef tikka'), diets: CARN, items: [['egg', 100], ['beef', 70], ['butter', 15]] },
   { id: 'b9', slot: 'breakfast', name: t('شوفان بزبدة الفول السوداني', 'Oats with peanut butter'), diets: CAL, items: [['oats', 50], ['milk', 250], ['pbutter', 15], ['banana', 60]] },
   { id: 'b10', slot: 'breakfast', name: t('بيض مقلي بالزبدة مع سبانخ', 'Eggs in butter with spinach'), diets: KETO, items: [['egg', 150], ['butter', 8], ['spinach', 100], ['avocado', 50]] },
-  { id: 'b11', slot: 'breakfast', name: t('لبنة خفيفة (زبادي يوناني) وخبز وخضرة', 'Light labneh, bread and greens'), diets: LCC, items: [['greek', 150], ['bread', 30], ['salad', 150], ['oil', 5], ['egg', 50]] },
+  { id: 'b11', slot: 'breakfast', name: t('لبنة خفيفة (زبادي يوناني) وتوست أسمر وخضرة', 'Light labneh, brown toast and greens'), diets: LCC, items: [['greek', 150], ['bread', 30], ['salad', 150], ['oil', 5], ['egg', 50]] },
 
   // lunch
   { id: 'l1', slot: 'lunch', name: t('تمن ودجاج مشوي ومرق خضار', 'Rice, grilled chicken and vegetable stew'), diets: CAL, items: [['rice', 150], ['chicken', 120], ['veg', 200], ['oil', 7]] },
   { id: 'l2', slot: 'lunch', name: t('برغل وتكة لحم وسلطة', 'Bulgur, grilled beef and salad'), diets: CAL, items: [['bulgur', 180], ['beef', 110], ['salad', 200], ['oil', 5]] },
   { id: 'l3', slot: 'lunch', name: t('سمك مشوي وبطاطا مسلوقة وسلطة', 'Grilled fish, boiled potato and salad'), diets: CAL, items: [['fish', 160], ['potato', 200], ['salad', 200], ['oil', 7]] },
-  { id: 'l4', slot: 'lunch', name: t('شوربة عدس مع خبز وسلطة', 'Lentil soup with bread and salad'), diets: CAL, items: [['lentils', 250], ['bread', 30], ['salad', 200], ['oil', 7], ['laban', 100]] },
+  { id: 'l4', slot: 'lunch', name: t('شوربة عدس مع توست أسمر وسلطة', 'Lentil soup with brown toast and salad'), diets: CAL, items: [['lentils', 250], ['bread', 30], ['salad', 200], ['oil', 7], ['laban', 100]] },
   { id: 'l5', slot: 'lunch', name: t('دجاج مشوي وسلطة كبيرة بالأفوكادو', 'Grilled chicken, big salad with avocado'), diets: LC, items: [['chicken', 150], ['salad', 250], ['avocado', 70], ['oil', 10]] },
   { id: 'l6', slot: 'lunch', name: t('تكة لحم وخضار مشوية ولبن', 'Grilled beef, roast vegetables and yogurt'), diets: LC, items: [['beef', 150], ['veg', 200], ['laban', 100], ['oil', 8]] },
   { id: 'l7', slot: 'lunch', name: t('سلمون مع قرنابيط بالزيت', 'Salmon with cauliflower in olive oil'), diets: LC, items: [['salmon', 150], ['cauli', 200], ['oil', 8], ['salad', 100]] },
   { id: 'l8', slot: 'lunch', name: t('دجاج وتمن قليل وخضار كثيرة', 'Chicken, a little rice, lots of vegetables'), diets: ['lowcarb'], items: [['chicken', 150], ['rice', 80], ['veg', 250], ['oil', 7]] },
   { id: 'l9', slot: 'lunch', name: t('سمك مع برغل قليل وسلطة', 'Fish with a little bulgur and salad'), diets: ['lowcarb'], items: [['fish', 180], ['bulgur', 100], ['salad', 200], ['oil', 8]] },
-  { id: 'l10', slot: 'lunch', name: t('كباب مشوي وخبز وسلطة', 'Grilled kebab, bread and salad'), diets: CAL, items: [['kebab', 120], ['bread', 60], ['salad', 200], ['hummus', 50]] },
+  { id: 'l10', slot: 'lunch', name: t('كباب مشوي وتوست أسمر وسلطة', 'Grilled kebab, brown toast and salad'), diets: CAL, items: [['kebab', 120], ['bread', 60], ['salad', 200], ['hummus', 50], ['oil', 5]] },
   { id: 'l11', slot: 'lunch', name: t('معكرونة بالدجاج والخضار', 'Pasta with chicken and vegetables'), diets: CAL, items: [['pasta', 160], ['chicken', 110], ['veg', 150], ['oil', 7]] },
   { id: 'l12', slot: 'lunch', name: t('كباب بالسلطة والطحينة', 'Kebab with salad and tahini'), diets: KETO, items: [['kebab', 150], ['salad', 250], ['tahini', 15], ['olives', 20]] },
+  { id: 'cl1', slot: 'lunch', name: t('ستيك لحم بالزبدة', 'Beef steak in butter'), diets: CARN, items: [['beef', 180], ['butter', 15]] },
+  { id: 'cl2', slot: 'lunch', name: t('ريش غنم مشوية', 'Grilled lamb chops'), diets: CARN, items: [['lamb', 170], ['butter', 10]] },
+  { id: 'cl3', slot: 'lunch', name: t('سلمون بالزبدة', 'Salmon in butter'), diets: CARN, items: [['salmon', 170], ['butter', 15]] },
+  { id: 'cl4', slot: 'lunch', name: t('دجاج مشوي بالجبن', 'Grilled chicken with cheese'), diets: CARN, items: [['chicken', 160], ['cheese', 30], ['butter', 15]] },
+  { id: 'cl5', slot: 'lunch', name: t('كباب مشوي', 'Grilled kebab'), diets: CARN, items: [['kebab', 170], ['butter', 10]] },
   { id: 'l13', slot: 'lunch', name: t('دجاج مع بطاطا حلوة وسبانخ', 'Chicken with sweet potato and spinach'), diets: LCC, items: [['chicken', 140], ['sweetpotato', 130], ['spinach', 150], ['oil', 7]] },
 
   // dinner
-  { id: 'd1', slot: 'dinner', name: t('لبن وبيض وخبز وخيار', 'Yogurt, eggs, bread and cucumber'), diets: CAL, items: [['laban', 200], ['egg', 100], ['bread', 30], ['salad', 120]] },
+  { id: 'd1', slot: 'dinner', name: t('لبن وبيض وتوست أسمر وخيار', 'Yogurt, eggs, brown toast and cucumber'), diets: CAL, items: [['laban', 200], ['egg', 100], ['bread', 30], ['salad', 120]] },
   { id: 'd2', slot: 'dinner', name: t('سلطة تونة بالحمص', 'Tuna and chickpea salad'), diets: CAL, items: [['tuna', 100], ['chickpeas', 80], ['salad', 200], ['oil', 7]] },
   { id: 'd3', slot: 'dinner', name: t('زبادي يوناني بالشوفان والفاكهة', 'Greek yogurt with oats and fruit'), diets: CAL, items: [['greek', 200], ['oats', 25], ['apple', 100]] },
   { id: 'd4', slot: 'dinner', name: t('تونة وسلطة بزيت الزيتون', 'Tuna salad with olive oil'), diets: LC, items: [['tuna', 120], ['salad', 250], ['oil', 10], ['olives', 20]] },
   { id: 'd5', slot: 'dinner', name: t('جبن أبيض وخضرة وجوز', 'White cheese, greens and walnuts'), diets: LC, items: [['cheese', 60], ['salad', 200], ['walnuts', 15], ['egg', 50]] },
   { id: 'd6', slot: 'dinner', name: t('عجة سبانخ', 'Spinach omelette'), diets: ALL, items: [['egg', 150], ['spinach', 120], ['oil', 5], ['cheese', 20]] },
-  { id: 'd7', slot: 'dinner', name: t('حمص بطحينة مع خضار وخبز', 'Hummus with vegetables and bread'), diets: CAL, items: [['hummus', 100], ['salad', 200], ['bread', 30], ['egg', 50]] },
+  { id: 'd7', slot: 'dinner', name: t('حمص بطحينة مع خضار وتوست أسمر', 'Hummus with vegetables and brown toast'), diets: CAL, items: [['hummus', 100], ['salad', 200], ['bread', 30], ['egg', 50]] },
   { id: 'd8', slot: 'dinner', name: t('دجاج بارد وسلطة', 'Cold chicken and salad'), diets: LCC, items: [['chicken', 120], ['salad', 250], ['oil', 7], ['laban', 100]] },
   { id: 'd9', slot: 'dinner', name: t('سلمون مع سلطة أفوكادو', 'Salmon with avocado salad'), diets: KETO, items: [['salmon', 120], ['avocado', 60], ['salad', 150], ['oil', 5]] },
+  { id: 'cd1', slot: 'dinner', name: t('سمك مشوي وبيض', 'Grilled fish and eggs'), diets: CARN, items: [['fish', 160], ['egg', 50], ['butter', 15]] },
+  { id: 'cd2', slot: 'dinner', name: t('تونة وبيض مسلوق', 'Tuna and boiled eggs'), diets: CARN, items: [['tuna', 120], ['egg', 100], ['butter', 15]] },
+  { id: 'cd3', slot: 'dinner', name: t('روبيان بالزبدة', 'Shrimp in butter'), diets: CARN, items: [['shrimp', 180], ['butter', 15]] },
+  { id: 'cd4', slot: 'dinner', name: t('دجاج مشوي ولبن', 'Grilled chicken and yogurt'), diets: CARN, items: [['chicken', 140], ['laban', 150], ['butter', 10]] },
 
   // snacks
   { id: 's1', slot: 'snack', name: t('تفاحة ولوز', 'An apple and almonds'), diets: LCC, items: [['apple', 150], ['almonds', 15]] },
   { id: 's2', slot: 'snack', name: t('تمرتين ولبن', 'Two dates and yogurt'), diets: CAL, items: [['dates', 16], ['laban', 200]] },
-  { id: 's3', slot: 'snack', name: t('زبادي يوناني', 'Greek yogurt'), diets: ALL, items: [['greek', 170]] },
+  { id: 's3', slot: 'snack', name: t('زبادي يوناني', 'Greek yogurt'), diets: ALLC, items: [['greek', 170]] },
   { id: 's4', slot: 'snack', name: t('جوز وجبن', 'Walnuts and cheese'), diets: KETO, items: [['walnuts', 15], ['cheese', 30]] },
   { id: 's5', slot: 'snack', name: t('موز بزبدة الفول السوداني', 'Banana with peanut butter'), diets: CAL, items: [['banana', 120], ['pbutter', 15]] },
   { id: 's6', slot: 'snack', name: t('خيار وجزر مع حمص', 'Vegetable sticks with hummus'), diets: LCC, items: [['salad', 150], ['hummus', 50]] },
-  { id: 's7', slot: 'snack', name: t('بيضتين مسلوقة', 'Two boiled eggs'), diets: ALL, items: [['egg', 100]] },
+  { id: 's7', slot: 'snack', name: t('بيضتين مسلوقة', 'Two boiled eggs'), diets: ALLC, items: [['egg', 100]] },
   { id: 's8', slot: 'snack', name: t('برتقالة وجوز', 'An orange and walnuts'), diets: CAL, items: [['orange', 150], ['walnuts', 10]] },
   { id: 's9', slot: 'snack', name: t('زيتون وجبن حلوم', 'Olives and halloumi'), diets: KETO, items: [['olives', 30], ['halloumi', 30]] },
+  { id: 'cs1', slot: 'snack', name: t('جبن حلوم مشوي', 'Grilled halloumi'), diets: CARN, items: [['halloumi', 45]] },
+  { id: 'cs2', slot: 'snack', name: t('شرائح لحم باردة', 'Cold beef slices'), diets: CARN, items: [['beef', 70], ['butter', 10]] },
+  { id: 'cs3', slot: 'snack', name: t('جبن أبيض', 'White cheese'), diets: CARN, items: [['cheese', 40]] },
 ];
 
 export interface Totals { kcal: number; p: number; c: number; f: number; fiber: number }
@@ -178,6 +197,19 @@ export function slotsFor(meals: number): Slot[] {
 }
 
 type Tg = Pick<Targets, 'kcal' | 'protein' | 'carbs' | 'fat' | 'meals'>;
+
+/** carb cycling: odd days are low-carb, even days are higher-carb */
+export const highCarbDay = (day: number) => day % 2 === 0;
+/** which meals a day draws from: carb cycling uses the low-carb meals on low days and the balanced ones on high days */
+export function dayDiet(diet: DietType, day: number): DietType {
+  if (diet !== 'carbcycle') return diet;
+  return highCarbDay(day) ? 'calorie' : 'lowcarb';
+}
+/** the targets of one day: the same as every day, except carb cycling, which moves carbs and fat between days */
+export function dayTargets<T extends Tg & Partial<Pick<Targets, 'cycle'>>>(tg: T, day: number): T {
+  if (!tg.cycle) return tg;
+  return { ...tg, ...(highCarbDay(day) ? tg.cycle.high : tg.cycle.low) };
+}
 type Chosen = { slot: Slot; meal: Meal }[];
 const SHARE: Record<Slot, number> = { breakfast: 0.25, lunch: 0.35, dinner: 0.25, snack: 0.12 };
 /** no food is served at more than this many times the amount written in its recipe */
@@ -209,7 +241,7 @@ function fit(diet: DietType, tg: Tg, chosen: Chosen) {
     if (role === 'v') return g;
     return g * Math.min(MAX_X, Math.max(0.3, mealK[mi] * k[role]));
   };
-  const carbsOf = (x: Totals) => (diet === 'keto' ? x.c - x.fiber : x.c);
+  const carbsOf = (x: Totals) => (diet === 'keto' || diet === 'carnivore' ? x.c - x.fiber : x.c);
   for (let i = 0; i < 60; i++) {
     const tot = sum(chosen.flatMap((c, mi) => c.meal.items.map(([food, g]) => itemTotals(food, grams(mi, food, g)))));
     // when the day's meals cannot carry all the carbs, fat makes up the missing energy
@@ -249,15 +281,19 @@ function makeDay(day: number, diet: DietType, tg: Tg, pick: () => number, last: 
   return { day, meals: best!.meals, totals: best!.totals };
 }
 
-export function buildPlan(tg: Pick<Targets, 'kcal' | 'protein' | 'carbs' | 'fat' | 'meals' | 'diet'>, seed = 1, days = 30): PlanDay[] {
+export function buildPlan(tg: Pick<Targets, 'kcal' | 'protein' | 'carbs' | 'fat' | 'meals' | 'diet'> & Partial<Pick<Targets, 'cycle'>>, seed = 1, days = 30): PlanDay[] {
   const pick = rng(seed);
   const last: Record<Slot, string[]> = { breakfast: [], lunch: [], dinner: [], snack: [] };
-  return Array.from({ length: days }, (_, i) => makeDay(i + 1, tg.diet, tg, pick, last));
+  return Array.from({ length: days }, (_, i) => makeDay(i + 1, dayDiet(tg.diet, i + 1), dayTargets(tg, i + 1), pick, last));
 }
 
 /** "2 بيضة" / "150 غ" style amount */
 export function amount(food: FoodId, g: number, lang: 'ar' | 'en'): string {
   const x = FOODS[food] as Food;
+  if (food === 'bread') {
+    const n = Math.max(1, Math.round(g / (x.unit?.g ?? 30)));
+    return lang === 'ar' ? `عدد ${n}` : `${n} slice${n === 1 ? '' : 's'}`;
+  }
   if (x.unit) {
     const n = Math.round(g / x.unit.g);
     return `${n} ${x.unit.name[lang]}${lang === 'en' && n !== 1 ? 's' : ''}`;
@@ -273,17 +309,18 @@ export function amount(food: FoodId, g: number, lang: 'ar' | 'en'): string {
 export function alternatives(day: PlanDay, index: number, diet: DietType): Meal[] {
   const cur = day.meals[index];
   const others = day.meals.filter((_, i) => i !== index).map(m => m.meal.id);
-  return MEALS.filter(m => m.slot === cur.slot && m.diets.includes(diet) && m.id !== cur.meal.id && !others.includes(m.id));
+  const dd = dayDiet(diet, day.day);
+  return MEALS.filter(m => m.slot === cur.slot && m.diets.includes(dd) && m.id !== cur.meal.id && !others.includes(m.id));
 }
 
 /** today's meals with her swaps in, re-sized so the day still meets her calories and macros */
-export function withSwaps(day: PlanDay, swaps: Record<number, string> | undefined, tg: Tg & { diet: DietType }): PlanDay {
+export function withSwaps(day: PlanDay, swaps: Record<number, string> | undefined, tg: Tg & { diet: DietType } & Partial<Pick<Targets, 'cycle'>>): PlanDay {
   if (!swaps || !Object.keys(swaps).length) return day;
   const chosen: Chosen = day.meals.map((m, i) => {
     const id = swaps[i];
     const meal = id ? MEALS.find(x => x.id === id && x.slot === m.slot) : undefined;
     return { slot: m.slot, meal: meal ?? m.meal };
   });
-  const r = fit(tg.diet, tg, chosen);
+  const r = fit(dayDiet(tg.diet, day.day), dayTargets(tg, day.day), chosen);
   return { day: day.day, meals: r.meals, totals: r.totals };
 }

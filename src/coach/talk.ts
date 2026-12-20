@@ -72,17 +72,22 @@ export function mealFeedback(tags: FoodTag[], diet: DietType): MealFeedback {
   if (has('sugar')) { wrong.push(t('الحلويات ترفع السكر بسرعة وترجعج جوعانة', 'Sweets spike your sugar and leave you hungry again')); less.push(t('خليها قطعة صغيرة، مرة بالأسبوع، بعد الأكل مو بين الوجبات', 'Keep it a small piece, once a week, after a meal not between')); }
   if (has('drink')) { wrong.push(t('المشروبات الغازية والعصائر بيها سكر هواية', 'Soft drinks and juices are full of sugar')); less.push(t('بدليها بمي، أو مي بليمون ونعناع', 'Swap for water, or water with lemon and mint')); }
   if (!has('protein') && !has('dairy')) add.push(t('زيدي بروتين: بيض، دجاج، سمك، لبن أو زبادي', 'Add protein: eggs, chicken, fish, yogurt'));
-  if (!has('veg')) add.push(t('زيدي صحن سلطة أو خضار، يملي معدتج بسعرات قليلة', 'Add a salad or vegetables: they fill you up for few calories'));
+  if (!has('veg') && diet !== 'carnivore') add.push(t('زيدي صحن سلطة أو خضار، يملي معدتج بسعرات قليلة', 'Add a salad or vegetables: they fill you up for few calories'));
   if (diet === 'keto') {
     if (has('carb')) { wrong.push(t('انتِ على كيتو: التمن والخبز والبطاطا تطلعج من الكيتوزس', 'You’re on keto: rice, bread and potatoes knock you out of ketosis')); less.push(t('بدّلي النشويات بقرنابيط أو خضار ورقية', 'Swap starches for cauliflower or leafy greens')); }
     if (has('fruit')) less.push(t('الفواكه بالكيتو قليلة جداً: توت بس وبكمية صغيرة', 'Fruit on keto is very limited: a few berries only'));
     if (!has('fat') && has('protein')) add.push(t('بالكيتو تحتاجين دهون صحية: زيت زيتون، أفوكادو، مكسرات', 'Keto needs healthy fats: olive oil, avocado, nuts'));
+  } else if (diet === 'carnivore') {
+    if (has('carb') || has('fruit') || has('sugar')) { wrong.push(t('انتِ على كارنيفور: النشويات والفواكه مو من النظام', 'You’re on carnivore: starches and fruit aren’t part of it')); less.push(t('بدليها لحم أو بيض أو سمك', 'Swap them for meat, eggs or fish')); }
+    if (!has('protein')) add.push(t('بالكارنيفور كل وجبة لازم بيها لحم أو سمك أو بيض', 'On carnivore every meal needs meat, fish or eggs'));
+  } else if (diet === 'carbcycle') {
+    if (has('carb')) less.push(t('النشويات خليها لأيام النشويات العالية، وبالأيام القليلة ربع صحن بس', 'Save starches for your high-carb days; on low days keep them to a quarter plate'));
   } else if (diet === 'lowcarb') {
     if (has('carb')) less.push(t('النشويات خليها ربع الصحن بس (مثلاً ٣ ملاعق تمن)', 'Keep starches to a quarter of the plate (about 3 spoons of rice)'));
   } else if (has('carb') && !has('veg')) {
     less.push(t('خلي النشويات ربع الصحن، والنص خضار', 'Make starches a quarter of the plate and half of it vegetables'));
   }
-  if (has('fat') && diet !== 'keto') less.push(t('الزيت والمكسرات صحية بس سعراتها عالية: ملعقة أو حفنة صغيرة تكفي', 'Oil and nuts are healthy but calorie-dense: a spoon or a small handful is enough'));
+  if (has('fat') && diet !== 'keto' && diet !== 'carnivore') less.push(t('الزيت والمكسرات صحية بس سعراتها عالية: ملعقة أو حفنة صغيرة تكفي', 'Oil and nuts are healthy but calorie-dense: a spoon or a small handful is enough'));
 
   const score = good.length - wrong.length;
   const summary = score >= 1 && !wrong.length

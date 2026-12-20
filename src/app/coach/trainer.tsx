@@ -24,7 +24,7 @@ export default function Trainer() {
   // first visit: a hello
   useEffect(() => {
     if (!msgsLoaded || !profile || msgs.length) return;
-    setMsgs([{ id: 'hi', from: 'coach', t: Date.now(), text: t(`هلا ${profile.name}! أني مدربج 💜 دزيلي صورة أي أكلة وأكلج شنو بيها غلط وشنو تزيدين وتنقصين. وكوليلي كل يوم سويتي تمارينج لو لا… وانتبهي، إذا ما سويتي راح أرزلج 😤`, `Hi ${profile.name}! I’m your coach 💜 Send me a photo of any meal and I’ll tell you what’s wrong and what to add or cut. Tell me every day whether you trained… and if you didn’t, I’ll tell you off 😤`) }]);
+    setMsgs([{ id: 'hi', from: 'coach', t: Date.now(), text: t(`هلا ${profile.name}! أني مدربج 💜 دزيلي صورة أي أكلة وأكلج شنو بيها غلط وشنو تزيدين وتنقصين. وكوليلي كل يوم سويتي تمارينج لو لا… وأني وياج خطوة بخطوة 💪`, `Hi ${profile.name}! I’m your coach 💜 Send me a photo of any meal and I’ll tell you what’s wrong and what to add or cut. Tell me every day whether you trained… I’m with you every step 💪`) }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgsLoaded, profile]);
 

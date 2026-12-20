@@ -238,3 +238,30 @@ test('quiz: every question has its answer among the options, in both languages',
   }
   assert.equal(new Set(qRound(5).map(q => q.q.en)).size, 5);
 });
+
+test('carb cycling: high and low days, same calories', () => {
+  const t = run({ diet: 'carbcycle' });
+  checkTargets(t, 'cycle');
+  assert.equal(t.diet, 'carbcycle');
+  assert.ok(t.cycle.high.carbs > t.cycle.low.carbs, 'high days carry more carbs');
+  for (const x of [t.cycle.high, t.cycle.low]) assert.ok(Math.abs(t.protein * 4 + x.carbs * 4 + x.fat * 9 - t.kcal) <= 9);
+  const plan = buildPlan(t, 3);
+  assert.ok(plan[1].totals.c > plan[0].totals.c, 'day 2 (high) has more carbs than day 1 (low)');
+  for (const d of plan) assert.ok(Math.abs(d.totals.kcal - t.kcal) / t.kcal < 0.12, `cycle day ${d.day}: kcal ${d.totals.kcal}`);
+});
+
+test('carnivore: animal foods only, almost no carbs, blocked with kidney or gout', () => {
+  const t = run({ diet: 'carnivore' });
+  assert.equal(t.diet, 'carnivore');
+  checkTargets(t, 'carnivore');
+  const plan = buildPlan(t, 5);
+  const plants = ['rice', 'bread', 'oats', 'salad', 'veg', 'spinach', 'oil', 'olives', 'avocado', 'banana', 'apple', 'hummus'];
+  for (const d of plan) {
+    assert.ok(d.totals.c - d.totals.fiber <= 30, `carnivore day ${d.day}: carbs ${d.totals.c}`);
+    assert.ok(Math.abs(d.totals.kcal - t.kcal) / t.kcal < 0.12, `carnivore day ${d.day}: kcal ${d.totals.kcal} vs ${t.kcal}`);
+    for (const m of d.meals) for (const x of m.items) assert.ok(!plants.includes(x.food), `carnivore meal has ${x.food}`);
+  }
+  assert.ok(!run({ conditions: ['kidney'] }).advice.allowed.includes('carnivore'));
+  assert.ok(!run({ conditions: ['gout'] }).advice.allowed.includes('carnivore'));
+  assert.equal(run({ conditions: ['gout'], diet: 'carnivore' }).diet === 'carnivore', false);
+});

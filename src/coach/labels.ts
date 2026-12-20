@@ -63,12 +63,16 @@ export const DIET_NAME: () => Record<DietType, string> = () => ({
   keto: tr('كيتو', 'Keto'),
   lowcarb: tr('لو كارب (قليل النشويات)', 'Low carb'),
   calorie: tr('نظام السعرات (متوازن)', 'Calorie counting (balanced)'),
+  carbcycle: tr('كارب سايكل (تدوير النشويات)', 'Carb cycling'),
+  carnivore: tr('كارنيفور (لحوم فقط)', 'Carnivore (animal foods only)'),
 });
 
 export const DIET_DESC: () => Record<DietType, string> = () => ({
   keto: tr('نشويات قليلة جداً (≈٣٠ غ صافي باليوم) ودهون صحية أكثر. ينزل الوزن أسرع بالبداية، بس يحتاج التزام ومي هواية، وما يناسب كل الحالات.', 'Very few carbs (about 30 g net a day) and more healthy fat. Faster loss at first, but it needs strict commitment and lots of water, and it doesn’t suit everyone.'),
   lowcarb: tr('نشويات معتدلة (٩٠-١٣٠ غ) وبروتين أعلى. ممتاز لمقاومة الإنسولين وتكيس المبايض ودهون البطن، وأسهل بالالتزام من الكيتو.', 'Moderate carbs (90–130 g) and more protein. Great for insulin resistance, PCOS and belly fat, and easier to keep up than keto.'),
   calorie: tr('كل الأكل مسموح بكميات محسوبة: نص نشويات وربع بروتين وربع دهون تقريباً. أسهل نظام وأكثر واحد يدوم.', 'All foods allowed in measured amounts: about half carbs, a quarter protein and a quarter fat. The easiest plan and the one that lasts longest.'),
+  carbcycle: tr('يوم نشويات قليلة ويوم نشويات أعلى بالتناوب، بنفس السعرات. يحافظ على الطاقة للتمرين ويكسر الثبات.', 'A low-carb day and a higher-carb day in turn, same calories. Keeps energy up for training and breaks plateaus.'),
+  carnivore: tr('لحم ودجاج وسمك وبيض وألبان بس، بدون نشويات ولا خضار. نظام صارم؛ الأحسن تسوين تحاليل قبله وتسألين طبيبج.', 'Only meat, chicken, fish, eggs and dairy: no starches or vegetables. A strict plan; get blood tests and ask your doctor first.'),
 });
 
 export const REASON: () => Record<string, string> = () => ({
