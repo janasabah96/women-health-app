@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LangProvider } from '../lib/i18n';
+import { pingOpen } from '../lib/ping';
 
 // Arabic runs right-to-left and English left-to-right; LangProvider sets the direction from the saved choice.
 I18nManager.allowRTL(true);
@@ -22,6 +23,10 @@ export default function RootLayout() {
     BalooBhaijaan2_700Bold,
     BalooBhaijaan2_800ExtraBold,
   });
+
+  useEffect(() => {
+    pingOpen();
+  }, []);
 
   useEffect(() => {
     if (loaded || error) SplashScreen.hideAsync();

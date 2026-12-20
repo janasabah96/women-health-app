@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Girly Care — لوحة التحكم</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3EEFB;color:#45394A;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+main{max-width:960px;margin:0 auto;padding:22px 16px 40px}
+h1{color:#5B4C8E;font-size:24px;margin:0 0 4px}
+.sub{color:#7C6E80;font-size:14px;margin:0 0 18px}
+#login{max-width:360px;margin:60px auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 8px 24px rgba(91,76,142,.12);text-align:center}
+input{width:100%;font-size:18px;padding:12px;border:2px solid #E6DDF4;border-radius:14px;margin:12px 0;text-align:center}
+button{background:#5B4C8E;color:#fff;border:0;border-radius:14px;padding:12px 22px;font-size:17px;font-weight:700;cursor:pointer}
+button.ghost{background:#EDE6FA;color:#5B4C8E;font-size:14px;padding:8px 14px}
+.err{color:#B0406E;font-size:14px;min-height:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:#fff;border-radius:20px;padding:16px;box-shadow:0 6px 18px rgba(91,76,142,.08)}
+.kpi .ic{font-size:22px}
+.kpi .n{font-size:34px;font-weight:800;color:#5B4C8E;line-height:1.2}
+.kpi .l{font-size:14px;color:#45394A;font-weight:600}
+.kpi .t{font-size:12px;color:#7C6E80}
+.box{background:#fff;border-radius:20px;padding:16px;margin-top:16px;box-shadow:0 6px 18px rgba(91,76,142,.08);overflow-x:auto}
+.box h2{font-size:17px;color:#5B4C8E;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid #F0EAF8;white-space:nowrap}
+th{color:#7C6E80;font-weight:600}
+td:first-child,th:first-child{text-align:right}
+.bar{height:8px;border-radius:4px;background:#B8A6E6;display:inline-block;vertical-align:middle;margin-inline-start:6px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.note{font-size:12px;color:#7C6E80;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <div id="login">
+    <h1>🔐 لوحة تحكم Girly Care</h1>
+    <p class="sub">اكتبي الرمز السري</p>
+    <form id="f"><input id="pw" type="password" autocomplete="current-password"><button>دخول</button></form>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div id="dash" hidden>
+    <div class="top">
+      <div><h1>📊 Girly Care — النسخة التجريبية</h1><p class="sub" id="upd"></p></div>
+      <div><button class="ghost" id="reload">🔄 تحديث</button> <button class="ghost" id="out">خروج</button></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="box"><h2>حسب نوع الجهاز</h2><div id="dev"></div></div>
+    <div class="box"><h2>آخر 30 يوم</h2><div id="days"></div></div>
+    <div class="box"><h2>💳 آخر الدفعات</h2><div id="pays"></div></div>
+    <p class="note">الأرقام مجهولة الهوية: ما نعرف منو، بس نوع الجهاز.
+      «شافوا الصفحة» = فتح صفحة التنزيل (مرة باليوم لكل متصفح).
+      «نزّلوه» = ضغطوا زر التنزيل أو فتح التطبيق بصفحة التنزيل.
+      «مستخدمات» = أجهزة فتحت التطبيق أول مرة.
+      «فتحوا اليوم» = أجهزة فتحت التطبيق اليوم.
+      الدفعات من حساب WAYL مباشرة (الحقيقية بس).
+      نسخة الآيفون من App Store ما تُحسب.</p>
+  </div>
+</main>
+<script src="/admin/admin.js"></script>
+</body>
+</html>

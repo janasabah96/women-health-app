@@ -45,3 +45,4 @@ build-cloudflare/
 # made by expo prebuild (the GitHub build makes its own)
 /android
 /ios
+__pycache__/
