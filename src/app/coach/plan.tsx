@@ -8,7 +8,7 @@ import { useI18n } from '../../lib/i18n';
 import { readJSON, useStored } from '../../lib/store';
 import { F } from '../../lib/theme';
 import { DIET_NAME, SLOT_NAME } from '../../coach/labels';
-import { amount, FOODS } from '../../coach/meals';
+import { alternatives, amount, FOODS, itemTotals, MEALS, withSwaps } from '../../coach/meals';
 import { scheduleReminders } from '../../coach/notify';
 import { CK, today, useCoach } from '../../coach/store';
 import { K } from '../../coach/theme';
@@ -23,6 +23,8 @@ export default function CoachPlan() {
   const [sel, setSel] = useState<number | null>(null);
   const [done, setDone] = useStored<Record<string, boolean>>(CK.done, {});
   const [water, setWater] = useStored<Record<string, number>>(CK.water, {});
+  const [swaps, setSwaps] = useStored<Record<string, Record<number, string>>>(CK.swaps, {});
+  const [openVals, setOpenVals] = useState<string | null>(null);
   const chips = useRef<any>(null);
 
   useEffect(() => {
@@ -35,13 +37,30 @@ export default function CoachPlan() {
   if (!profile || !targets || !plan || !day) return <Redirect href="/coach" />;
 
   const d = sel ?? day;
-  const pd = plan[d - 1];
+  const pd = withSwaps(plan[d - 1], swaps[d], targets);
   const glassesGoal = Math.round(targets.waterMl / 250);
   const glasses = water[today()] ?? 0;
   const mealsDone = pd.meals.filter((_, i) => done[`m${d}-${i}`]).length;
   const sn = SLOT_NAME();
   const carbsLabel = targets.diet === 'keto' ? t('كارب صافي', 'Net carbs') : t('كارب', 'Carbs');
   const dayCarbs = targets.diet === 'keto' ? pd.totals.c - pd.totals.fiber : pd.totals.c;
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+
+  // «اختيارات أخرى»: the next meal for this time of day on her diet; the day is re-sized to stay on target
+  const swap = (i: number) => {
+    const alts = alternatives(pd, i, targets.diet);
+    if (!alts.length) return;
+    const order = (id: string) => MEALS.findIndex(x => x.id === id);
+    const cur = order(pd.meals[i].meal.id);
+    const next = alts.slice().sort((a, b) => ((order(a.id) - cur + MEALS.length) % MEALS.length) - ((order(b.id) - cur + MEALS.length) % MEALS.length))[0];
+    setSwaps({ ...swaps, [d]: { ...(swaps[d] ?? {}), [i]: next.id } });
+    if (done[`m${d}-${i}`]) setDone({ ...done, [`m${d}-${i}`]: false });
+  };
+  const unswap = (i: number) => {
+    const rest = { ...(swaps[d] ?? {}) };
+    delete rest[i];
+    setSwaps({ ...swaps, [d]: rest });
+  };
 
   return (
     <CoachPage title={t(`أهلاً ${profile.name} 🌸`, `Hi ${profile.name} 🌸`)} active="plan" width="wide">
@@ -127,7 +146,44 @@ export default function CoachPlan() {
                   <Text style={styles.amount}>{amount(x.food, x.g, lang)}</Text>
                 </View>
               ))}
-              <Text style={cs.small}>{t(`بروتين ${m.totals.p}غ · كارب ${m.totals.c}غ · دهون ${m.totals.f}غ`, `Protein ${m.totals.p}g · Carbs ${m.totals.c}g · Fat ${m.totals.f}g`)}</Text>
+              <View style={[cs.row, { flexWrap: 'wrap', gap: 8 }]}>
+                <Pressable onPress={() => swap(i)} accessibilityRole="button" accessibilityLabel={t(`اختيارات أخرى بدل ${m.meal.name.ar}`, `Other options instead of ${m.meal.name.en}`)}
+                  hitSlop={TOUCH.slop(36)} style={[styles.mini, { backgroundColor: K.vanilla }]}>
+                  <Text style={styles.miniT}>⇄ {t('اختيارات أخرى', 'Other options')}</Text>
+                </Pressable>
+                {swaps[d]?.[i] ? (
+                  <Pressable onPress={() => unswap(i)} accessibilityRole="button" hitSlop={TOUCH.slop(36)} style={[styles.mini, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+                    <Text style={styles.miniT}>↺ {t('الأصلية', 'Original')}</Text>
+                  </Pressable>
+                ) : null}
+                <View style={{ flex: 1 }} />
+                <Pressable onPress={() => setOpenVals(openVals === key ? null : key)} accessibilityRole="button" accessibilityState={{ expanded: openVals === key }}
+                  hitSlop={TOUCH.slop(36)} style={[styles.mini, { backgroundColor: 'transparent', paddingHorizontal: 4 }]}>
+                  <Text style={[styles.miniT, { color: K.indigo }]}>{t('عرض القيم', 'Show values')} {openVals === key ? '▴' : '▾'}</Text>
+                </Pressable>
+              </View>
+              {openVals === key ? (
+                <View style={styles.vals}>
+                  <View style={styles.valRow}>
+                    <Text style={[styles.valH, { flex: 1 }]}>{t('المكون', 'Item')}</Text>
+                    {[t('سعرة', 'kcal'), t('بروتين', 'Prot.'), t('كارب', 'Carbs'), t('دهون', 'Fat')].map(h => <Text key={h} style={styles.valH}>{h}</Text>)}
+                  </View>
+                  {m.items.map(x => {
+                    const v = itemTotals(x.food, x.g);
+                    return (
+                      <View key={x.food} style={styles.valRow}>
+                        <Text style={[styles.valT, { flex: 1 }]} numberOfLines={2}>{FOODS[x.food].name[lang]}</Text>
+                        {[Math.round(v.kcal), r1(v.p), r1(v.c), r1(v.f)].map((n, j) => <Text key={j} style={styles.valN}>{n}</Text>)}
+                      </View>
+                    );
+                  })}
+                  <View style={[styles.valRow, { borderTopWidth: 1, borderTopColor: 'rgba(156,147,181,0.35)', paddingTop: 4 }]}>
+                    <Text style={[styles.valH, { flex: 1 }]}>{t('المجموع', 'Total')}</Text>
+                    {[m.totals.kcal, m.totals.p, m.totals.c, m.totals.f].map((n, j) => <Text key={j} style={[styles.valN, { fontFamily: F.bodySemi }]}>{n}</Text>)}
+                  </View>
+                  <Text style={cs.small}>{t(`ألياف ${m.totals.fiber}غ · القيم بالغرام`, `Fibre ${m.totals.fiber}g · values in grams`)}</Text>
+                </View>
+              ) : null}
             </View>
           );
         })}
@@ -140,7 +196,7 @@ export default function CoachPlan() {
           <Text style={cs.p}>{t('دزي صورته لمدربي وأكلج شنو الزين وشنو تغيرين', 'Send a photo to your coach and I’ll tell you what’s good and what to change')}</Text>
         </View>
       </Pressable>
-      <Text style={[cs.small, { textAlign: 'center' }]}>{t('الكميات مطبوخة. تكدرين تبدلين وجبة بوجبة من نفس الوكت بيوم ثاني. القيم من USDA وتقريبية.', 'Amounts are cooked weights. You can swap a meal for the same meal from another day. Values from USDA, approximate.')}</Text>
+      <Text style={[cs.small, { textAlign: 'center' }]}>{t('الكميات مطبوخة. «اختيارات أخرى» تبدل الوجبة بغيرها وأعدل الكميات حتى يبقى يومج مضبوط. القيم من USDA وتقريبية.', 'Amounts are cooked weights. «Other options» swaps a meal and I re-size the day so it stays on target. Values from USDA, approximate.')}</Text>
     </CoachPage>
   );
 }
@@ -155,4 +211,11 @@ const styles = StyleSheet.create({
   check: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, borderWidth: 2, borderColor: K.lilacDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: K.white },
   bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: K.butter },
   amount: { fontFamily: F.bodySemi, fontSize: 13, color: K.ink, flexShrink: 0 },
+  mini: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: 'center' },
+  miniT: { fontFamily: F.bodySemi, fontSize: 13, color: K.ink },
+  vals: { gap: 4, padding: 10, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.65)' },
+  valRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  valH: { fontFamily: F.bodySemi, fontSize: 11, color: K.muted, width: 44, textAlign: 'center' },
+  valT: { fontFamily: F.body, fontSize: 12, color: K.text, minWidth: 0 },
+  valN: { fontFamily: F.body, fontSize: 12, color: K.ink, width: 44, textAlign: 'center' },
 });

@@ -268,3 +268,22 @@ export function amount(food: FoodId, g: number, lang: 'ar' | 'en'): string {
   }
   return lang === 'ar' ? `${g} غ` : `${g} g`;
 }
+
+/** the other meals she could eat in this slot instead, on her diet, not already on today's plan */
+export function alternatives(day: PlanDay, index: number, diet: DietType): Meal[] {
+  const cur = day.meals[index];
+  const others = day.meals.filter((_, i) => i !== index).map(m => m.meal.id);
+  return MEALS.filter(m => m.slot === cur.slot && m.diets.includes(diet) && m.id !== cur.meal.id && !others.includes(m.id));
+}
+
+/** today's meals with her swaps in, re-sized so the day still meets her calories and macros */
+export function withSwaps(day: PlanDay, swaps: Record<number, string> | undefined, tg: Tg & { diet: DietType }): PlanDay {
+  if (!swaps || !Object.keys(swaps).length) return day;
+  const chosen: Chosen = day.meals.map((m, i) => {
+    const id = swaps[i];
+    const meal = id ? MEALS.find(x => x.id === id && x.slot === m.slot) : undefined;
+    return { slot: m.slot, meal: meal ?? m.meal };
+  });
+  const r = fit(tg.diet, tg, chosen);
+  return { day: day.day, meals: r.meals, totals: r.totals };
+}

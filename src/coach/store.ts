@@ -17,6 +17,7 @@ export const CK = {
   buddyChat: 'coachBuddyChat',
   myCode: 'coachMyCode',
   reminders: 'coachReminders', // boolean
+  swaps: 'coachSwaps', // { [day]: { [meal index]: meal id } }
 } as const;
 
 export interface CoachProfile extends Profile {

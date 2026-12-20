@@ -189,3 +189,16 @@ test('snakes and ladders: ladders, snakes, bounce and win', () => {
   assert.deepEqual(cell(11), { row: 8, col: 9 });
   assert.deepEqual(cell(100), { row: 0, col: 0 });
 });
+
+import { alternatives, withSwaps, buildPlan as bp } from './meals.ts';
+
+test('meal swap: a different meal, and the day still meets its calories', () => {
+  const tg = { kcal: 1700, protein: 110, carbs: 160, fat: 60, meals: 4, diet: 'lowcarb' };
+  const day = bp(tg, 7, 1)[0];
+  const alts = alternatives(day, 0, 'lowcarb');
+  assert.ok(alts.length >= 2);
+  const sw = withSwaps(day, { 0: alts[0].id }, tg);
+  assert.equal(sw.meals[0].meal.id, alts[0].id);
+  assert.ok(Math.abs(sw.totals.kcal - tg.kcal) / tg.kcal < 0.12, 'kcal ' + sw.totals.kcal);
+  assert.equal(withSwaps(day, {}, tg), day);
+});
