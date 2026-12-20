@@ -75,8 +75,10 @@ function uaDevice(request) {
   const ua = request.headers.get('User-Agent') || '';
   return /iPhone|iPad|iPod/i.test(ua) ? 'iphone' : /Android/i.test(ua) ? 'android' : 'pc';
 }
-async function count(env, type, device) {
+const BOT = /bot|crawl|spider|facebookexternalhit|Facebot|WhatsApp|TelegramBot|Slackbot|Discordbot|preview|HeadlessChrome|curl|wget|python/i;
+async function count(env, type, device, request) {
   if (!env.STATS) return;
+  if (request && BOT.test(request.headers.get('User-Agent') || '')) return; // link previews and robots are not people
   const rnd = [...crypto.getRandomValues(new Uint8Array(5))].map(b => b.toString(16).padStart(2, '0')).join('');
   try { await env.STATS.put(`e:${day()}:${type}:${device}:${rnd}`, '', { expirationTtl: 60 * 60 * 24 * 400 }); } catch { /* counting never blocks the app */ }
 }
@@ -154,11 +156,11 @@ export default {
     if (url.pathname.startsWith('/api/')) return (await statsApi(request, env, url)) || payApi(request, env, url);
     // download links: counted, then sent on
     if (url.pathname === '/dl/android') {
-      await count(env, 'dl', 'android');
+      await count(env, 'dl', 'android', request);
       return Response.redirect(`https://${HOST}/GirlyCare.apk`, 302);
     }
     if (url.pathname === '/dl/web') {
-      await count(env, 'dl', uaDevice(request) === 'iphone' ? 'home-iphone' : 'web-' + uaDevice(request));
+      await count(env, 'dl', uaDevice(request) === 'iphone' ? 'home-iphone' : 'web-' + uaDevice(request), request);
       return Response.redirect(`https://${HOST}/`, 302);
     }
     // the download page: one "view" per browser per day
@@ -169,7 +171,7 @@ export default {
       out.headers.set('Cache-Control', 'no-store');
       if (res.ok) {
         out.headers.append('Set-Cookie', 'gcv=1; Max-Age=86400; Path=/get; Secure; HttpOnly; SameSite=Lax');
-        await count(env, 'view', uaDevice(request));
+        await count(env, 'view', uaDevice(request), request);
       }
       return out;
     }
