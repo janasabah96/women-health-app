@@ -30,14 +30,27 @@
     go.textContent = '🧭 افتحي بسفاري';
     sub.textContent = 'إذا ما انفتح: دوسي ••• فوگ ← «فتح في متصفح خارجي»';
   } else if (ios) {
-    sub.textContent = 'حتى تصير أيقونة: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»';
+    sub.textContent = 'أو استخدميه هسه من المتصفح';
   }
 
   // Inside Facebook / Instagram: jump to the real browser straight away, no tap needed
   // (the button below does the same if the app blocks the automatic jump)
   var toChrome = 'intent://' + host + '/get#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://' + host + '/dl/web') + ';end';
   if (android && inApp) setTimeout(function () { location.href = toChrome; }, 250);
-  if (ios && inApp) setTimeout(function () { location.href = 'x-safari-https://' + host + '/get'; }, 250);
+  var toSafari = 'x-safari-https://' + host + '/get?add=1';
+  if (ios && inApp) {
+    setTimeout(function () { location.href = toSafari; }, 250);
+    // Instagram often blocks a jump that wasn't tapped, so the first tap anywhere on the page tries again
+    document.addEventListener('touchend', function once() { document.removeEventListener('touchend', once); location.href = toSafari; });
+  }
+  // In Safari the only way to get the icon is Share → Add to Home Screen: point at it
+  var standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (ios && !inApp && !standalone) {
+    var tip = document.createElement('div');
+    tip.className = 'tip';
+    tip.innerHTML = '<b>حتى تنزل الأيقونة على شاشتكِ:</b><br>دوسي زر المشاركة <span class="sh">⬆️</span> بالمتصفح، وبعدين «إضافة إلى الشاشة الرئيسية» ➕<div class="arr">⬇️</div>';
+    document.body.appendChild(tip);
+  }
 
   go.addEventListener('click', function (e) {
     if (android && inApp) {
@@ -48,8 +61,7 @@
     }
     if (ios && inApp) {
       e.preventDefault();
-      location.href = 'x-safari-https://' + host + '/dl/web';
-      setTimeout(function () { location.href = '/dl/web'; }, 1200);
+      location.href = toSafari;
       return;
     }
     if (ask) {
