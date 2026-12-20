@@ -25,11 +25,17 @@
     sub.textContent = 'حتى تصير أيقونة: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»';
   }
 
+  // Inside Facebook / Instagram: jump to the real browser straight away, no tap needed
+  // (the button below does the same if the app blocks the automatic jump)
+  var toChrome = 'intent://' + host + '/get#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://' + host + '/dl/web') + ';end';
+  if (android && inApp) setTimeout(function () { location.href = toChrome; }, 250);
+  if (ios && inApp) setTimeout(function () { location.href = 'x-safari-https://' + host + '/get'; }, 250);
+
   go.addEventListener('click', function (e) {
     if (android && inApp) {
       // leave Facebook's browser for Chrome, where installing works
       e.preventDefault();
-      location.href = 'intent://' + host + '/get#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://' + host + '/dl/web') + ';end';
+      location.href = toChrome;
       return;
     }
     if (ios && inApp) {
