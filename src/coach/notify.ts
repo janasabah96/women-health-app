@@ -44,3 +44,15 @@ export async function stopReminders() {
     // nothing scheduled
   }
 }
+
+/** a notification right now (a friend passed 5,000 steps, the standings); on the web the screen shows a banner instead */
+export async function notifyNow(title: string, body: string) {
+  if (Platform.OS === 'web') return;
+  try {
+    const perm = await Notifications.getPermissionsAsync();
+    if (!perm.granted) return;
+    await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: null });
+  } catch {
+    // notifications are a nice-to-have
+  }
+}

@@ -1,5 +1,6 @@
 // Chat list and composer shared by «مدربي» and the buddy chat: text, food photos (camera or gallery), quick replies.
 import { Image } from 'expo-image';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,16 +13,29 @@ import { CICON } from './ui';
 
 export interface Bubble { id: string; me: boolean; text?: string; photo?: string; extra?: ReactNode }
 
-export async function pickPhoto(from: 'camera' | 'library'): Promise<string | null> {
+export interface Photo { uri: string; base64: string | null }
+
+/** a photo from the camera or the gallery, plus a small JPEG copy (768 px wide) to send for analysis */
+export async function pickPhoto(from: 'camera' | 'library'): Promise<Photo | null> {
   try {
+    let uri: string | null = null;
     if (from === 'camera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) return null;
-      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6 });
-      return r.canceled ? null : r.assets[0]?.uri ?? null;
+      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+      uri = r.canceled ? null : r.assets[0]?.uri ?? null;
+    } else {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+      uri = r.canceled ? null : r.assets[0]?.uri ?? null;
     }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6 });
-    return r.canceled ? null : r.assets[0]?.uri ?? null;
+    if (!uri) return null;
+    try {
+      const img = await ImageManipulator.manipulate(uri).resize({ width: 768 }).renderAsync();
+      const out = await img.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
+      return { uri, base64: out.base64 ?? null };
+    } catch {
+      return { uri, base64: null };
+    }
   } catch {
     return null;
   }
@@ -30,7 +44,7 @@ export async function pickPhoto(from: 'camera' | 'library'): Promise<string | nu
 export function Chat({ bubbles, onSend, onPhoto, quick, typing, header, avatar }: {
   bubbles: Bubble[];
   onSend: (text: string) => void;
-  onPhoto: (uri: string) => void;
+  onPhoto: (photo: Photo) => void;
   quick?: [string, () => void][];
   typing?: boolean;
   header?: ReactNode;
@@ -51,8 +65,8 @@ export function Chat({ bubbles, onSend, onPhoto, quick, typing, header, avatar }
     onSend(v);
   };
   const photo = async (from: 'camera' | 'library') => {
-    const uri = await pickPhoto(from);
-    if (uri) onPhoto(uri);
+    const photo = await pickPhoto(from);
+    if (photo) onPhoto(photo);
   };
 
   return (

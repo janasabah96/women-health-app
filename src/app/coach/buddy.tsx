@@ -122,6 +122,14 @@ export default function CoachBuddy() {
 
       <Notice tone="note" title={t('الربط حالياً تجريبي', 'Connecting is a demo for now')} body={t('الرفيقة وخطواتها وردودها تجريبية على جهازج لحد ما نربط التطبيق بسيرفر. عداد خطواتج انتِ حقيقي.', 'The buddy, her steps and replies are simulated on your phone until the app is connected to a server. Your own step count is real.')} />
 
+      <Pressable onPress={() => router.push('/coach/compete')} accessibilityRole="button" style={[cs.card, cs.row, { backgroundColor: K.vanilla }]}>
+        <Text style={{ fontSize: 30 }} accessibilityElementsHidden>🏆</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={cs.h}>{t('مسابقة المجموعة', 'Group competition')}</Text>
+          <Text style={cs.p}>{t('ادعي صديقاتج بمعرفاتهن، ٢٤ ساعة خطوات، وإشعار للكل كل ما وحدة تعبر ٥٠٠٠ خطوة', 'Invite friends by code: 24 hours of steps, and everyone is notified each time someone passes 5,000')}</Text>
+        </View>
+      </Pressable>
+
       <Text style={cs.h}>{t('ألعابنا', 'Our games')}</Text>
       <Grid minItem={260} max={3} gap={12}>
         {games.map(g => {

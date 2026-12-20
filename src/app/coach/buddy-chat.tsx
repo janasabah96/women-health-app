@@ -36,7 +36,7 @@ export default function BuddyChat() {
         header={<Notice tone="note" title={t('محادثة تجريبية', 'Demo chat')} body={t('ردود رفيقتج هنا تجريبية لحد ما نربط التطبيق بسيرفر.', 'Your buddy’s replies here are simulated until the app is connected to a server.')} />}
         bubbles={msgs.map(m => ({ id: m.id, me: m.from === 'me', text: m.text, photo: m.photo }))}
         onSend={text => add({ from: 'me', text })}
-        onPhoto={photo => add({ from: 'me', photo, text: t('هاي وجبتي 😋', 'Here’s my meal 😋') })}
+        onPhoto={({ uri: photo }) => add({ from: 'me', photo, text: t('هاي وجبتي 😋', 'Here’s my meal 😋') })}
         quick={[
           [t('خلصت تماريني 💪', 'Workout done 💪'), () => add({ from: 'me', text: t('خلصت تماريني اليوم 💪', 'Finished my workout today 💪') })],
           [t('يلا نمشي! 👟', 'Let’s walk! 👟'), () => add({ from: 'me', text: t('يلا نتحدى بالخطوات اليوم! 👟', 'Step challenge today! 👟') })],
