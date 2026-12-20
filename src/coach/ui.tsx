@@ -81,7 +81,8 @@ export function Pill({ text, bg = K.vanilla, color = K.ink }: { text: string; bg
 }
 
 export const cs = StyleSheet.create({
-  card: { borderRadius: 24, padding: 14, gap: 10, backgroundColor: 'rgba(255,255,255,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)' },
+  // pearl: milky, slightly see-through, a bright rim and a soft lavender glow underneath
+  card: { borderRadius: 24, padding: 14, gap: 10, backgroundColor: 'rgba(255,252,251,0.74)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.98)', shadowColor: '#9C93B5', shadowOpacity: 0.2, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   h: { fontFamily: F.bodySemi, fontSize: 15.5, lineHeight: 24, color: K.ink },
   p: { fontFamily: F.body, fontSize: 13.5, lineHeight: 22, color: K.text },
   small: { fontFamily: F.body, fontSize: 12, lineHeight: 19, color: K.muted },

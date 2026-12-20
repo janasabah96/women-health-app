@@ -175,6 +175,7 @@ export function Btn({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [styles.btn, { backgroundColor: bg }, kind === 'ghost' && styles.ghost, disabled && { opacity: 0.45 }, pressed && { opacity: 0.85 }, style]}>
+      {kind === 'primary' || kind === 'danger' ? <View pointerEvents="none" style={styles.sheen} /> : null}
       <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
     </Pressable>
   );
@@ -271,6 +272,8 @@ export const ui = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  // pearl gloss on the top half of a filled button
+  sheen: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: 'rgba(255,255,255,0.18)', borderTopLeftRadius: 999, borderTopRightRadius: 999 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, paddingBottom: 8, width: '100%', maxWidth: MAX_WIDTH.wide, alignSelf: 'center' },
   round: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow('#9C93B5', 0.12, 8, 2) },
   title: { flex: 1, minWidth: 0, fontFamily: F.title, fontSize: 22, lineHeight: 32, color: '#4E4566' },
@@ -280,7 +283,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 24, padding: 14, gap: 10, backgroundColor: 'rgba(255,255,255,0.74)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', ...shadow('#9C93B5', 0.07, 14, 4) },
   h2: { fontFamily: F.bodySemi, fontSize: 15.5, lineHeight: 24, color: '#4E4566' },
   p: { fontFamily: F.body, fontSize: 13.5, lineHeight: 23, color: '#5A4E5E' },
-  btn: { minHeight: TOUCH.min, borderRadius: 24, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: TOUCH.min, borderRadius: 24, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   ghost: { borderWidth: 1.5, borderColor: '#E8D0D0' },
   btnText: { fontFamily: F.bodySemi, fontSize: 15, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
