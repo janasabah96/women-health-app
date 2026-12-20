@@ -119,6 +119,7 @@ async function statsApi(request, env, url) {
       await count(env, 'open', dev);
       if (b.first === true) await count(env, 'new', dev);
     }
+    if (b.e === 'install') await count(env, 'dl', dev);
     return json({ ok: true });
   }
   if (p === '/api/stats' && request.method === 'GET') {

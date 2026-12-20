@@ -4,17 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Girly Care — نزّلي التطبيق</title>
-<meta name="description" content="Girly Care رفيقتكِ بالدورة والحمل وبعد الولادة. نسخة تجريبية للآيفون والأندرويد وكل الأجهزة.">
+<meta name="description" content="Girly Care رفيقتكِ بالدورة والحمل وبعد الولادة. للآيفون والأندرويد وكل الأجهزة.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://girlycare.vorqia.net/get">
 <meta property="og:title" content="Girly Care 🌸 رفيقتكِ بالدورة والحمل">
-<meta property="og:description" content="نسخة تجريبية — نزّليه على الأندرويد أو الآيفون أو افتحيه من المتصفح.">
-<meta property="og:image" content="https://girlycare.vorqia.net/get/share-v2.png">
+<meta property="og:description" content="نزّليه على الأندرويد أو الآيفون أو افتحيه من المتصفح.">
+<meta property="og:image" content="https://girlycare.vorqia.net/get/share-v3.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#F4F1FA">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:linear-gradient(180deg,#F3EEFB 0%,#FBF4F8 100%);color:#45394A;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7;min-height:100vh}
@@ -34,7 +36,9 @@ h1{color:#5B4C8E;font-size:30px;margin:12px 0 2px}
 .card.mine .mine-badge{display:inline-block}
 .btn{display:block;text-align:center;text-decoration:none;background:#5B4C8E;color:#fff;font-weight:700;font-size:18px;border-radius:16px;padding:14px;margin:6px 0 12px}
 .btn:active{transform:scale(.98)}
-.btn.alt{background:#EDE6FA;color:#5B4C8E}
+.btn.big{font-size:22px;padding:18px;margin:0}
+.note{text-align:center;margin:12px 0 0;color:#7C6E80;font-size:15px}
+.alt{text-align:center;margin:14px 0 0;font-size:14px}.alt a{color:#7C6E80}
 ol{margin:0;padding-inline-start:22px;font-size:15px}
 ol li{margin:4px 0}
 small{color:#7C6E80;font-size:13px}
@@ -51,39 +55,14 @@ footer a{color:#5B4C8E}
     <img src="/icons/icon-192.png" alt="Girly Care">
     <h1>Girly Care</h1>
     <p class="tag">رفيقتكِ بالدورة والحمل وبعد الولادة 🌸</p>
-    <span class="beta">نسخة تجريبية</span>
   </div>
 
-  <div class="hint" id="inapp">📌 فتحتي الرابط من داخل فيسبوك أو انستغرام؟ اضغطي على النقاط <b>⋯</b> فوق واختاري <b>«فتح في المتصفح»</b> (Safari للآيفون، Chrome للأندرويد) حتى يشتغل التنزيل.</div>
-
-  <div class="cards">
-    <section class="card" id="android">
-      <h2>🤖 أندرويد <span class="mine-badge">جهازكِ</span></h2>
-      <a class="btn" href="/dl/android">⬇️ نزّلي التطبيق للأندرويد</a>
-      <ol>
-        <li>بعد ما يكمل التنزيل افتحي ملف <b>GirlyCare.apk</b>.</li>
-        <li>إذا طلب «السماح بالتثبيت من هذا المصدر» وافقي عليه.</li>
-        <li>بأجهزة سامسونج إذا طلع «Auto Blocker» : الإعدادات ← الأمان والخصوصية ← Auto Blocker ← اطفيه، نزّلي التطبيق، وبعدين رجعي شغّليه.</li>
-      </ol>
-    </section>
-
-    <section class="card" id="iphone">
-      <h2>🍎 آيفون وآيباد <span class="mine-badge">جهازكِ</span></h2>
-      <a class="btn" href="/dl/web">✨ افتحي التطبيق</a>
-      <ol>
-        <li>افتحي هذي الصفحة بمتصفح <b>Safari</b>.</li>
-        <li>اضغطي «افتحي التطبيق»، وبعدين زر المشاركة <b>⬆️</b> تحت.</li>
-        <li>اختاري <b>«إضافة إلى الشاشة الرئيسية»</b>، فيصير التطبيق أيقونة على شاشتكِ ويشتغل حتى بدون إنترنت.</li>
-      </ol>
-      <small>نسخة App Store جاية قريباً إن شاء الله.</small>
-    </section>
-
-    <section class="card" id="pc">
-      <h2>💻 الحاسبة وباقي الأجهزة <span class="mine-badge">جهازكِ</span></h2>
-      <a class="btn alt" href="/dl/web">افتحي التطبيق بالمتصفح</a>
-      <small>يشتغل على أي متصفح حديث (Chrome، Edge، Safari، Firefox).</small>
-    </section>
-  </div>
+  <section class="card mine" id="main">
+    <a class="btn big" id="go" href="/dl/web">✨ افتحي التطبيق</a>
+    <p class="note" id="sub">يشتغل على الآيفون والأندرويد والحاسبة</p>
+    <p class="note" id="done" hidden>✅ تم! لكيتي أيقونة Girly Care بشاشتكِ</p>
+  </section>
+  <p class="alt" id="alt" hidden><a href="/dl/android">أو نزّلي ملف APK للأندرويد</a></p>
 
   <section class="feat">
     <ul>
