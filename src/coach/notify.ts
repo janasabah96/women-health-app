@@ -1,6 +1,7 @@
 // Daily local reminders from «مدربي» (breakfast, water, workout, evening check-in). No server needed.
 // They are scheduled again every time the coach opens, so each day's line changes.
 import * as Notifications from 'expo-notifications';
+import { say } from '../lib/gender';
 import { Platform } from 'react-native';
 import { pickOne, REMINDERS } from './talk';
 
@@ -25,7 +26,7 @@ export async function scheduleReminders(lang: 'ar' | 'en'): Promise<'on' | 'deni
     const seed = Math.floor(Date.now() / 864e5);
     for (const [i, r] of REMINDERS.entries()) {
       await Notifications.scheduleNotificationAsync({
-        content: { title: r.title[lang], body: pickOne(r.lines, seed + i)[lang] },
+        content: { title: say(r.title, lang), body: say(pickOne(r.lines, seed + i), lang) },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: r.hour, minute: r.minute, channelId: 'coach' },
       });
     }

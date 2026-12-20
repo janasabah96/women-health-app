@@ -96,10 +96,10 @@ export function mealFeedback(tags: FoodTag[], diet: DietType): MealFeedback {
 /** what the coach answers to a free message */
 export function replyTo(text: string): 'done' | 'missed' | 'food' | 'hungry' | 'tired' | 'other' {
   const n = norm(text);
-  if (/(ما سويت|ماسويت|ما لعبت|ما تمرنت|كسلت|كسلانه|كسلانة|didn.?t|skipped|missed|lazy)/.test(n)) return 'missed';
+  if (/(ما سويت|ماسويت|ما لعبت|ما تمرنت|كسلت|كسلانه|كسلانة|كسلان|didn.?t|skipped|missed|lazy)/.test(n)) return 'missed';
   if (/(سويت|خلصت|تمرنت|لعبت|مشيت|done|finished|worked out|did my)/.test(n)) return 'done';
   if (/(جوعانه|جوعانة|جوعان|hungry|craving|اشتهي)/.test(n)) return 'hungry';
-  if (/(تعبانه|تعبانة|تعبت|tired|exhausted|sore|توجعني|يوجعني)/.test(n)) return 'tired';
+  if (/(تعبانه|تعبانة|تعبان|تعبت|tired|exhausted|sore|توجعني|يوجعني)/.test(n)) return 'tired';
   if (tagsOf(text).length) return 'food';
   return 'other';
 }

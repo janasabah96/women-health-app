@@ -1,4 +1,5 @@
 import { Redirect } from 'expo-router';
+import { say } from '../../lib/gender';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Btn, Chips } from '../../components/ui';
@@ -50,18 +51,18 @@ export default function Trainer() {
 
   const trained = () => {
     if (day) setDone({ ...done, [`w${day}`]: true });
-    push({ from: 'me', text: t('سويت تماريني ✅', 'I did my workout ✅') }, { from: 'coach', text: pickOne(PRAISE)[lang] });
+    push({ from: 'me', text: t('سويت تماريني ✅', 'I did my workout ✅') }, { from: 'coach', text: say(pickOne(PRAISE), lang) });
   };
-  const skipped = () => push({ from: 'me', text: t('ما سويت اليوم 😔', 'I didn’t train today 😔') }, { from: 'coach', text: pickOne(NUDGE)[lang] });
+  const skipped = () => push({ from: 'me', text: t('ما سويت اليوم 😔', 'I didn’t train today 😔') }, { from: 'coach', text: say(pickOne(NUDGE), lang) });
 
   const onSend = (text: string) => {
     const kind = replyTo(text);
-    if (kind === 'done') return void (day && setDone({ ...done, [`w${day}`]: true }), push({ from: 'me', text }, { from: 'coach', text: pickOne(PRAISE)[lang] }));
-    if (kind === 'missed') return push({ from: 'me', text }, { from: 'coach', text: pickOne(NUDGE)[lang] });
-    if (kind === 'hungry') return push({ from: 'me', text }, { from: 'coach', text: pickOne(HUNGRY)[lang] });
-    if (kind === 'tired') return push({ from: 'me', text }, { from: 'coach', text: pickOne(TIRED)[lang] });
+    if (kind === 'done') return void (day && setDone({ ...done, [`w${day}`]: true }), push({ from: 'me', text }, { from: 'coach', text: say(pickOne(PRAISE), lang) }));
+    if (kind === 'missed') return push({ from: 'me', text }, { from: 'coach', text: say(pickOne(NUDGE), lang) });
+    if (kind === 'hungry') return push({ from: 'me', text }, { from: 'coach', text: say(pickOne(HUNGRY), lang) });
+    if (kind === 'tired') return push({ from: 'me', text }, { from: 'coach', text: say(pickOne(TIRED), lang) });
     if (kind === 'food') return push({ from: 'me', text }, { from: 'coach', feedback: mealFeedback(tagsOf(text), targets.diet) });
-    push({ from: 'me', text }, { from: 'coach', text: pickOne(OTHER)[lang] });
+    push({ from: 'me', text }, { from: 'coach', text: say(pickOne(OTHER), lang) });
   };
 
   const onPhoto = (photo: string) => {
@@ -79,11 +80,11 @@ export default function Trainer() {
 
   const fb = (f: MealFeedback) => (
     <View style={{ gap: 6 }}>
-      <Text style={cs.h}>{f.summary[lang]}</Text>
-      {f.good.map((x, i) => <Text key={'g' + i} style={cs.p}>✅ {x[lang]}</Text>)}
-      {f.wrong.map((x, i) => <Text key={'w' + i} style={cs.p}>⚠️ {x[lang]}</Text>)}
-      {f.add.map((x, i) => <Text key={'a' + i} style={cs.p}>➕ {x[lang]}</Text>)}
-      {f.less.map((x, i) => <Text key={'l' + i} style={cs.p}>➖ {x[lang]}</Text>)}
+      <Text style={cs.h}>{say(f.summary, lang)}</Text>
+      {f.good.map((x, i) => <Text key={'g' + i} style={cs.p}>✅ {say(x, lang)}</Text>)}
+      {f.wrong.map((x, i) => <Text key={'w' + i} style={cs.p}>⚠️ {say(x, lang)}</Text>)}
+      {f.add.map((x, i) => <Text key={'a' + i} style={cs.p}>➕ {say(x, lang)}</Text>)}
+      {f.less.map((x, i) => <Text key={'l' + i} style={cs.p}>➖ {say(x, lang)}</Text>)}
     </View>
   );
 

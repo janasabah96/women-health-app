@@ -5,6 +5,7 @@
 // To connect real people, put a small backend behind the same functions (see docs/coach.md):
 // codes, buddy pairs, today's steps per user, chat messages and game moves.
 import { readJSON, writeJSON } from '../lib/store';
+import { say } from '../lib/gender';
 import type { Txt } from './meals';
 import { CK } from './store';
 
@@ -56,7 +57,7 @@ const REPLIES: Txt[] = [
 ];
 
 export function buddyReply(n: number, lang: 'ar' | 'en'): string {
-  return REPLIES[n % REPLIES.length][lang];
+  return say(REPLIES[n % REPLIES.length], lang);
 }
 
 export const loadBuddy = () => readJSON<Buddy | null>(CK.buddy, null);

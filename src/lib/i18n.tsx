@@ -3,6 +3,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { I18nManager, Platform } from 'react-native';
 import { getItem, KEYS, setItem } from './storage';
+import { gx } from './gender';
 
 import { currentLang, setCurrentLang, toAppLang, type AppLang } from './lang';
 
@@ -65,7 +66,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
   if (!ready) return null;
   const isAr = lang === 'ar';
   return (
-    <Ctx.Provider value={{ lang, isAr, rtl: isAr, t: (ar, en) => (isAr ? ar : en), setLang }}>
+    <Ctx.Provider value={{ lang, isAr, rtl: isAr, t: (ar, en) => (isAr ? gx(ar) : en), setLang }}>
       {children}
     </Ctx.Provider>
   );

@@ -1,5 +1,6 @@
 // Everything the coach saves on the device, and one hook that turns her profile into targets, a meal month and a workout month.
 import { useMemo } from 'react';
+import { setCoachSex } from '../lib/gender';
 import { useStored } from '../lib/store';
 import { computeTargets, type Profile } from './engine';
 import { buildWorkouts, limitsFor } from './exercises';
@@ -39,6 +40,7 @@ export function planDay(start: string, d = new Date()): number {
 
 export function useCoach() {
   const [profile, setProfile, loaded] = useStored<CoachProfile | null>(CK.profile, null);
+  setCoachSex(profile?.sex);
   const derived = useMemo(() => {
     if (!profile) return null;
     const targets = computeTargets(profile);
