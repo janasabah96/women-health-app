@@ -23,7 +23,7 @@ export function Screen({ children, maxWidth = 'reading', bg }: { children: React
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, overflow: 'hidden', backgroundColor: '#F0E7E5' },
+  root: { flex: 1, overflow: 'hidden', backgroundColor: '#FAF4F3' },
   safe: { flex: 1, alignItems: 'center' },
   column: { flex: 1, width: '100%' },
 });

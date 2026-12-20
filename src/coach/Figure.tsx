@@ -16,6 +16,36 @@ const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
 const unit = (v: Pt): Pt => { const l = len(v); return [v[0] / l, v[1] / l]; };
 const perp = (v: Pt): Pt => [-v[1], v[0]];
 
+const P2 = (q: Pt) => `${q[0].toFixed(2)} ${q[1].toFixed(2)}`;
+const LIGHT: Pt = [-0.6, -0.8]; // light comes from the top left
+
+/** a closed shape through the points with smooth (Catmull-Rom) curves */
+function smoothClosed(pts: Pt[]) {
+  const n = pts.length;
+  let d = `M${P2(pts[0])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += `C${P2(c1)} ${P2(c2)} ${P2(p2)}`;
+  }
+  return d + 'Z';
+}
+
+/** a body part with real contours: wide at one joint, a muscle belly in the middle, narrower at the other */
+function limbPath(a: Pt, b: Pt, wa: number, wm: number, wb: number, bulgeAt = 0.4) {
+  const u = unit(sub(b, a)), n = perp(u);
+  const m = lerp(a, b, bulgeAt);
+  const pts: Pt[] = [add(a, n, wa / 2), add(m, n, wm / 2), add(b, n, wb / 2), add(b, u, wb * 0.35), add(b, n, -wb / 2), add(m, n, -wm / 2), add(a, n, -wa / 2), add(a, u, -wa * 0.35)];
+  return smoothClosed(pts);
+}
+
+function shade(hex: string, k: number) {
+  const v = parseInt(hex.slice(1), 16);
+  const ch = (x: number) => Math.max(0, Math.min(255, Math.round(k < 0 ? x * (1 + k) : x + (255 - x) * k)));
+  return `#${[(v >> 16) & 255, (v >> 8) & 255, v & 255].map(x => ch(x).toString(16).padStart(2, '0')).join('')}`;
+}
+
 function blend(a: Pose, b: Pose, k: number): Pose {
   const out = {} as Pose;
   for (const key of KEYS) (out as any)[key] = lerp(a[key] as Pt, b[key] as Pt, k);
@@ -66,7 +96,7 @@ export function ExerciseFigure({ ex, size = 120, still, sex = 'f', label }: { ex
   const sideA = ts.map((t, i) => add(at(t), n, W[i]));
   const sideB = ts.map((t, i) => add(at(t), n, -W[i]));
   const shape = (pts: Pt[]) => `M${pts.map(q => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' L')} Z`;
-  const torso = shape([...sideA, ...sideB.slice().reverse()]);
+  const torso = smoothClosed([add(at(0.0), unit(axis), -1.2), ...sideA, add(at(1), unit(axis), 1.5), ...sideB.slice().reverse()]);
   const tsLow = [0.72, 0.96];
   const hipPatch = shape([add(at(tsLow[0]), n, W[2] + 0.6), add(at(tsLow[1]), n, W[3] + 0.6), add(at(tsLow[1]), n, -W[3] - 0.6), add(at(tsLow[0]), n, -W[2] - 0.6)]);
 
@@ -80,6 +110,25 @@ export function ExerciseFigure({ ex, size = 120, still, sex = 'f', label }: { ex
   const seg = (a: Pt, b: Pt, w: number, col: string, key: string) => (
     <Line key={key} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={col} strokeWidth={w} strokeLinecap="round" />
   );
+  /** a shaded limb: outline, colour, a soft shadow on the far side and a sheen toward the light */
+  /** the outline of a part, drawn under all the parts of a limb so the joints join without seams */
+  const rim = (a: Pt, b: Pt, wa: number, wm: number, wb: number, col: string, key: string, bulgeAt = 0.4) => (
+    <Path key={key} d={limbPath(a, b, wa, wm, wb, bulgeAt)} fill={shade(col, -0.3)} stroke={shade(col, -0.3)} strokeWidth={1.1} strokeLinejoin="round" />
+  );
+  const part = (a: Pt, b: Pt, wa: number, wm: number, wb: number, col: string, key: string, bulgeAt = 0.4) => {
+    const u = unit(sub(b, a));
+    let n = perp(u);
+    if (n[0] * LIGHT[0] + n[1] * LIGHT[1] < 0) n = [-n[0], -n[1]];
+    const d = limbPath(a, b, wa, wm, wb, bulgeAt);
+    const w = Math.min(wa, wb);
+    return (
+      <G key={key}>
+        <Path d={d} fill={col} />
+        <Line x1={add(lerp(a, b, 0.12), n, -wm * 0.28)[0]} y1={add(lerp(a, b, 0.12), n, -wm * 0.28)[1]} x2={add(lerp(a, b, 0.85), n, -w * 0.25)[0]} y2={add(lerp(a, b, 0.85), n, -w * 0.25)[1]} stroke={shade(col, -0.22)} strokeOpacity={0.55} strokeWidth={wm * 0.26} strokeLinecap="round" />
+        <Line x1={add(lerp(a, b, 0.15), n, wm * 0.2)[0]} y1={add(lerp(a, b, 0.15), n, wm * 0.2)[1]} x2={add(lerp(a, b, 0.7), n, wm * 0.2)[0]} y2={add(lerp(a, b, 0.7), n, wm * 0.2)[1]} stroke="#FFFFFF" strokeOpacity={0.3} strokeWidth={wm * 0.16} strokeLinecap="round" />
+      </G>
+    );
+  };
 
   // which way the body faces: upright side views face right, lying bodies face away from the floor
   const upright = p.neck[1] < p.hip[1] - 15;
@@ -101,20 +150,36 @@ export function ExerciseFigure({ ex, size = 120, still, sex = 'f', label }: { ex
 
   const arm = (shp: Pt, el: Pt, hd: Pt, far: boolean, key: string) => {
     const skin = far ? c.skinFar : c.skin;
-    const parts = [seg(shp, el, male ? 6.2 : 5.2, skin, key + 'u'), seg(el, hd, male ? 5.2 : 4.4, skin, key + 'f')];
-    // sleeves: a T-shirt for him, a tank top strap edge for her
-    if (male) parts.push(seg(shp, lerp(shp, el, 0.55), 7.6, far ? c.topFar : c.top, key + 's'));
-    parts.push(<Circle key={key + 'h'} cx={hd[0]} cy={hd[1]} r={male ? 3 : 2.6} fill={skin} />);
+    // upper arm with the biceps/shoulder, then the forearm tapering to the wrist
+    const wrist = lerp(el, hd, 0.86);
+    const U = [shp, el, male ? 7.4 : 6, male ? 7.2 : 5.6, male ? 5 : 4.2] as const;
+    const Fo = [el, wrist, male ? 5.2 : 4.4, male ? 5.6 : 4.6, male ? 3.4 : 2.8] as const;
+    const parts = [
+      rim(...U, skin, key + 'ru', 0.35), rim(...Fo, skin, key + 'rf', 0.3),
+      part(...U, skin, key + 'u', 0.35),
+      part(...Fo, skin, key + 'f', 0.3),
+    ];
+    // sleeves: a T-shirt for him; for her the tank top leaves the shoulder bare
+    if (male) parts.push(part(shp, lerp(shp, el, 0.48), 9, 8.8, 8, far ? c.topFar : c.top, key + 's', 0.5));
+    // the hand: a small closed fist
+    const u = unit(sub(hd, el));
+    parts.push(<Ellipse key={key + 'h'} cx={add(hd, u, -0.4)[0]} cy={add(hd, u, -0.4)[1]} rx={male ? 3.1 : 2.7} ry={male ? 2.5 : 2.2} rotation={Math.atan2(u[1], u[0]) * 180 / Math.PI} origin={`${hd[0]}, ${hd[1]}`} fill={skin} stroke={shade(skin, -0.25)} strokeWidth={0.5} />);
     return parts;
   };
   const leg = (hp: Pt, kn: Pt, ft: Pt, far: boolean, key: string) => {
     const legs = far ? c.legsFar : c.legs;
     const skin = far ? c.skinFar : c.skin;
+    const ankle = lerp(kn, ft, 0.9);
+    const lower = male ? skin : legs;
+    const S = [kn, ankle, male ? 7 : 6.4, male ? 7.6 : 7, male ? 3.8 : 3.4] as const;
+    const T = [hp, kn, male ? 10.4 : 10.6, 9.6, male ? 6.8 : 6.4] as const;
     return [
-      // shins: leggings for her, bare under shorts for him
-      seg(kn, ft, male ? 6.6 : 6, male ? skin : legs, key + 's'),
-      seg(hp, kn, male ? 8.6 : 8.4, legs, key + 't'),
-      male ? seg(lerp(hp, kn, 0.78), kn, 7.2, skin, key + 'k') : null,
+      rim(...S, lower, key + 'rs', 0.3), rim(...T, male ? skin : legs, key + 'rt', 0.35),
+      // calf (a muscle bulge high on the shin) — leggings for her, bare under shorts for him
+      part(...S, lower, key + 's', 0.3),
+      // thigh: wide at the hip, narrowing to the knee; his shorts cover the top of it
+      part(...T, male ? skin : legs, key + 't', 0.35),
+      male ? part(hp, lerp(hp, kn, 0.6), 11, 10.2, 9, legs, key + 'sh', 0.5) : null,
       shoe(kn, ft, c.shoe, key + 'shoe'),
     ];
   };
@@ -142,9 +207,37 @@ export function ExerciseFigure({ ex, size = 120, still, sex = 'f', label }: { ex
     }
   }
 
-  // hair: a ponytail for her, short for him, on the back of the head
-  const back: Pt = upright ? (front ? [0, -1] : [-1, 0]) : unit(sub(p.neck, p.head));
   const crown = unit(sub(p.head, p.neck));
+  // the head: a slightly long oval with a jaw, an ear, and the face turned the way the body faces
+  const crownAng = Math.atan2(crown[1], crown[0]) * 180 / Math.PI;
+  const headShape = (
+    <G>
+      <Ellipse cx={p.head[0]} cy={p.head[1]} rx={6.6} ry={7.6} rotation={crownAng + 90} origin={`${p.head[0]}, ${p.head[1]}`} fill={c.skin} stroke={shade(c.skin, -0.25)} strokeWidth={0.55} />
+      <Ellipse cx={add(p.head, crown, 1.5)[0] - 1.6} cy={add(p.head, crown, 1.5)[1] - 1.6} rx={2.4} ry={1.6} fill="#FFFFFF" opacity={0.22} />
+    </G>
+  );
+  // which way the face looks: forward when standing side-on, up when lying on the back, down when face-down
+  const faceUp: Pt = (() => { let f = perp(crown); if (upright) return front ? [0, 0] : [1, 0]; if (f[1] > 0) f = [-f[0], -f[1]]; return p.hip[1] < p.neck[1] - 4 ? [-f[0], -f[1]] : f; })();
+  // the ponytail hangs behind the head when standing, and falls to the floor when lying down
+  const back: Pt = upright ? (front ? [0, -1] : [-1, 0]) : unit(add([-faceUp[0], -faceUp[1]], [0, 0.7]));
+  const face = front && upright ? (
+    <G>
+      <Circle cx={p.head[0] - 2.3} cy={p.head[1] + 0.2} r={0.75} fill="#2E2530" />
+      <Circle cx={p.head[0] + 2.3} cy={p.head[1] + 0.2} r={0.75} fill="#2E2530" />
+      <Path d={`M${p.head[0] - 1.6} ${p.head[1] + 3.4} Q${p.head[0]} ${p.head[1] + 4.6} ${p.head[0] + 1.6} ${p.head[1] + 3.4}`} stroke="#B5606A" strokeWidth={0.7} fill="none" strokeLinecap="round" />
+      <Circle cx={p.head[0] - 3.4} cy={p.head[1] + 2.3} r={1.2} fill="#F29A9A" opacity={0.35} />
+      <Circle cx={p.head[0] + 3.4} cy={p.head[1] + 2.3} r={1.2} fill="#F29A9A" opacity={0.35} />
+    </G>
+  ) : (
+    <G>
+      <Circle cx={add(add(p.head, faceUp, 3.6), crown, 1)[0]} cy={add(add(p.head, faceUp, 3.6), crown, 1)[1]} r={0.8} fill="#2E2530" />
+      <Path d={`M${P2(add(add(p.head, faceUp, 6.2), crown, 0.4))} L${P2(add(add(p.head, faceUp, 7.6), crown, -1))} L${P2(add(add(p.head, faceUp, 6.3), crown, -1.8))}`} fill={c.skin} stroke={shade(c.skin, -0.25)} strokeWidth={0.5} strokeLinejoin="round" />
+      <Path d={`M${P2(add(add(p.head, faceUp, 5.2), crown, -3.4))} L${P2(add(add(p.head, faceUp, 3.4), crown, -3.6))}`} stroke="#B5606A" strokeWidth={0.6} strokeLinecap="round" />
+      <Ellipse cx={add(p.head, faceUp, -0.6)[0]} cy={add(p.head, faceUp, -0.6)[1]} rx={1.3} ry={1.9} rotation={crownAng + 90} origin={`${add(p.head, faceUp, -0.6)[0]}, ${add(p.head, faceUp, -0.6)[1]}`} fill={shade(c.skin, -0.12)} />
+    </G>
+  );
+
+  // hair: a ponytail for her, short for him, on the back of the head
   const hair = male
     ? <Path d={`M${p.head[0] - 7.2} ${p.head[1]} A7.2 7.2 0 0 1 ${p.head[0] + 7.2} ${p.head[1]}`} fill={c.hair} rotation={Math.atan2(crown[1], crown[0]) * 180 / Math.PI + 90} origin={`${p.head[0]}, ${p.head[1]}`} />
     : (
@@ -181,15 +274,20 @@ export function ExerciseFigure({ ex, size = 120, still, sex = 'f', label }: { ex
         {leg(hipL, p.kL, p.fL, true, 'lf')}
         {arm(shL, p.eL, p.hL, true, 'af')}
         <Line x1={p.neck[0]} y1={p.neck[1]} x2={lerp(p.neck, p.head, 0.6)[0]} y2={lerp(p.neck, p.head, 0.6)[1]} stroke={c.skin} strokeWidth={male ? 5.4 : 4.4} strokeLinecap="round" />
-        <Path d={torso} fill={c.top} stroke={c.top} strokeWidth={2.2} strokeLinejoin="round" />
-        {!male ? <Path d={torso} fill="none" stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={0.8} /> : null}
-        <Path d={hipPatch} fill={c.legs} stroke={c.legs} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d={torso} fill={c.top} stroke={shade(c.top, -0.3)} strokeWidth={0.7} strokeLinejoin="round" />
+        {/* the torso's roundness: shade down the back, light down the front */}
+        <Path d={`M${P2(add(at(0.15), n, -W[1] * 0.55))} L${P2(add(at(0.85), n, -W[2] * 0.55))}`} stroke={shade(c.top, -0.25)} strokeOpacity={0.6} strokeWidth={W[1] * 0.45} strokeLinecap="round" />
+        <Path d={`M${P2(add(at(0.18), n, W[1] * 0.45))} L${P2(add(at(0.7), n, W[2] * 0.4))}`} stroke="#FFFFFF" strokeOpacity={0.22} strokeWidth={W[1] * 0.3} strokeLinecap="round" />
+        {!male ? <Path d={`M${P2(add(at(0.5), n, W[2]))} Q${P2(at(0.56))} ${P2(add(at(0.5), n, -W[2]))}`} stroke="#FFFFFF" strokeOpacity={0.5} strokeWidth={0.7} fill="none" /> : null}
+        <Path d={hipPatch} fill={c.legs} stroke={shade(c.legs, -0.3)} strokeWidth={0.7} strokeLinejoin="round" />
+        <Path d={`M${P2(add(at(0.74), n, W[2] + 0.4))} L${P2(add(at(0.74), n, -W[2] - 0.4))}`} stroke={shade(c.legs, 0.25)} strokeWidth={1.3} />
         {leg(hipR, p.kR, p.fR, false, 'ln')}
         {ex.gear === 'bar' && Math.abs(p.hL[0] - p.hR[0]) <= 10 ? gear : null}
         {arm(shR, p.eR, p.hR, false, 'an')}
         {ex.gear === 'db' || (ex.gear === 'bar' && Math.abs(p.hL[0] - p.hR[0]) > 10) ? gear : null}
-        <Circle cx={p.head[0]} cy={p.head[1]} r={7} fill={c.skin} />
+        {headShape}
         {hair}
+        {face}
       </Svg>
     </View>
   );

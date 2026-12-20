@@ -1,21 +1,22 @@
 // The snakes-and-ladders board, drawn to look real: wooden ladders with shading and shadows,
 // tapered snakes with scale bands, a head with eyes and a forked tongue, and glossy pieces.
 import { memo } from 'react';
-import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { cell, LADDERS, SNAKES } from './ladder';
 
 type P = [number, number];
 
-// a different skin for each snake
-const SKINS = [
-  { body: '#4E8F4A', dark: '#2F5E2C', belly: '#C9E2A6' },
-  { body: '#C9772E', dark: '#7E4314', belly: '#F4D7A1' },
-  { body: '#7A5C9E', dark: '#46315F', belly: '#D9C8EC' },
-  { body: '#3F7F8C', dark: '#214B54', belly: '#BFE3E6' },
-  { body: '#A84A4A', dark: '#632424', belly: '#F1C4B8' },
-  { body: '#6E7F2E', dark: '#3E4818', belly: '#DDE6A4' },
-  { body: '#B8862F', dark: '#6E4E12', belly: '#F2DFA6' },
-  { body: '#4A6FA8', dark: '#263F66', belly: '#C8D8F2' },
+// real snake skins: the base colour, the darker pattern, the light belly/edge, and the pattern kind
+type Skin = { body: string; dark: string; belly: string; light: string; kind: 'python' | 'bands' | 'stripe' | 'diamond' };
+const SKINS: Skin[] = [
+  { body: '#B89357', dark: '#4E3518', belly: '#E9D6A6', light: '#D8BC86', kind: 'python' }, // python
+  { body: '#3E8E3A', dark: '#1D4A1B', belly: '#BFE08C', light: '#6DB85A', kind: 'stripe' }, // green tree snake
+  { body: '#8A6A3E', dark: '#3A2A16', belly: '#E3CFA0', light: '#B08E5C', kind: 'diamond' }, // rattlesnake
+  { body: '#2D2A28', dark: '#0F0E0D', belly: '#F2E9D8', light: '#5A5450', kind: 'bands' }, // banded krait
+  { body: '#A2552C', dark: '#4F2410', belly: '#F0C9A0', light: '#C97B4A', kind: 'python' }, // corn snake
+  { body: '#6C7A3A', dark: '#2F3818', belly: '#D9DFA6', light: '#97A65A', kind: 'diamond' }, // viper
+  { body: '#C9A23C', dark: '#3D2E0C', belly: '#F4E3A8', light: '#E3C568', kind: 'bands' }, // yellow banded
+  { body: '#5A6E80', dark: '#22303C', belly: '#D6E0E8', light: '#8496A6', kind: 'stripe' }, // grey racer
 ];
 
 const CELL_BG = ['#F0E7E5', '#EEDBD8'];
@@ -62,62 +63,103 @@ function Ladder({ a, b, c, id }: { a: P; b: P; c: number; id: string }) {
   );
 }
 
-function Snake({ head, tail, c, skin, seed }: { head: P; tail: P; c: number; skin: (typeof SKINS)[number]; seed: number }) {
+function Snake({ head, tail, c, skin, seed, id }: { head: P; tail: P; c: number; skin: Skin; seed: number; id: string }) {
   const [hx, hy] = head, [tx, ty] = tail;
   const len = Math.hypot(tx - hx, ty - hy) || 1;
   const ux = (tx - hx) / len, uy = (ty - hy) / len;
   const px = -uy, py = ux;
-  const waves = Math.max(1.5, Math.min(4, len / (c * 1.6)));
-  const amp = c * (0.45 + (seed % 3) * 0.08) * (seed % 2 ? 1 : -1);
-  const N = 48;
-  const pts: P[] = Array.from({ length: N + 1 }, (_, i) => {
+  const waves = Math.max(1.5, Math.min(3.5, len / (c * 1.8)));
+  const amp = c * (0.42 + (seed % 3) * 0.07) * (seed % 2 ? 1 : -1);
+  const N = 72;
+  // the spine: a calm S that settles near the head, so the head rests on its square
+  const spine: P[] = Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N;
-    // wiggle, calmer near the head so it looks like it rests on the square
-    const off = amp * Math.sin(t * Math.PI * waves) * Math.min(1, t * 4) * (1 - t * 0.35);
+    const off = amp * Math.sin(t * Math.PI * waves + 0.3) * Math.min(1, t * 3.2) * (1 - t * 0.3);
     return [hx + ux * len * t + px * off, hy + uy * len * t + py * off];
   });
   const headW = c * 0.3;
-  const width = (t: number) => headW * (1 - 0.82 * t);
-  const segs = pts.slice(0, -1).map((p, i) => ({ p, q: pts[i + 1], t: i / N, i }));
-  // head direction: from the neck toward the head
-  const dx = pts[0][0] - pts[2][0], dy = pts[0][1] - pts[2][1];
+  // thick behind the head, thickest a third of the way, then a long taper to a sharp tail
+  const width = (t: number) => headW * (t < 0.08 ? 0.72 + t * 3 : t < 0.35 ? 0.96 + (t - 0.08) * 0.15 : Math.max(0.05, 1 - ((t - 0.35) / 0.65) ** 1.4 * 0.95));
+  const normal = (i: number): P => {
+    const a = spine[Math.max(0, i - 1)], b = spine[Math.min(N, i + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [-dy / l, dx / l];
+  };
+  const edge = (side: number, k = 1) => spine.map((p, i) => { const [nx, ny] = normal(i); const w = (width(i / N) / 2) * k; return [p[0] + nx * w * side, p[1] + ny * w * side] as P; });
+  const L = edge(1), R = edge(-1);
+  const pathOf = (pts: P[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+  const body = pathOf(L) + pathOf(R.slice().reverse()).replace('M', 'L') + 'Z';
+  // light runs down one side of the back, shade down the other: reads as a round body
+  const hi = pathOf(edge(1, 0.45)), lo = pathOf(edge(-1, 0.72));
+  const marks = spine.map((p, i) => ({ p, i, t: i / N, n: normal(i) })).filter(m => m.t > 0.07 && m.t < 0.93);
+
+  // the head: a rounded wedge pointing away from the neck
+  const dx = spine[0][0] - spine[3][0], dy = spine[0][1] - spine[3][1];
   const dl = Math.hypot(dx, dy) || 1;
-  const fx = dx / dl, fy = dy / dl;
+  const fx = dx / dl, fy = dy / dl, sx = -fy, sy = fx;
+  const at = (f: number, s2: number): P => [hx + fx * headW * f + sx * headW * s2, hy + fy * headW * f + sy * headW * s2];
+  const headPath = (k: number) => {
+    const p = (f: number, s2: number) => at(f * k, s2 * k).map(v => v.toFixed(1)).join(' ');
+    return `M${p(-0.55, 0.38)}C${p(-0.1, 0.62)} ${p(0.55, 0.6)} ${p(0.95, 0.28)}C${p(1.12, 0.12)} ${p(1.12, -0.12)} ${p(0.95, -0.28)}C${p(0.55, -0.6)} ${p(-0.1, -0.62)} ${p(-0.55, -0.38)}Z`;
+  };
+  const tip = at(1.1, 0), tongueEnd = at(1.62, 0);
+  const fork = (side: number) => at(1.85, 0.16 * side);
   const ang = (Math.atan2(fy, fx) * 180) / Math.PI;
-  const hcX = hx + fx * headW * 0.15, hcY = hy + fy * headW * 0.15;
-  const eye = (side: number) => [hcX + fx * headW * 0.28 - fy * headW * 0.32 * side, hcY + fy * headW * 0.28 + fx * headW * 0.32 * side] as P;
-  const tip: P = [hcX + fx * headW * 0.95, hcY + fy * headW * 0.95];
-  const tongueEnd: P = [tip[0] + fx * headW * 0.55, tip[1] + fy * headW * 0.55];
-  const fork = (side: number): P => [tongueEnd[0] + fx * headW * 0.22 - fy * headW * 0.18 * side, tongueEnd[1] + fy * headW * 0.22 + fx * headW * 0.18 * side];
+
   return (
     <G>
-      {/* shadow */}
-      <G opacity={0.2} translateX={c * 0.06} translateY={c * 0.07}>
-        {segs.map(({ p, q, t, i }) => <Line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="#1F1A16" strokeWidth={width(t)} strokeLinecap="round" />)}
+      <Defs>
+        <ClipPath id={`clip${id}`}><Path d={body} /></ClipPath>
+      </Defs>
+      {/* soft shadow on the board */}
+      <Path d={body} fill="#1F1A16" opacity={0.22} translateX={c * 0.07} translateY={c * 0.09} />
+      <Path d={headPath(1)} fill="#1F1A16" opacity={0.22} translateX={c * 0.07} translateY={c * 0.09} />
+      {/* body */}
+      <Path d={body} fill={skin.body} stroke={skin.dark} strokeWidth={c * 0.02} strokeLinejoin="round" />
+      <G clipPath={`url(#clip${id})`}>
+        {/* the pattern of this kind of snake */}
+        {skin.kind === 'python' && marks.filter(m => m.i % 6 === 0).map(({ p, t, i, n }) => (
+          <Ellipse key={'m' + i} cx={p[0] + n[0] * width(t) * 0.12 * (i % 12 ? 1 : -1)} cy={p[1] + n[1] * width(t) * 0.12 * (i % 12 ? 1 : -1)} rx={width(t) * 0.42} ry={width(t) * 0.3}
+            rotation={(Math.atan2(n[1], n[0]) * 180) / Math.PI} originX={p[0]} originY={p[1]} fill={skin.dark} stroke={skin.light} strokeWidth={c * 0.012} opacity={0.9} />
+        ))}
+        {skin.kind === 'bands' && marks.filter(m => m.i % 6 < 3).map(({ p, t, i, n }) => (
+          <Path key={'m' + i} d={`M${p[0] + n[0] * width(t)} ${p[1] + n[1] * width(t)}L${p[0] - n[0] * width(t)} ${p[1] - n[1] * width(t)}`} stroke={skin.belly} strokeWidth={c * 0.05} opacity={0.95} />
+        ))}
+        {skin.kind === 'diamond' && marks.filter(m => m.i % 5 === 0).map(({ p, t, i, n }) => {
+          const w = width(t) * 0.42, f: P = [n[1], -n[0]];
+          const q = (a: number, b: number) => `${(p[0] + n[0] * a + f[0] * b).toFixed(1)} ${(p[1] + n[1] * a + f[1] * b).toFixed(1)}`;
+          return <Path key={'m' + i} d={`M${q(w, 0)}L${q(0, w * 1.2)}L${q(-w, 0)}L${q(0, -w * 1.2)}Z`} fill={skin.dark} stroke={skin.belly} strokeWidth={c * 0.014} />;
+        })}
+        {skin.kind === 'stripe' ? <Path d={pathOf(edge(-1, 0.5))} stroke={skin.belly} strokeWidth={c * 0.035} fill="none" opacity={0.8} /> : null}
+        {/* scales: a fine net of small arcs over the body */}
+        {marks.filter(m => m.i % 2 === 0).map(({ p, t, i, n }) => (
+          [-0.3, 0, 0.3].map(k => <Circle key={`s${i}${k}`} cx={p[0] + n[0] * width(t) * k} cy={p[1] + n[1] * width(t) * k} r={Math.max(0.6, width(t) * 0.12)} fill="none" stroke={skin.dark} strokeOpacity={0.22} strokeWidth={0.5} />)
+        ))}
+        {/* roundness: shade along one side, a sheen along the other */}
+        <Path d={lo} stroke={skin.dark} strokeOpacity={0.45} strokeWidth={headW * 0.32} fill="none" strokeLinecap="round" />
+        <Path d={hi} stroke="#FFFFFF" strokeOpacity={0.28} strokeWidth={headW * 0.14} fill="none" strokeLinecap="round" />
       </G>
-      {/* outline, body, scale bands, belly shine */}
-      {segs.map(({ p, q, t, i }) => <Line key={'o' + i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke={skin.dark} strokeWidth={width(t) + c * 0.03} strokeLinecap="round" />)}
-      {segs.map(({ p, q, t, i }) => <Line key={'b' + i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke={skin.body} strokeWidth={width(t)} strokeLinecap="round" />)}
-      {segs.filter(s => s.i % 4 === 1 && s.t > 0.06).map(({ p, q, t, i }) => <Line key={'d' + i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke={skin.dark} strokeOpacity={0.75} strokeWidth={width(t) * 0.7} strokeLinecap="round" />)}
-      {segs.filter(s => s.i % 4 === 3 && s.t > 0.06).map(({ p, q, t, i }) => <Circle key={'s' + i} cx={(p[0] + q[0]) / 2} cy={(p[1] + q[1]) / 2} r={width(t) * 0.16} fill={skin.belly} opacity={0.9} />)}
-      {segs.map(({ p, q, t, i }) => <Line key={'h' + i} x1={p[0] - width(t) * 0.18} y1={p[1] - width(t) * 0.22} x2={q[0] - width(t) * 0.18} y2={q[1] - width(t) * 0.22} stroke="#FFFFFF" strokeOpacity={0.25} strokeWidth={width(t) * 0.18} strokeLinecap="round" />)}
-      {/* tongue */}
-      <Path d={`M${tip[0]} ${tip[1]}L${tongueEnd[0]} ${tongueEnd[1]}M${tongueEnd[0]} ${tongueEnd[1]}L${fork(1)[0]} ${fork(1)[1]}M${tongueEnd[0]} ${tongueEnd[1]}L${fork(-1)[0]} ${fork(-1)[1]}`} stroke="#D2263A" strokeWidth={c * 0.035} strokeLinecap="round" fill="none" />
+      {/* forked tongue */}
+      <Path d={`M${tip[0]} ${tip[1]}Q${at(1.4, 0.06).join(' ')} ${tongueEnd[0]} ${tongueEnd[1]}M${tongueEnd[0]} ${tongueEnd[1]}L${fork(1)[0]} ${fork(1)[1]}M${tongueEnd[0]} ${tongueEnd[1]}L${fork(-1)[0]} ${fork(-1)[1]}`} stroke="#C3172F" strokeWidth={c * 0.03} strokeLinecap="round" fill="none" />
       {/* head */}
-      <Ellipse cx={hcX} cy={hcY} rx={headW * 0.95} ry={headW * 0.72} rotation={ang} originX={hcX} originY={hcY} fill={skin.dark} />
-      <Ellipse cx={hcX} cy={hcY} rx={headW * 0.86} ry={headW * 0.63} rotation={ang} originX={hcX} originY={hcY} fill={skin.body} />
-      <Ellipse cx={hcX - fx * headW * 0.15} cy={hcY - fy * headW * 0.15} rx={headW * 0.4} ry={headW * 0.25} rotation={ang} originX={hcX - fx * headW * 0.15} originY={hcY - fy * headW * 0.15} fill={skin.dark} opacity={0.45} />
+      <Path d={headPath(1)} fill={skin.body} stroke={skin.dark} strokeWidth={c * 0.02} />
+      <Path d={headPath(0.62)} fill={skin.dark} opacity={skin.kind === 'bands' ? 0.15 : 0.35} />
+      <Ellipse cx={at(0.2, 0.2)[0]} cy={at(0.2, 0.2)[1]} rx={headW * 0.32} ry={headW * 0.1} rotation={ang} originX={at(0.2, 0.2)[0]} originY={at(0.2, 0.2)[1]} fill="#FFFFFF" opacity={0.25} />
       {[1, -1].map(sd => {
-        const [ex, ey] = eye(sd);
+        const [ex, ey] = at(0.48, 0.36 * sd);
         return (
           <G key={sd}>
-            <Circle cx={ex} cy={ey} r={headW * 0.2} fill="#FFFBEA" stroke={skin.dark} strokeWidth={c * 0.012} />
-            <Ellipse cx={ex + fx * headW * 0.04} cy={ey + fy * headW * 0.04} rx={headW * 0.06} ry={headW * 0.14} rotation={ang} originX={ex} originY={ey} fill="#111" />
-            <Circle cx={ex - headW * 0.05} cy={ey - headW * 0.06} r={headW * 0.04} fill="#FFF" />
+            {/* brow scale over the eye */}
+            <Ellipse cx={ex - fx * headW * 0.03} cy={ey - fy * headW * 0.03} rx={headW * 0.2} ry={headW * 0.15} rotation={ang} originX={ex} originY={ey} fill={skin.dark} />
+            <Circle cx={ex} cy={ey} r={headW * 0.13} fill="#E8C33A" stroke="#2A1D06" strokeWidth={c * 0.01} />
+            <Ellipse cx={ex} cy={ey} rx={headW * 0.035} ry={headW * 0.11} rotation={ang} originX={ex} originY={ey} fill="#0B0B0B" />
+            <Circle cx={ex - headW * 0.04} cy={ey - headW * 0.05} r={headW * 0.03} fill="#FFF" />
           </G>
         );
       })}
-      {[1, -1].map(sd => <Circle key={'n' + sd} cx={tip[0] - fx * headW * 0.2 - fy * headW * 0.12 * sd} cy={tip[1] - fy * headW * 0.2 + fx * headW * 0.12 * sd} r={headW * 0.045} fill={skin.dark} />)}
+      {[1, -1].map(sd => { const [nx2, ny2] = at(0.98, 0.12 * sd); return <Circle key={'n' + sd} cx={nx2} cy={ny2} r={headW * 0.035} fill="#111" />; })}
+      {/* mouth line */}
+      <Path d={`M${at(1.05, 0).join(' ')}Q${at(0.75, 0.32).join(' ')} ${at(0.3, 0.4).join(' ')}M${at(1.05, 0).join(' ')}Q${at(0.75, -0.32).join(' ')} ${at(0.3, -0.4).join(' ')}`} stroke={skin.dark} strokeOpacity={0.5} strokeWidth={c * 0.01} fill="none" />
     </G>
   );
 }
@@ -182,7 +224,7 @@ export const LadderBoard = memo(function LadderBoard({ size, pos, labels }: { si
       })}
       {(() => { const [x, y] = center(100); return <SvgText x={x} y={y + c * 0.25} fontSize={c * 0.42} textAnchor="middle">🏆</SvgText>; })()}
       {Object.entries(LADDERS).map(([a, b]) => <Ladder key={a} id={a} a={center(+a)} b={center(+b)} c={c} />)}
-      {Object.entries(SNAKES).map(([a, b], i) => <Snake key={a} head={center(+a)} tail={center(+b)} c={c} skin={SKINS[i % SKINS.length]} seed={+a} />)}
+      {Object.entries(SNAKES).map(([a, b], i) => <Snake key={a} id={a} head={center(+a)} tail={center(+b)} c={c} skin={SKINS[i % SKINS.length]} seed={+a} />)}
       <Rect x={pad} y={pad} width={inner} height={inner} fill="url(#shine)" pointerEvents="none" />
       <Piece at={pieceAt(pos[1], 1)} color="#C07A8A" light="#F3C9D2" label={labels[1]} />
       <Piece at={pieceAt(pos[0], 0)} color="#6A6086" light="#C6AFC6" label={labels[0]} />

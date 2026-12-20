@@ -19,4 +19,4 @@ export const K = {
 } as const;
 
 /** page background: mauve blush at the top fading into the palest pink */
-export const COACH_BG = ['#E8D0D0', '#EEDBD8', '#F0E7E5'] as const;
+export const COACH_BG = ['#FFFCFB', '#FBF5F4', '#F6EDEB'] as const;

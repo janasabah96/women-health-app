@@ -38,3 +38,17 @@ today's steps per user, chat messages (and photos), and game moves; `src/coach/s
   - Web trial: no sensor, so "demo" steps can be added to try the games. They are never sent to a competition.
 - The server (`/steps`) takes only `source: 'health' | 'sensor'`, and caps what it accepts at 220 steps a minute since the last report (+3,000 for late watch syncs, 30,000 on a first report, 60,000 a day). Competition starts use the last accepted count, not what the client sends.
 - Health Connect and HealthKit are native: they need a development build (`eas build --profile development`), not Expo Go. HealthKit needs a paid Apple developer account; Health Connect needs the Play Console health permissions declaration.
+
+## Diets
+Keto, low carb, calorie counting, carb cycling (odd days low-carb, even days higher-carb, same calories and protein;
+`Targets.cycle` holds both days) and carnivore (meat, fish, eggs, dairy; blocked with the same medical conditions as keto
+plus high blood pressure). Bread is brown toast, counted in slices («توست أسمر عدد 2»).
+
+## IDs and accounts
+- An ID is 3–15 letters, digits, `_`, `.` or `-` (the first ones were `GC-XXXXX`). She can change it from «ملفي» or «رفيقتي»;
+  the server refuses an ID someone else has (`POST /code/rename`).
+- Each phone makes a secret key (`coachMyKey`). The first phone to use an ID claims it; every change for that ID must carry the key.
+- «حسابي بالإيميل»: email + password (PBKDF2-SHA256, 100 000 rounds, on the server). The account keeps a copy of everything the app
+  saved on the phone; signing in on another phone puts it back, with her ID and key. Five wrong passwords lock the account for 15 minutes.
+  There is no email verification or password reset yet: those need an email-sending service.
+- `GET /profile?code=` returns competitions played, won (the most steps when it ended, ties count for each) and running.

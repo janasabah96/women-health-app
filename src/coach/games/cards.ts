@@ -1,6 +1,6 @@
 // «لعبة الألوان»: an original colour-and-number shedding card game for two (match the colour or the number;
 // first to empty her hand wins). Pure state functions; the screen and the computer player use them.
-export type Color = 'lilac' | 'butter' | 'mint' | 'rose';
+export type Color = 'red' | 'yellow' | 'green' | 'blue';
 export type Kind = 'num' | 'skip' | 'plus2' | 'wild' | 'wild4';
 export interface Card { id: number; color: Color | 'wild'; kind: Kind; n?: number }
 export interface Game {
@@ -15,7 +15,7 @@ export interface Game {
   last: { who: 0 | 1; what: 'play' | 'draw' | 'pass'; card?: Card; forced?: number } | null;
 }
 
-export const COLORS: Color[] = ['lilac', 'butter', 'mint', 'rose'];
+export const COLORS: Color[] = ['red', 'yellow', 'green', 'blue'];
 
 function shuffle<T>(a: T[], rnd = Math.random): T[] {
   const b = a.slice();
@@ -87,7 +87,7 @@ export function play(g: Game, who: 0 | 1, cardId: number, chosen?: Color): Game 
   if (!card || !canPlay(g, card)) return g;
   const hands: [Card[], Card[]] = [g.hands[0].slice(), g.hands[1].slice()];
   hands[who] = hands[who].filter(c => c.id !== cardId);
-  let next: Game = { ...g, hands, pile: [...g.pile, card], color: card.color === 'wild' ? chosen ?? 'lilac' : card.color, drew: false, last: { who, what: 'play', card } };
+  let next: Game = { ...g, hands, pile: [...g.pile, card], color: card.color === 'wild' ? chosen ?? 'red' : card.color, drew: false, last: { who, what: 'play', card } };
   if (!hands[who].length) return { ...next, winner: who };
   const other = (1 - who) as 0 | 1;
   const forced = card.kind === 'plus2' ? 2 : card.kind === 'wild4' ? 4 : 0;

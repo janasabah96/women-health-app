@@ -5,15 +5,15 @@ import Svg, { Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-native-svg
 
 const SHEENS: [id: string, cx: number, cy: number, rx: number, ry: number, color: string, alpha: number][] = [
   ['s1', 18, 8, 70, 34, '#FFFFFF', 0.95],
-  ['s2', 92, 30, 48, 30, '#E9DDF3', 0.75],
-  ['s3', 8, 52, 46, 26, '#FBE3E6', 0.8],
+  ['s2', 92, 30, 48, 30, '#EFE6F6', 0.55],
+  ['s3', 8, 52, 46, 26, '#FCEBEE', 0.6],
   ['s4', 70, 62, 52, 22, '#E3EEE9', 0.45],
-  ['s5', 40, 88, 70, 26, '#D9C9E3', 0.6],
+  ['s5', 40, 88, 70, 26, '#E8DDEF', 0.45],
   ['s6', 96, 92, 40, 20, '#FCE7D8', 0.5],
   ['s7', 50, 40, 30, 14, '#FFFFFF', 0.55],
 ];
 
-export function PearlBackdrop({ base = ['#F7F1F0', '#F0E7E5', '#EEDBD8'] }: { base?: readonly string[] }) {
+export function PearlBackdrop({ base = ['#FFFDFC', '#FAF4F3', '#F5ECEA'] }: { base?: readonly string[] }) {
   return (
     <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" pointerEvents="none">
       <Defs>

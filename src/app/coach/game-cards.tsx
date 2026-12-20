@@ -12,32 +12,41 @@ import { CK } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { CoachPage, cs, Locked, Pill } from '../../coach/ui';
 
-// deeper, jewel versions of the palette so the cards read clearly on the table
-const TONE: Record<Color, string> = { lilac: '#B07FAE', butter: '#D2A270', mint: '#7F76BD', rose: '#DB7F95' };
+// the four classic card-game colours, bright and saturated like printed cards
+const TONE: Record<Color, string> = { red: '#E2231A', yellow: '#F6C700', green: '#2FA23A', blue: '#1260C8' };
 
 function Face({ c, w = 64, active }: { c: Card; w?: number; active?: boolean }) {
   const label = c.kind === 'num' ? String(c.n) : c.kind === 'skip' ? '⊘' : c.kind === 'plus2' ? '+2' : c.kind === 'wild' ? '★' : '+4';
   const wild = c.color === 'wild';
-  const tone = wild ? K.ink : TONE[c.color as Color];
+  const tone = wild ? '#1B1B1F' : TONE[c.color as Color];
   const h = w * 1.5;
   return (
-    <View style={[styles.card, { width: w, height: h, borderRadius: w * 0.16 }, active && styles.active]}>
+    <View style={[styles.card, { width: w, height: h, borderRadius: w * 0.14, padding: w * 0.07 }, active && styles.active]}>
       <View style={[styles.inner, { backgroundColor: tone, borderRadius: w * 0.12 }]}>
         <View style={[styles.oval, { width: w * 0.78, height: h * 0.62 }]}>
           {wild ? (
             <View style={StyleSheet.absoluteFill}>
-              <View style={[styles.q, { top: 0, left: 0, backgroundColor: TONE.rose }]} />
-              <View style={[styles.q, { top: 0, right: 0, backgroundColor: TONE.mint }]} />
-              <View style={[styles.q, { bottom: 0, left: 0, backgroundColor: TONE.butter }]} />
-              <View style={[styles.q, { bottom: 0, right: 0, backgroundColor: TONE.lilac }]} />
+              <View style={[styles.q, { top: 0, left: 0, backgroundColor: TONE.red }]} />
+              <View style={[styles.q, { top: 0, right: 0, backgroundColor: TONE.blue }]} />
+              <View style={[styles.q, { bottom: 0, left: 0, backgroundColor: TONE.yellow }]} />
+              <View style={[styles.q, { bottom: 0, right: 0, backgroundColor: TONE.green }]} />
             </View>
           ) : null}
         </View>
-        <Text style={[styles.big, { fontSize: w * (label.length > 1 ? 0.4 : 0.5), lineHeight: w * 0.62, color: wild ? K.white : tone }, wild && styles.shadowText]}>{label}</Text>
+        <Text style={[styles.big, { fontSize: w * (label.length > 1 ? 0.42 : 0.56), lineHeight: w * 0.66, color: wild ? K.white : tone }, styles.outline]}>{label}</Text>
         <Text style={[styles.corner, { top: 3, left: 5, fontSize: w * 0.19 }]}>{label}</Text>
         <Text style={[styles.corner, { bottom: 3, right: 5, fontSize: w * 0.19, transform: [{ rotate: '180deg' }] }]}>{label}</Text>
         <View pointerEvents="none" style={[styles.gloss, { width: w * 1.4, height: h * 0.35 }]} />
       </View>
+    </View>
+  );
+}
+
+/** the back of a card: a small four-colour diamond on black (our own design, no brand mark) */
+function Gem({ size = 14 }: { size?: number }) {
+  return (
+    <View style={[styles.backGem, { width: size, height: size }]}>
+      {(['red', 'blue', 'yellow', 'green'] as Color[]).map(c => <View key={c} style={{ width: size / 2, height: size / 2, backgroundColor: TONE[c] }} />)}
     </View>
   );
 }
@@ -78,7 +87,7 @@ export default function GameCards() {
 
   if (!ready) return null;
   if (steps < UNLOCK.cards) return <Locked need={UNLOCK.cards} steps={steps} title={t('لعبة الألوان', 'Colour cards')} />;
-  const cname: Record<Color, string> = { lilac: t('موفي', 'Mauve'), butter: t('بيجي', 'Sand'), mint: t('بنفسجي', 'Lavender'), rose: t('وردي', 'Rose') };
+  const cname: Record<Color, string> = { red: t('أحمر', 'Red'), yellow: t('أصفر', 'Yellow'), green: t('أخضر', 'Green'), blue: t('أزرق', 'Blue') };
 
   const tap = (c: Card) => {
     if (g.turn !== 0 || !canPlay(g, c)) return;
@@ -120,11 +129,12 @@ export default function GameCards() {
         {g.turn === 1 ? <Pill text={t('تلعب…', 'playing…')} bg={K.vanilla} /> : null}
       </View>
       <View style={styles.backs}>
-        {g.hands[1].slice(0, 12).map((c, i, all) => <View key={c.id} style={[styles.back, { transform: [{ rotate: `${(i - (all.length - 1) / 2) * 4}deg` }], marginHorizontal: -5 }]}><View style={styles.backIn} /></View>)}
+        {g.hands[1].slice(0, 12).map((c, i, all) => <View key={c.id} style={[styles.back, { transform: [{ rotate: `${(i - (all.length - 1) / 2) * 4}deg` }], marginHorizontal: -5 }]}><View style={styles.backIn}><Gem /></View></View>)}
       </View>
 
       <View style={styles.table}>
         <Pressable onPress={() => setG(draw(g, 0))} disabled={g.turn !== 0 || g.drew} accessibilityRole="button" accessibilityLabel={t('اسحبي ورقة', 'Draw a card')} style={[styles.deck, (g.turn !== 0 || g.drew) && { opacity: 0.5 }]}>
+          <Gem size={30} />
           <Text style={styles.deckText}>{t('اسحبي', 'Draw')}</Text>
           <Text style={[cs.small, { color: K.lilacSoft }]}>{g.deck.length}</Text>
         </Pressable>
@@ -160,14 +170,16 @@ const styles = StyleSheet.create({
   oval: { position: 'absolute', borderRadius: 999, backgroundColor: '#FFFDFC', transform: [{ rotate: '-28deg' }], overflow: 'hidden' },
   q: { position: 'absolute', width: '50%', height: '50%' },
   big: { fontFamily: F.title, textAlign: 'center' },
-  shadowText: { textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
-  corner: { position: 'absolute', fontFamily: F.title, color: '#FFFFFF', lineHeight: undefined },
+  outline: { fontStyle: 'italic', textShadowColor: '#1B1B1F', textShadowRadius: 1.5, textShadowOffset: { width: 1.5, height: 1.5 } },
+  corner: { position: 'absolute', fontFamily: F.title, fontStyle: 'italic', color: '#FFFFFF', lineHeight: undefined, textShadowColor: '#1B1B1F', textShadowRadius: 1, textShadowOffset: { width: 1, height: 1 } },
   gloss: { position: 'absolute', top: -10, left: -20, backgroundColor: 'rgba(255,255,255,0.16)', transform: [{ rotate: '-28deg' }] },
   backs: { flexDirection: 'row', justifyContent: 'center', paddingHorizontal: 8 },
-  back: { width: 30, height: 44, borderRadius: 6, backgroundColor: '#FFFDFC', padding: 2, shadowColor: '#3F3650', shadowOpacity: 0.2, shadowRadius: 3, elevation: 2 },
-  backIn: { flex: 1, borderRadius: 4, backgroundColor: K.indigo, borderWidth: 2, borderColor: '#B3A8CB' },
+  back: { width: 30, height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', padding: 2, shadowColor: '#1B1B1F', shadowOpacity: 0.25, shadowRadius: 3, elevation: 2 },
+  backIn: { flex: 1, borderRadius: 4, backgroundColor: '#1B1B1F', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  backGem: { width: 14, height: 14, transform: [{ rotate: '45deg' }], flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden', borderRadius: 2 },
+  backQ: { width: 7, height: 7 },
   table: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22, paddingVertical: 10 },
-  deck: { width: 76, height: 114, borderRadius: 12, backgroundColor: K.indigo, borderWidth: 3, borderColor: '#FFFDFC', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  deck: { width: 76, height: 114, borderRadius: 12, backgroundColor: '#1B1B1F', borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 4 },
   deckText: { fontFamily: F.bodySemi, fontSize: 15, color: K.white },
   dot: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: K.white },
   swatch: { flexGrow: 1, flexBasis: 120, minHeight: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
