@@ -47,7 +47,7 @@ export function useCoach() {
       targets,
       limits,
       plan: buildPlan(targets, profile.seed),
-      workouts: buildWorkouts({ goal: targets.weeklyKg > 0 ? 'gain' : profile.goal, activity: profile.activity, limits }),
+      workouts: buildWorkouts({ goal: targets.weeklyKg > 0 ? 'gain' : profile.goal, activity: profile.activity, limits, equipment: profile.equipment ?? (profile.sex === 'm' ? 'heavy' : 'light') }),
       day: planDay(profile.start),
     };
   }, [profile]);

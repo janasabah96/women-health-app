@@ -6,13 +6,14 @@ import { Grid } from '../../components/Grid';
 import { useI18n } from '../../lib/i18n';
 import { num } from '../../lib/store';
 import { F } from '../../lib/theme';
-import type { Activity, Condition, Goal, Surgery } from '../../coach/engine';
-import { ACTIVITIES, CONDITIONS, GOALS, SURGERIES } from '../../coach/labels';
+import type { Activity, Condition, Equipment, Goal, Sex, Surgery } from '../../coach/engine';
+import { ACTIVITIES, CONDITIONS, DIASTASIS, EQUIPMENT, GOALS, SEXES, SURGERIES } from '../../coach/labels';
 import { today, useCoach } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { CoachPage, cs } from '../../coach/ui';
 
 const STEPS = 4;
+const FEMALE_ONLY_C: Condition[] = ['pregnant', 'breastfeeding', 'pcos'];
 
 /** Her information, in four short steps: body and goal, activity, health and surgeries, measurements. */
 export default function CoachInfo() {
@@ -26,6 +27,8 @@ export default function CoachInfo() {
   const [weight, setWeight] = useState('');
   const [target, setTarget] = useState('');
   const [goal, setGoal] = useState<Goal>('lose');
+  const [sex, setSex] = useState<Sex>('f');
+  const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [activity, setActivity] = useState<Activity>('light');
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [surgeries, setSurgeries] = useState<Surgery[]>([]);
@@ -38,7 +41,7 @@ export default function CoachInfo() {
     setName(params.name || profile.name);
     setAge(String(profile.age)); setHeight(String(profile.heightCm)); setWeight(String(profile.weightKg));
     setTarget(profile.targetKg ? String(profile.targetKg) : '');
-    setGoal(profile.goal); setActivity(profile.activity); setConditions(profile.conditions); setSurgeries(profile.surgeries);
+    setGoal(profile.goal); setSex(profile.sex ?? 'f'); setEquipment(profile.equipment ?? null); setActivity(profile.activity); setConditions(profile.conditions); setSurgeries(profile.surgeries);
     const s = (v?: number | null) => (v ? String(v) : '');
     setM({ waist: s(profile.measures.waist), hips: s(profile.measures.hips), chest: s(profile.measures.chest), underbust: s(profile.measures.underbust), arm: s(profile.measures.arm) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,7 +75,9 @@ export default function CoachInfo() {
       name: name || profile?.name || '',
       age: num(age), heightCm: num(height), weightKg: num(weight),
       targetKg: target ? num(target) : null,
-      goal, activity, conditions, surgeries,
+      goal, activity, sex, equipment: equipment ?? (sex === 'm' ? 'heavy' : 'light'),
+      conditions: sex === 'm' ? conditions.filter(c => !FEMALE_ONLY_C.includes(c)) : conditions,
+      surgeries: sex === 'm' ? surgeries.filter(x => x !== 'csection') : surgeries,
       measures: { waist: mm(m.waist), hips: mm(m.hips), chest: mm(m.chest), underbust: mm(m.underbust), arm: mm(m.arm) },
       diet: profile?.diet ?? null,
       start: profile?.start ?? today(),
@@ -100,6 +105,11 @@ export default function CoachInfo() {
             </View>
           </Card>
           <Card>
+            <Text style={cs.h}>{t('الجنس', 'Sex')}</Text>
+            <Chips options={SEXES()} value={sex} onChange={setSex} />
+            <Text style={cs.small}>{t('يغير حساب السعرات وأوزان التمارين', 'Changes the calorie maths and training loads')}</Text>
+          </Card>
+          <Card>
             <Text style={cs.h}>{t('شنو هدفج؟', 'What’s your goal?')}</Text>
             <Chips options={GOALS()} value={goal} onChange={setGoal} />
             {goal !== 'keep' ? <Field label={t('الوزن اللي تحلمين توصليله (اختياري)', 'Your dream weight (optional)')} value={target} onChangeText={setTarget} keyboardType="decimal-pad" maxLength={5} /> : null}
@@ -120,17 +130,42 @@ export default function CoachInfo() {
           })}
         </Grid>
       )}
+      {step === 1 && (
+        <Card>
+          <Text style={cs.h}>{t('تمارين المقاومة', 'Resistance training')}</Text>
+          <Grid minItem={200} max={3} gap={8}>
+            {EQUIPMENT().map(([k, h, s2]) => {
+              const on = (equipment ?? (sex === 'm' ? 'heavy' : 'light')) === k;
+              return (
+                <Pressable key={k} onPress={() => setEquipment(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.opt, on && styles.optOn]}>
+                  <Text style={[cs.h, on && { color: K.white }]}>{h}</Text>
+                  <Text style={[cs.p, on && { color: K.white }]}>{s2}</Text>
+                </Pressable>
+              );
+            })}
+          </Grid>
+        </Card>
+      )}
 
       {step === 2 && (
         <>
           <Card>
             <Text style={cs.h}>{t('عندج أي حالة صحية؟ (اختاري كل اللي ينطبق)', 'Any health conditions? (pick all that apply)')}</Text>
-            <Chips multi options={CONDITIONS()} value={conditions} onChange={k => toggle(conditions, setConditions, k)} />
+            <Chips multi options={CONDITIONS().filter(([k]) => sex === 'f' || !FEMALE_ONLY_C.includes(k))} value={conditions} onChange={k => toggle(conditions, setConditions, k)} />
             <Text style={cs.small}>{conditions.length ? '' : t('إذا ماكو، اتركيها فاضية', 'If none, leave it empty')}</Text>
           </Card>
           <Card>
+            <Text style={cs.h}>{DIASTASIS()[0]}</Text>
+            <Text style={cs.small}>{DIASTASIS()[1]}</Text>
+            <Chips
+              options={[['yes', t('عندي', 'I have it')], ['no', t('ما عندي / ما أعرف', 'No / not sure')]] as ['yes' | 'no', string][]}
+              value={surgeries.includes('diastasis') ? 'yes' : 'no'}
+              onChange={v => setSurgeries(v === 'yes' ? [...surgeries.filter(x => x !== 'diastasis'), 'diastasis'] : surgeries.filter(x => x !== 'diastasis'))}
+            />
+          </Card>
+          <Card>
             <Text style={cs.h}>{t('سويتي أي عملية؟', 'Have you had any operations?')}</Text>
-            <Chips multi options={SURGERIES()} value={surgeries} onChange={k => toggle(surgeries, setSurgeries, k)} />
+            <Chips multi options={SURGERIES().filter(([k]) => sex === 'f' || k !== 'csection')} value={surgeries} onChange={k => toggle(surgeries, setSurgeries, k)} />
             <Text style={cs.small}>{t('العمليات تغير التمارين المناسبة لج والأكل', 'Operations change which exercises and foods suit you')}</Text>
           </Card>
         </>

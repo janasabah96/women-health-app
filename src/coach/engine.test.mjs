@@ -105,6 +105,51 @@ test('workouts leave out what her surgery makes unsafe', () => {
   const fit = buildWorkouts({ goal: 'gain', activity: 'active', limits: limitsFor([], [], 22) });
   assert.ok(fit.filter(d => d.type === 'rest').length >= 4);
   assert.ok(fit.every(d => d.type === 'rest' || d.main.length > 0));
+  assert.ok(fit.some(d => d.type === 'core'), 'a core day each week');
+});
+
+test('muscle separation: only gap-safe core work', () => {
+  const dr = buildWorkouts({ goal: 'lose', activity: 'active', limits: limitsFor([], ['diastasis'], 26), equipment: 'light' });
+  for (const d of dr) for (const m of d.main) {
+    const tags = byId(m.id).tags;
+    assert.ok(!tags.includes('dr') && !tags.includes('jump'), 'unsafe with separation: ' + m.id);
+  }
+  const core = dr.filter(d => d.type === 'core');
+  assert.ok(core.length >= 4 && core.every(d => d.main.length >= 3));
+  assert.ok(core.some(d => d.main.some(m => m.id === 'breath' || m.id === 'tilt' || m.id === 'heelslide')));
+});
+
+test('weights: light dumbbells 3 × 12–15, heavy lifts 4 × 6–10, body weight fills the gaps', () => {
+  const light = buildWorkouts({ goal: 'keep', activity: 'moderate', limits: limitsFor([], [], 23), equipment: 'light' });
+  const lm = light.flatMap(d => d.main).filter(m => byId(m.id).load === 'light');
+  assert.ok(lm.length > 10);
+  for (const m of lm) assert.ok(m.sets === 3 && m.amount >= 12 && m.amount <= 15);
+  const heavy = buildWorkouts({ goal: 'gain', activity: 'active', limits: limitsFor([], [], 24), equipment: 'heavy' });
+  const hm = heavy.flatMap(d => d.main).filter(m => byId(m.id).load === 'heavy');
+  assert.ok(hm.some(m => m.id === 'deadlift') && hm.some(m => m.id === 'bench'));
+  for (const m of hm) assert.ok(m.sets === 4 && m.amount >= 6 && m.amount <= 10);
+  // a bad back takes the heavy back lifts out, the rest of the day still fills
+  const back = buildWorkouts({ goal: 'gain', activity: 'active', limits: limitsFor([], ['back'], 24), equipment: 'heavy' });
+  for (const d of back) if (d.type !== 'rest' && d.type !== 'cardio') assert.ok(d.main.length >= 3);
+  assert.ok(!back.flatMap(d => d.main).some(m => m.id === 'deadlift'));
+  // every exercise has two poses and its words in both languages
+  for (const id of ['goblet', 'bench', 'pulldown', 'sideplank', 'breath']) {
+    const e = byId(id);
+    assert.equal(e.poses.length, 2);
+    assert.ok(e.name.ar && e.name.en && e.how.length === 3);
+  }
+});
+
+import { computeTargets as ct, bmr as bmrOf } from './engine.ts';
+
+test('men: higher calorie floor, BMR +5, women-only conditions ignored', () => {
+  const base = { age: 30, heightCm: 178, weightKg: 90, targetKg: null, goal: 'lose', activity: 'moderate', conditions: ['pregnant'], surgeries: [], measures: {}, diet: null };
+  const m = ct({ ...base, sex: 'm' });
+  const f = ct({ ...base, sex: 'f' });
+  assert.ok(m.kcal >= 1500);
+  assert.ok(m.weeklyKg < 0, 'pregnancy is not applied to a man');
+  assert.equal(f.weeklyKg, 0, 'a pregnant woman maintains');
+  assert.equal(Math.round(bmrOf({ ...base, sex: 'm' }) - bmrOf({ ...base, sex: 'f' })), 166);
 });
 
 import { start, play, draw, aiMove, canPlay, top, newDeck } from './games/cards.ts';

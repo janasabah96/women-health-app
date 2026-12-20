@@ -1,6 +1,6 @@
 // Words for the coach's codes (conditions, surgeries, diets, warnings), in Arabic and English.
 import { tr } from '../lib/i18n';
-import type { Activity, BmiClass, Condition, DietType, Goal, Surgery } from './engine';
+import type { Activity, BmiClass, Condition, DietType, Equipment, Goal, Sex, Surgery } from './engine';
 
 export const GOALS = (): [Goal, string][] => [
   ['lose', tr('أنزّل وزني', 'Lose weight')],
@@ -32,6 +32,20 @@ export const CONDITIONS = (): [Condition, string][] => [
   ['breastfeeding', tr('مرضعة', 'Breastfeeding')],
   ['eating', tr('اضطراب أكل (حالي أو سابق)', 'Eating disorder (now or before)')],
 ];
+
+export const SEXES = (): [Sex, string][] => [
+  ['f', tr('أنثى', 'Female')],
+  ['m', tr('ذكر', 'Male')],
+];
+
+export const EQUIPMENT = (): [Equipment, string, string][] => [
+  ['none', tr('بدون أدوات', 'No equipment'), tr('تمارين بوزن الجسم بالبيت', 'Body-weight moves at home')],
+  ['light', tr('أثقال خفيفة', 'Light weights'), tr('دمبلز ١-٨ كغ بالبيت', 'Dumbbells 1–8 kg at home')],
+  ['heavy', tr('أثقال قوية (جيم)', 'Heavy weights (gym)'), tr('بار وأجهزة وأوزان عالية', 'Barbell, machines and heavy loads')],
+];
+
+/** Shown as its own question: it changes the core work a lot. */
+export const DIASTASIS = () => [tr('انفصال عضلات البطن', 'Abdominal muscle separation (diastasis recti)'), tr('فراغ بالنص فوك أو تحت السرة، يبين كأنه انتفاخ من تكومين من النوم، وهواية بعد الولادة', 'A gap down the middle above or below the belly button; it bulges when you sit up from lying, common after birth')] as const;
 
 export const SURGERIES = (): [Surgery, string][] => [
   ['sleeve', tr('تكميم المعدة', 'Gastric sleeve')],
@@ -98,6 +112,7 @@ export const FLAG: () => Record<string, [string, string]> = () => ({
   anemia: [tr('فقر الدم', 'Anaemia'), tr('ركزي على اللحم والعدس والسبانخ مع شي بيه فيتامين C، والشاي بعد الأكل بساعة.', 'Focus on meat, lentils and spinach with vitamin C; tea an hour after meals.')],
   bariatric: [tr('بعد عملية السمنة', 'After weight-loss surgery'), tr('وجبات صغيرة (٦ باليوم) وبروتين أول، والمي بين الوجبات. اتبعي فريق العملية أولاً.', 'Small meals (6 a day), protein first, drinks between meals. Follow your surgery team first.')],
   recentSurgery: [tr('عملية حديثة', 'Recent surgery'), tr('أول ٣ أشهر: مشي وحركة خفيفة بس لحد ما طبيبج يسمحلج.', 'For the first 3 months: walking and gentle moves only until your doctor clears you.')],
+  diastasis: [tr('انفصال عضلات البطن', 'Muscle separation'), tr('شلت الكرنش والبلانك والقفز. تمارين البطن صارت تمارين تسكير الفراغ: تنفس عميق وسحب السرة لجوة. إذا الفراغ أكثر من إصبعين راجعي أخصائية علاج طبيعي.', 'I removed crunches, planks and jumps. Your core work is now gap-closing: deep breathing and drawing the belly button in. If the gap is wider than two fingers, see a physiotherapist.')],
   noRoom: [tr('سعراتج قليلة أصلاً', 'Your calories are already low'), tr('الأحسن نزيد الحركة بدل ما نقلل الأكل أكثر.', 'Better to move more than to eat even less.')],
 });
 
@@ -115,7 +130,8 @@ export const SLOT_NAME = () => ({ breakfast: tr('الفطور', 'Breakfast'), lu
 export const DAY_TYPE = () => ({
   full: tr('تمرين الجسم كامل', 'Full body'),
   lower: tr('الأرداف والرجلين', 'Glutes and legs'),
-  upper: tr('الزنود والبطن والظهر', 'Arms, core and back'),
+  upper: tr('الزنود والصدر والظهر', 'Arms, chest and back'),
+  core: tr('تقوية البطن (الكور)', 'Core strength'),
   cardio: tr('كارديو وحرق', 'Cardio'),
   rest: tr('راحة نشيطة', 'Active rest'),
   gentle: tr('حركة لطيفة', 'Gentle movement'),
