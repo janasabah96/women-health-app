@@ -73,7 +73,7 @@ export default function NutritionPlan() {
   const [p, setP0, loaded] = useStored<NutriProfile | null>(DATA.nutri, null);
   const [done, setDone] = useStored<boolean>('nutriDone', false);
   const sub = useSub();
-  const [start, setStart, startLoaded] = useStored<number>('nutriStart', 0);
+  const [start, setStart, startLoaded] = useStored<number>('trialWeekStart', 0);
   const [ateLog, setAteLog] = useStored<{ day: string; list: number[] }>('nutriAte', { day: '', list: [] });
   const [waterLog, setWaterLog] = useStored<{ day: string; n: number }>('nutriWater', { day: '', n: 0 });
   const [lang, setLang] = useState<string>(currentLang());

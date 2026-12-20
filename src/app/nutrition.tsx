@@ -44,7 +44,7 @@ export default function Nutrition() {
   const [week, setWeek] = useState(22);
   const sub = useSub();
   // «غذائي» is paid: a free week (shared with the plan and «اسأليني»), then the yearly subscription
-  const [start, setStart, startLoaded] = useStored<number>('nutriStart', 0);
+  const [start, setStart, startLoaded] = useStored<number>('trialWeekStart', 0);
   useEffect(() => { if (startLoaded && !start) setStart(Date.now()); }, [startLoaded, start, setStart]);
   const locked = !sub && startLoaded && !!start && Date.now() - start >= 7 * 864e5;
   // the fact follows her real pregnancy week: fixed all week, it moves on by itself when a new week starts

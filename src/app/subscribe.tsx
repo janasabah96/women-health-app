@@ -13,7 +13,7 @@ import { authHeader, getEmail } from '../lib/account';
  * No payment is taken in the app yet: the button says so plainly instead of pretending to charge.
  */
 export default function Subscribe() {
-  const [start, setStart] = useStored<number>('nutriStart', 0);
+  const [start, setStart] = useStored<number>('trialWeekStart', 0);
   const [sub, setSub] = useStored<Sub | null>(DATA.sub, null);
   const [pending, setPending] = useStored<string>('payRef', '');
   const [msg, setMsg] = useState<null | { tone: 'info' | 'note'; title: string; body?: string }>(null);

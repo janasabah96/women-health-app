@@ -127,7 +127,7 @@ export default function Ask() {
   const [typing, setTyping] = useState(false);
   const [q, setQ] = useState('');
   const [introSeen, setIntroSeen, introLoaded] = useStored<boolean>('askIntroSeen', false);
-  const [start, setStart, startLoaded] = useStored<number>('nutriStart', 0);
+  const [start, setStart, startLoaded] = useStored<number>('trialWeekStart', 0);
   const sub = useSub();
   const scroll = useRef<any>(null);
 
