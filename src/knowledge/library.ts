@@ -9,6 +9,8 @@
 // Rules: gentle wording; no medicines, doses or prescriptions: treatment is always the specialist's decision.
 import { PF_NODES, PF_TOPICS } from './pregFood';
 import { PT_NODES, PT_TOPICS } from './pregTopics';
+import { PT2_INFO, PT2_KEYWORDS, PT2_NODES, PT2_TOPICS } from './pregTopics2';
+import { BF_NODES, BF_TOPICS } from './postBF';
 
 export const LIBRARY: any = {
   disclaimer: 'هذه النصائح والإرشادات لا تغني عن الفحص الدوري ومراجعة الطبيبة المختصة.',
@@ -557,3 +559,17 @@ LIBRARY.topics.splice(LIBRARY.topics.findIndex((t: any) => t.mode === 'post'), 0
 Object.assign(LIBRARY.nodes, PF_NODES, PT_NODES);
 // sleep opens a small menu now (positions, insomnia, restless legs, snoring)
 LIBRARY.topics.find((t: any) => t.id === 'sleep').start = 'slp1';
+// discharge by colour/texture/amount, swelling, constipation, lower belly pain, caffeine, sex, hair dye (pregTopics2.ts)
+LIBRARY.topics.splice(LIBRARY.topics.findIndex((t: any) => t.mode === 'post'), 0, ...PT2_TOPICS);
+Object.assign(LIBRARY.nodes, PT2_NODES, PT2_INFO);
+LIBRARY.nodes.dis1 = PT2_NODES.dc1; // the itch menu's «إفرازات» answer opens the new discharge questions
+for (const [id, add] of Object.entries(PT2_KEYWORDS)) {
+  const t = LIBRARY.topics.find((x: any) => x.id === id && x.mode === 'preg');
+  if (!t) continue;
+  if (add.start) t.start = add.start;
+  if (add.k) t.k = [...t.k, ...add.k];
+  if (add.pri) t.pri = [...(t.pri || []), ...add.pri];
+}
+// breastfeeding: the top questions (postBF.ts), first among the after-birth topics
+LIBRARY.topics.splice(LIBRARY.topics.findIndex((t: any) => t.mode === 'post'), 0, ...BF_TOPICS);
+Object.assign(LIBRARY.nodes, BF_NODES);

@@ -17,6 +17,7 @@
       kpi('⬇️', fmt(tot(s, 'dl')), 'نزّلوه / فتحوه من الصفحة', 'اليوم: ' + fmt(td(s, 'dl'))) +
       kpi('📱', fmt(tot(s, 'new')), 'مستخدمات (فتحوا التطبيق)', 'جدد اليوم: ' + fmt(td(s, 'new'))) +
       kpi('✨', fmt(td(s, 'open')), 'فتحوا التطبيق اليوم', 'كل المرات: ' + fmt(tot(s, 'open'))) +
+      kpi('👩', fmt(s.accounts), 'حسابات مسجّلة بالإيميل', '') +
       kpi('💳', fmt(p.paid), 'دفعوا', 'بدؤوا الدفع: ' + fmt(p.links)) +
       kpi('💰', fmt(p.amount), 'المبلغ (دينار)', p.error ? 'WAYL خطأ ' + esc(p.error) : 'سعر الاشتراك: ' + fmt(s.price));
 

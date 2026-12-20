@@ -21,11 +21,33 @@ export async function getItem(key: string): Promise<string | null> {
   }
 }
 
+// account.ts listens here so a change is copied to her account a little later
+const writeListeners: ((key: string) => void)[] = [];
+export function onWrite(fn: (key: string) => void) { writeListeners.push(fn); }
+
 export async function setItem(key: string, value: string): Promise<void> {
   try {
     await AsyncStorage.setItem(key, value);
+    writeListeners.forEach(fn => fn(key));
   } catch {
     // storage is best-effort; the app keeps working without it
+  }
+}
+
+/** writes many keys at once (restoring her saved data after she signs in) */
+export async function setMany(items: Record<string, string>): Promise<void> {
+  try {
+    await AsyncStorage.multiSet(Object.entries(items));
+  } catch {
+    // best-effort
+  }
+}
+
+export async function removeItem(key: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(key);
+  } catch {
+    // nothing to remove
   }
 }
 

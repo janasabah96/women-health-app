@@ -9,6 +9,7 @@ import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LangProvider } from '../lib/i18n';
 import { pingOpen } from '../lib/ping';
+import { startSync } from '../lib/account';
 
 // Arabic runs right-to-left and English left-to-right; LangProvider sets the direction from the saved choice.
 I18nManager.allowRTL(true);
@@ -26,6 +27,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     pingOpen();
+    startSync();
   }, []);
 
   useEffect(() => {

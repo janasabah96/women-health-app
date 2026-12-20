@@ -1,0 +1,92 @@
+/* eslint-disable */
+// English for postBF.ts (same ids; option labels in the same order).
+import { tidy } from './pregFood';
+
+const NOTE = 'Every mother and baby are different: if you have a special situation, your doctor or a lactation consultant will adjust this advice for you.';
+const NO_MEDS = 'We never prescribe medicines: your doctor chooses a treatment that suits breastfeeding.';
+
+export const BF_TOPICS_EN: any = {
+  bf_pumpT: { name: 'Expressing and storing breast milk', pri: ['pump', 'pumping', 'express', 'expressing', 'expressed milk', 'store milk', 'storing milk', 'frozen milk', 'freeze milk', 'breast pump'] },
+  bf_weanT: { name: 'Weaning and starting solids', pri: ['wean', 'weaning', 'solids', 'solid food', 'first foods', 'start food'] },
+  bf_mixT: { name: 'Breastfeeding with formula', pri: ['formula', 'mixed feeding', 'combination feeding', 'bottle', 'bottles', 'bottle feeding'] },
+  bf_supplyT: { name: 'Increasing milk supply', pri: ['milk supply', 'low supply', 'more milk', 'increase milk', 'boost milk', 'not enough milk', 'galactagogue'] },
+  bf_safeT: { name: 'Coffee, medicines and smoking while breastfeeding', pri: ['coffee', 'caffeine', 'tea'], k: ['medicine', 'medication', 'painkiller', 'tablet', 'drug'] },
+  bf_fastT: { name: 'Fasting while breastfeeding', pri: ['fast', 'fasting', 'ramadan'] },
+  bf_workT: { name: 'Going back to work and breastfeeding', pri: ['back to work', 'return to work', 'going back to work', 'work'] },
+  bf_vitdT: { name: 'Vitamin D for babies', pri: ['vitamin d', 'vit d'] },
+  bf_refuseT: { name: 'Baby refusing the breast', pri: ['refuses the breast', 'refusing the breast', 'refuses to feed', 'won\'t breastfeed', 'nursing strike', 'fights the breast'] },
+  bf_sickT: { name: 'Breastfeeding when I\'m ill', pri: ['breastfeed when sick', 'breastfeed while sick', 'breastfeed when ill'], k: ['sick', 'ill', 'flu', 'cold', 'covid'] },
+  bf_howT: { name: 'How often and how long to feed', pri: ['how often', 'how long', 'how many feeds', 'night feeds', 'night feeding', 'cluster feeding', 'feeds all the time'] },
+  bf_mainT: { name: 'Breastfeeding: the top questions', pri: ['breastfeeding', 'breast feeding', 'breastfeed'], k: ['nursing', 'feeding'] },
+};
+
+export const BF_NODES_EN: any = {
+  bfm1: { ask: 'Of course, breastfeeding is the best thing for your baby and you 💜 ', bold: 'What\'s your question?', opts: [
+    'How often should I feed, and when?', 'Is my milk enough?', 'How can I increase my milk?', 'A good latch', 'Sore or cracked nipples', 'Engorgement, pain or redness in the breast', 'Expressing and storing milk', 'What I eat and drink while breastfeeding', 'Coffee, medicines and smoking', 'With formula (mixed feeding)', 'My baby refuses the breast', 'Can I breastfeed when I\'m ill?', 'Fasting while breastfeeding', 'Going back to work', 'When to start solids and wean?', 'Vitamin D for my baby'] },
+
+  bf_how: { title: 'How often and how long to feed', note: NOTE,
+    body: 'It\'s best to feed on demand, whenever your baby shows hunger; in the first weeks that\'s about 8 to 12 feeds over the day and night.',
+    lbl: 'Important:', causes: '• Early hunger signs: turning the head to search, sucking hands, opening the mouth. Crying is a late sign\n• Let your baby finish the first breast until they let go, then offer the second\n• Feed length varies from 10 to 40 minutes; swallowing matters, not the clock\n• Night feeds matter a lot because they build your supply\n• Frequent evening feeds (cluster feeding) are normal, especially in growth spurts\n• For the first 6 months, breast milk only: no water, herbs or anise drinks',
+    advice: 'In the first weeks, if your baby sleeps more than 3 hours in the day or has jaundice, wake them for a feed. If they have fewer than 6 wet nappies a day after day 5, or are too sleepy to wake for feeds, see the paediatrician today.' },
+  bf_supply: { bold: 'What makes you feel your milk is low?', opts: ['My baby feeds a lot, or my breasts feel soft', 'I want to make more milk', 'Few wet nappies, not gaining weight, or very sleepy'] },
+  bf_supply_ok: { title: 'Your milk is most likely enough', note: NOTE,
+    body: 'Most mothers have enough milk. Frequent feeding and soft breasts after the first weeks don\'t mean low supply.',
+    causes: 'After 6 to 8 weeks breasts settle and feel soft even with plenty of milk, and babies feed more during growth spurts (around 2 to 3 weeks, 6 weeks, 3 months) to build supply.',
+    advice: 'The real signs your baby is getting enough: 6 or more wet nappies a day, yellow stools, steady weight gain, and seeming content after feeds. Feed on demand; you don\'t need formula if these signs are there.' },
+  bf_supply_up: { title: 'How to make more milk', note: NO_MEDS,
+    body: 'Milk works on one rule: the more milk is removed from the breast, the more your body makes.',
+    lbl: 'Try:', causes: '• Feed more often, 8 to 12 times, including at night\n• Make sure the latch is good; a poor latch lowers supply\n• Switch sides during a feed, and compress your breast when swallowing slows\n• Skin to skin: your baby on your bare chest\n• Pump or hand-express after feeds, or a «power pumping» hour (10 minutes on, 10 off)\n• Limit bottles and dummies in the first weeks\n• Eat well, drink to thirst, and rest when you can',
+    advice: 'Herbs and «milk-boosting» drinks haven\'t been shown to work, and medicines to increase milk are only for your doctor to decide. If your baby isn\'t gaining weight, see a lactation consultant or the paediatrician.' },
+  bf_supply_red: { title: 'Your baby needs to see a doctor today', note: NOTE, lbl: 'At the check:',
+    body: 'Few wet nappies, poor weight gain, or being very sleepy and not waking for feeds are signs your baby isn\'t getting enough milk.',
+    causes: 'The doctor will weigh your baby, check for jaundice and dehydration, and watch a feed to find the cause (latch, tongue-tie, or low supply).',
+    advice: 'See the paediatrician today. Until then feed every 2 to 3 hours, and hand-express milk to give by cup or spoon if your baby isn\'t feeding well.' },
+  bf_pump: { title: 'Expressing and storing breast milk', note: NOTE,
+    body: 'Expressed milk keeps safely if you follow these times (2024 guidance):',
+    lbl: 'Storage times:', causes: '• At room temperature (up to 25°C): 4 hours\n• In the fridge (4°C, not in the door): 4 days\n• In the freezer: best within 6 months, acceptable up to 12 months\n• Milk thawed in the fridge: use within one day, and never refreeze\n• Milk your baby has started drinking: within 2 hours, then throw the rest away',
+    advice: 'Wash your hands and the pump each time, and write the date on the bag or bottle. Warm milk in a bowl of warm water, not the microwave, which heats unevenly. Hand expressing works too: a gentle press behind the areola, then squeeze and release in a rhythm.' },
+  bf_diet: { title: 'Eating while breastfeeding', note: NOTE,
+    body: 'You don\'t need a special diet to breastfeed; what matters is a varied, sufficient diet.',
+    lbl: 'Important:', causes: '• Breastfeeding uses about 400 to 500 extra calories a day, so avoid strict dieting\n• Protein (meat, chicken, fish, eggs, legumes), vegetables and fruit, whole grains and dairy\n• Fish once or twice a week, avoiding big fish high in mercury (like shark and swordfish)\n• Drink to thirst, and keep a glass of water by you when feeding\n• Spicy food, garlic and onion are usually fine\n• Keep taking the vitamins your doctor prescribed',
+    advice: 'If you notice blood in your baby\'s stools, severe eczema, or lots of vomiting with crying, don\'t cut foods yourself; ask the paediatrician first.' },
+  bf_safe: { title: 'Coffee, medicines and smoking while breastfeeding', note: NO_MEDS,
+    body: 'Most everyday things are fine while breastfeeding in moderation, with a few points to watch:',
+    lbl: 'Important:', causes: '• Coffee and tea: up to about 2 to 3 cups a day has no effect. If your baby becomes fussy or doesn\'t sleep, cut down\n• Most common medicines are compatible with breastfeeding, but always tell your doctor or pharmacist you\'re breastfeeding before any medicine or herb\n• Don\'t stop breastfeeding because of a medicine on your own; your doctor will choose a safe alternative\n• Smoking and shisha: best to quit; if you can\'t, breastfeeding is still better than formula. Smoke after a feed, outside, away from the baby, and change your clothes\n• Alcohol isn\'t advised',
+    advice: 'For any medicine, supplement or herb, ask your doctor or pharmacist and tell them «I\'m breastfeeding».' },
+  bf_mixed: { title: 'Mixed feeding (breast and formula)', note: NOTE,
+    body: 'If you need to add formula, you can keep breastfeeding alongside it, and every breastfeed counts.',
+    lbl: 'How:', causes: '• Offer the breast first at every feed, then formula if needed\n• Paced bottle feeding: baby sitting fairly upright, bottle horizontal, with pauses, so they don\'t get used to a fast flow and refuse the breast\n• Each formula feed instead of a breastfeed lowers your supply, so pump at that time to keep it up\n• If you can, wait until after 4 weeks for bottles, until breastfeeding is settled',
+    advice: 'Making formula: wash your hands, use boiled water left no more than 30 minutes (at least 70°C), the exact number of scoops on the tin, then cool it and test on your wrist. Made-up formula is used within 2 hours and the rest thrown away. Ask the paediatrician about the type and amount.' },
+  bf_refuse: { bold: 'How is your baby otherwise?', opts: ['Just refusing the breast; otherwise fine with wet nappies', 'Not feeding at all, fewer wet nappies, a fever, or very sleepy'] },
+  bf_refuse_ok: { title: 'A nursing strike', note: NOTE,
+    body: 'Sometimes a baby suddenly refuses the breast for a few days, a «nursing strike», and most of the time they come back.',
+    causes: 'A blocked nose or cold, ear pain, teething, a change in smell (perfume or soap), milk flowing too fast or slow, distraction, or getting used to bottles.',
+    advice: 'Try feeding when sleepy or just waking, in a quiet dim room, skin to skin, and change position. Don\'t force. Meanwhile express to keep your supply, and give the milk by cup or spoon. If the nose is blocked, clear it with baby saline drops before feeds.' },
+  bf_refuse_red: { title: 'Your baby needs to see a doctor today', note: NOTE,
+    body: 'If your baby isn\'t feeding at all, has fewer wet nappies, a fever, or is very sleepy and hard to wake, they need checking today.',
+    causes: 'There may be an infection or dehydration; the doctor will find out.',
+    advice: 'Go to the paediatrician or emergency today. If your baby is under 3 months with a temperature of 38 or more, go straight away.' },
+  bf_sick: { title: 'Breastfeeding when you\'re ill', note: NO_MEDS,
+    body: 'With most common illnesses (colds, flu, COVID, fever, diarrhoea), keep breastfeeding. Your milk passes antibodies that protect your baby.',
+    lbl: 'Be careful:', causes: '• Wash your hands before feeds, and wear a mask if you\'re coughing or sneezing\n• Drink enough and rest; fever and dehydration can lower your milk a little\n• Tell your doctor you\'re breastfeeding so she chooses a suitable treatment\n• Mastitis: keep feeding from the same breast, it\'s part of the treatment',
+    advice: 'Very few situations need you to stop breastfeeding, and your doctor decides that. Don\'t stop on your own. If you\'re very unwell, someone can help by giving expressed milk.' },
+  bf_fast: { title: 'Fasting while breastfeeding', note: NOTE,
+    body: 'Nursing mothers have an exemption from fasting if they fear for themselves or their baby; ask a religious scholar for details. Medically, short fasting doesn\'t lower milk volume much for most mothers, but it can change some nutrients and tire the mother.',
+    lbl: 'Better not to fast if:', causes: '• Your baby is under 6 months and relies on your milk only\n• Your baby isn\'t gaining well, or your supply is low\n• You have anaemia, diabetes or another illness',
+    advice: 'If you fast: a suhoor with protein and whole grains, drink 2 to 3 litres of water between iftar and suhoor, and rest in the day. Break your fast straight away if you feel dizzy, very thirsty or your urine is dark, or if your baby has fewer wet nappies, becomes sleepy or cries a lot.' },
+  bf_work: { title: 'Going back to work and breastfeeding', note: NOTE,
+    body: 'You can keep breastfeeding after going back to work.',
+    lbl: 'Steps:', causes: '• Start pumping 2 to 3 weeks before and build a freezer stash\n• Get your baby used to a cup or bottle a week or two before, ideally given by someone else\n• At work, pump about every 3 hours and keep the milk in a fridge or cool bag\n• Breastfeed directly in the morning before work, after work, and at night\n• Ask your employer about the nursing breaks allowed',
+    advice: 'If your supply drops, breastfeed directly more on days off and at night; it brings it back.' },
+  bf_wean: { title: 'When to start solids and wean?', note: NOTE,
+    body: 'The WHO recommends breast milk only for the first 6 months, then food alongside breastfeeding, and continuing to breastfeed to 2 years or beyond if you wish.',
+    lbl: 'Signs of readiness (around 6 months):', causes: '• Sits with support and holds the head steady\n• Reaches out and brings food to the mouth\n• Swallows food rather than pushing it out with the tongue',
+    advice: 'Start with smooth iron-rich purées (meat, chicken, egg, lentils) with vegetables and fruit, and no salt, sugar or honey before one year. Wean gradually: drop one feed every few days, because sudden weaning causes engorgement and mastitis and upsets the baby.' },
+  bf_vitd: { title: 'Vitamin D for babies', note: NOTE, lbl: 'Why?',
+    body: 'International guidance recommends every breastfed (or mixed-fed) baby gets vitamin D drops from the first days, because breast milk doesn\'t contain enough.',
+    causes: 'Vitamin D is important for strong bones, and young babies shouldn\'t be in direct sun.',
+    advice: 'Ask the paediatrician about the right drops and dose for your baby. Babies having more than a litre of formula a day usually don\'t need them, because formula is fortified.' },
+};
+
+tidy(BF_NODES_EN, 'Info 💡');
+for (const id of ['bf_supply_red', 'bf_refuse_red', 'bf_fast']) BF_NODES_EN[id].tag = undefined;

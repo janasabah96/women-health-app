@@ -4,6 +4,8 @@
 // Keywords are lower case; a keyword of 4 letters or more also matches longer words that start with it.
 import { PF_NODES_EN, PF_TOPICS_EN } from './pregFood.en';
 import { PT_NODES_EN, PT_TOPICS_EN } from './pregTopics.en';
+import { PT2_KEYWORDS_EN, PT2_NODES_EN, PT2_TOPICS_EN } from './pregTopics2.en';
+import { BF_NODES_EN, BF_TOPICS_EN } from './postBF.en';
 
 export const EN: any = {
   disclaimer: 'This advice and guidance does not replace regular check-ups and seeing your specialist doctor.',
@@ -1488,3 +1490,14 @@ export const EN: any = {
 
 Object.assign(EN.topics, PF_TOPICS_EN, PT_TOPICS_EN);
 Object.assign(EN.nodes, PF_NODES_EN, PT_NODES_EN);
+Object.assign(EN.topics, PT2_TOPICS_EN);
+Object.assign(EN.nodes, PT2_NODES_EN);
+EN.nodes.dis1 = PT2_NODES_EN.dc1;
+for (const [id, add] of Object.entries(PT2_KEYWORDS_EN)) {
+  const t = EN.topics[id];
+  if (!t) continue;
+  if (add.k) t.k = [...t.k, ...add.k];
+  if (add.pri) t.pri = [...(t.pri || []), ...add.pri];
+}
+Object.assign(EN.topics, BF_TOPICS_EN);
+Object.assign(EN.nodes, BF_NODES_EN);

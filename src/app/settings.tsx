@@ -8,8 +8,9 @@ import { findLang } from '../lib/languages';
 import { allItems, clearAll, getItem, KEYS, setItem } from '../lib/storage';
 import { C, F } from '../lib/theme';
 import { tr } from '../lib/i18n';
+import { backupNow, deleteAccount, getEmail, signOut } from '../lib/account';
 
-/** «حسابي»: name, what to follow, language, voice, and the user's data (export or delete). Everything stays on the device. */
+/** «حسابي»: name, account (email), what to follow, language, voice, and the user's data (export or delete). */
 export default function Settings() {
   const [name, setName] = useState('');
   const [saved, setSaved] = useState('');
@@ -20,11 +21,15 @@ export default function Settings() {
   const [privacy, setPrivacy] = useState(false);
   const [sources, setSources] = useState(false);
   const [note, setNote] = useState('');
+  const [email, setEmail] = useState<string | null>(null);
+  const [confirmAcc, setConfirmAcc] = useState(false);
+  const [accNote, setAccNote] = useState('');
 
   useEffect(() => {
     Promise.all([getItem(KEYS.name), getItem(KEYS.lang), getItem(KEYS.muted)]).then(([n, l, m]) => {
       setName(n || ''); setSaved(n || ''); setLang(l); setMuted(m === '1');
     });
+    getEmail().then(setEmail);
   }, []);
 
   const saveName = async () => { await setItem(KEYS.name, name.trim()); setSaved(name.trim()); };
@@ -41,14 +46,30 @@ export default function Settings() {
       await Share.share({ message: text, title: tr('بياناتي', 'My data') });
     }
   };
-  const wipe = async () => { await clearAll(); await clearImages(); setConfirm(false); router.replace('/'); };
+  // this device only: her account keeps its copy, and signing in again brings it back
+  const wipe = async () => { await signOut(); await clearAll(); await clearImages(); setConfirm(false); router.replace('/'); };
+  const out = async () => { await signOut(); await clearAll(); await clearImages(); router.replace('/'); };
+  const removeAccount = async () => {
+    setAccNote('');
+    if (!(await deleteAccount())) { setAccNote(tr('ماكو اتصال، جربي بعد شوية', 'No connection, try again shortly')); return; }
+    await clearAll(); await clearImages(); setConfirmAcc(false); router.replace('/');
+  };
+  const syncNow = async () => setAccNote((await backupNow()) ? tr('انحفظت بحسابكِ ✓', 'Saved to your account ✓') : tr('ماكو اتصال، جربي بعد شوية', 'No connection, try again shortly'));
 
   return (
     <Page title={tr('حسابي', 'My account')} back="/cycle" tabs={CYCLE_TABS} active="me"
-      overlay={confirm ? (
+      overlay={confirmAcc ? (
+        <Dialog onDismiss={() => setConfirmAcc(false)}>
+          <H2>{tr('حذف حسابي؟', 'Delete my account?')}</H2>
+          <P>{tr('راح ينحذف حسابكِ وكل بياناتكِ المحفوظة بيه وبهذا الجهاز، والاشتراك المدفوع هم. ما نگدر نرجّعها بعدين.', 'Your account, everything saved in it and on this device, and any paid subscription will be deleted. It can\'t be brought back.')}</P>
+          {accNote ? <P center color="#C2546A">{accNote}</P> : null}
+          <Btn kind="danger" label={tr('نعم، احذفي حسابي', 'Yes, delete my account')} onPress={removeAccount} />
+          <Btn kind="ghost" label={tr('رجوع', 'Back')} onPress={() => setConfirmAcc(false)} />
+        </Dialog>
+      ) : confirm ? (
         <Dialog onDismiss={() => setConfirm(false)}>
           <H2>{tr('حذف كل بياناتي؟', 'Delete all my data?')}</H2>
-          <P>{tr('راح ينمسح كل شي محفوظ بهذا الجهاز: الدورات، الحمل، القياسات، الطفل والملاحظات. ما نگدر نرجّعها بعدين.', 'Everything saved on this device will be erased: periods, pregnancy, measurements, baby and notes. It can\'t be brought back.')}</P>
+          <P>{tr('راح ينمسح كل شي محفوظ بهذا الجهاز. نسخة حسابكِ تبقى، وترجع إذا دخلتي بنفس الإيميل. حتى تنحذف من كل مكان استعملي «حذف حسابي».', 'Everything saved on this device will be erased. Your account keeps its copy, which comes back when you sign in with the same email. To erase it everywhere, use “Delete my account”.')}</P>
           <Btn kind="danger" label={tr('نعم، احذفي كل شي', 'Yes, delete everything')} onPress={wipe} />
           <Btn kind="ghost" label={tr('رجوع', 'Back')} onPress={() => setConfirm(false)} />
         </Dialog>
@@ -57,6 +78,16 @@ export default function Settings() {
         <H2>{tr('اسمكِ', 'Your name')}</H2>
         <Field label={tr('الاسم اللي نناديكِ بيه', 'The name we call you')} value={name} onChangeText={setName} maxLength={24} />
         <Btn kind="soft" label={saved === name.trim() ? tr('محفوظ ✓', 'Saved ✓') : tr('حفظ الاسم', 'Save name')} disabled={saved === name.trim()} onPress={saveName} />
+      </Card>
+
+      <Card>
+        <H2>{tr('حسابي', 'My account')}</H2>
+        <P color={C.muted}>{email ? tr(`داخلة بإيميل: ${email}`, `Signed in as: ${email}`) : tr('معلوماتكِ هسه على هذا الجهاز بس.', 'Your information is on this device only for now.')}</P>
+        <P size={12} color={C.muted}>{email ? tr('بياناتكِ تنحفظ بحسابكِ تلقائياً، فإذا غيّرتي الموبايل ادخلي بنفس الإيميل وترجع كلها ويا اشتراككِ.', 'Your data is saved to your account automatically: on a new phone, sign in with the same email and everything comes back with your subscription.') : tr('اختياري: ضيفي إيميل حتى تنحفظ معلوماتكِ واشتراككِ في حال ضاع الموبايل أو انمسح التطبيق أو غيّرتي الجهاز.', 'Optional: add an email to keep your information and subscription in case you lose your phone, delete the app or change device.')}</P>
+        {email ? <Btn kind="soft" label={tr('احفظي بحسابي هسه', 'Save to my account now')} onPress={syncNow} /> : null}
+        {accNote && !confirmAcc ? <P center color="#2F5F50">{accNote}</P> : null}
+        {email ? <Btn kind="ghost" label={tr('تسجيل خروج', 'Sign out')} onPress={out} /> : <Btn kind="soft" label={tr('احفظي معلوماتي بإيميل', 'Save my information with an email')} onPress={() => router.push('/account')} />}
+        {email ? <Btn kind="ghost" color="#C2546A" label={tr('حذف حسابي', 'Delete my account')} onPress={() => { setAccNote(''); setConfirmAcc(true); }} /> : null}
       </Card>
 
       <Card>
@@ -84,7 +115,7 @@ export default function Settings() {
 
       <Card>
         <H2>{tr('بياناتي', 'My data')}</H2>
-        <P color={C.muted}>{tr('كل معلوماتكِ محفوظة على جهازكِ بس، وما نرسلها لأي مكان.', 'All your information is kept on your device only, and we never send it anywhere.')}</P>
+        <P color={C.muted}>{tr('معلوماتكِ محفوظة على جهازكِ ونسخة منها بحسابكِ بس، وما نشاركها ويا أي أحد.', 'Your information is kept on your device with a copy in your account only, and we never share it with anyone.')}</P>
         <Btn kind="soft" label={tr('تصدير كل بياناتي', 'Export all my data')} onPress={exportData} />
         {note ? <P center color="#2F5F50">{note}</P> : null}
         <Btn kind="ghost" color="#C2546A" label={tr('حذف كل بياناتي من هذا الجهاز', 'Delete all my data from this device')} onPress={() => setConfirm(true)} />
@@ -125,11 +156,11 @@ export default function Settings() {
 }
 
 const PRIVACY = [
-  tr('Girly Care ما يطلب حساب، وما يجمع أي معلومات شخصية أو صحية.', 'Girly Care has no accounts and does not collect any personal or health information.'),
-  tr('كل اللي تكتبينه (الاسم، الدورة، الحمل، القياسات، الملف الطبي وصوره) ينحفظ على جهازكِ بس، وما ينرسل لأي سيرفر أو جهة ثانية.', 'Everything you enter (your name, cycle, pregnancy, measurements, medical file and its photos) is stored only on your device and is never sent to any server or third party.'),
-  tr('ما نستخدم إعلانات، وما نتتبّعكِ، وما نبيع أو نشارك أي بيانات.', 'There are no ads, no tracking, and no data is sold or shared.'),
+  tr('تدخلين لـ Girly Care بإيميل ورمز سري. نحفظ إيميلكِ ورمزكِ السري (مشفّر) ونسخة من بياناتكِ بحسابكِ، حتى ترجع إذا غيّرتي أو مسحتي الموبايل.', 'You sign in to Girly Care with an email and password. We keep your email, your password (hashed) and a copy of your data in your account, so it comes back if you change or wipe your phone.'),
+  tr('اللي تكتبينه (الاسم، الدورة، الحمل، القياسات والملاحظات) ينحفظ على جهازكِ ونسخة منه بحسابكِ على سيرفرنا الآمن (Cloudflare). صور الملف الطبي تبقى على جهازكِ بس.', 'What you enter (name, cycle, pregnancy, measurements and notes) is stored on your device with a copy in your account on our secure server (Cloudflare). Medical-file photos stay on your device only.'),
+  tr('ما نستخدم إعلانات، وما نتتبّعكِ، وما نبيع أو نشارك أي بيانات ويا أي جهة.', 'There are no ads, no tracking, and no data is sold or shared with anyone.'),
   tr('الكاميرا والصور تنطلب بس لمّا تضيفين صورة للملف الطبي، والصورة تبقى داخل التطبيق.', 'The camera and photos are only requested when you add a picture to your medical file, and the picture stays inside the app.'),
-  tr('تگدرين تصدّرين بياناتكِ أو تحذفينها كلها بأي وقت من «بياناتي» بهاي الصفحة. حذف التطبيق يحذفها هم.', 'You can export or delete all your data at any time from “My data” on this page. Deleting the app deletes it too.'),
+  tr('تگدرين تصدّرين بياناتكِ بأي وقت، وتحذفين حسابكِ وكل نسخته من «حذف حسابي» بهاي الصفحة.', 'You can export your data at any time, and delete your account with its whole copy from “Delete my account” on this page.'),
   tr('لأي سؤال راسلينا عن طريق موقعنا girlycare.vorqia.net', 'For any question, contact us through our website girlycare.vorqia.net'),
 ];
 const SOURCES: [string, string][] = [

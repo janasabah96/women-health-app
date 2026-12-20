@@ -246,7 +246,7 @@ export default function Ask() {
       </View>
       {!sub && !locked ? <Text style={styles.trial}>{tr('🎁 يومكِ المجاني للتجربة', '🎁 Your free trial day')}</Text> : null}
 
-      <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 6 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 6 }} keyboardShouldPersistTaps="handled" onLayout={() => scroll.current?.scrollToEnd({ animated: false })}>
         {msgs.map((m, i) => {
           if (m.kind === 'user') return <View key={i} style={styles.user}><Text style={styles.userText}>{m.text}</Text></View>;
           if (m.kind === 'bot') {

@@ -31,6 +31,80 @@ const SECURITY = {
 const WAYL = 'https://api.thewayl.com/api/v1';
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...SECURITY } });
 const PAID_STATES = ['Complete', 'Delivered'];
+// ---- Accounts (email + password). KV (STATS namespace) keys:
+//      u:<email> → { salt, hash, name, created, sub? }   b:<email> → her data copy (JSON)   t:<token> → email (1 year)
+const enc = new TextEncoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const randHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function hashPw(password, saltB64) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 10000 }, key, 256));
+}
+const cleanEmail = e => String(e || '').trim().toLowerCase();
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+async function whoIs(request, env) {
+  const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!/^[a-f0-9]{64}$/.test(t) || !env.STATS) return null;
+  return env.STATS.get('t:' + t);
+}
+async function newToken(env, email) {
+  const t = randHex(32);
+  await env.STATS.put('t:' + t, email, { expirationTtl: 60 * 60 * 24 * 365 });
+  return t;
+}
+async function getUser(env, email) { return env.STATS.get('u:' + email, 'json'); }
+async function accountApi(request, env, url) {
+  const p = url.pathname;
+  if (!['/api/auth', '/api/me', '/api/backup', '/api/logout', '/api/account'].includes(p)) return null;
+  if (!env.STATS) return json({ error: 'not-ready' }, 503);
+  if (p === '/api/auth' && request.method === 'POST') {
+    const b = await request.json().catch(() => ({}));
+    const email = cleanEmail(b.email), password = String(b.password || '');
+    if (!EMAIL_RE.test(email)) return json({ error: 'bad-email' }, 400);
+    if (password.length < 6 || password.length > 64) return json({ error: 'bad-password' }, 400);
+    let user = await getUser(env, email), isNew = false;
+    if (!user) {
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+      user = { salt, hash: await hashPw(password, salt), name: String(b.name || '').slice(0, 24), created: new Date().toISOString() };
+      await env.STATS.put('u:' + email, JSON.stringify(user));
+      isNew = true;
+    } else if (!sameText(await hashPw(password, user.salt), user.hash)) {
+      return json({ error: 'wrong-password' }, 401);
+    }
+    const token = await newToken(env, email);
+    const backup = isNew ? null : await env.STATS.get('b:' + email, 'json');
+    return json({ token, email, name: user.name, sub: user.sub || null, backup, isNew });
+  }
+  const email = await whoIs(request, env);
+  if (!email) return json({ error: 'signed-out' }, 401);
+  if (p === '/api/me' && request.method === 'GET') {
+    const user = await getUser(env, email);
+    if (!user) return json({ error: 'signed-out' }, 401);
+    return json({ email, name: user.name, sub: user.sub || null });
+  }
+  if (p === '/api/backup' && request.method === 'POST') {
+    const text = await request.text();
+    if (text.length > 4_000_000) return json({ error: 'too-big' }, 413);
+    let data;
+    try { data = JSON.parse(text).data; } catch { return json({ error: 'bad-data' }, 400); }
+    if (!data || typeof data !== 'object') return json({ error: 'bad-data' }, 400);
+    await env.STATS.put('b:' + email, JSON.stringify(data));
+    return json({ ok: true });
+  }
+  if (p === '/api/logout' && request.method === 'POST') {
+    const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    await env.STATS.delete('t:' + t);
+    return json({ ok: true });
+  }
+  if (p === '/api/account' && request.method === 'DELETE') {
+    const t = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    await Promise.all([env.STATS.delete('u:' + email), env.STATS.delete('b:' + email), env.STATS.delete('t:' + t)]);
+    return json({ ok: true });
+  }
+  return json({ error: 'not-found' }, 404);
+}
+
 async function payApi(request, env, url) {
   // the key's name is matched without caring about upper or lower case (WAYL_KEY, Wayl_Key…)
   const keyName = Object.keys(env).find(k => k.toUpperCase() === 'WAYL_KEY');
@@ -43,8 +117,10 @@ async function payApi(request, env, url) {
     const price = Math.max(1000, parseInt(env.WAYL_PRICE_IQD || '13000', 10));
     const rnd = crypto.getRandomValues(new Uint8Array(6));
     const ref = 'GC-' + Date.now().toString(36).toUpperCase() + '-' + [...rnd].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    const who = await whoIs(request, env);
     const r = await fetch(WAYL + '/links', { method: 'POST', headers: auth, body: JSON.stringify({
       env: env.WAYL_ENV || 'live', referenceId: ref, total: price, currency: 'IQD',
+      ...(who ? { customParameter: 'u:' + who } : {}),
       lineItem: [{ label: 'Girly Care - yearly subscription', amount: price, type: 'increase' }],
       redirectionUrl: `https://${HOST}/subscribe`, linkExpiresIn: '1h',
       webhookUrl: `https://${HOST}/api/wayl-hook`, webhookSecret: 'gc-' + ref.toLowerCase(),
@@ -60,6 +136,15 @@ async function payApi(request, env, url) {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.data) return json({ error: 'wayl', status: r.status }, 502);
     const paid = PAID_STATES.includes(d.data.status);
+    // a paid link made from her account: the year belongs to the account, on every device
+    if (paid) {
+      const owner = String(d.data.customParameter || '').startsWith('u:') ? d.data.customParameter.slice(2) : await whoIs(request, env);
+      const user = owner ? await getUser(env, owner) : null;
+      if (user && (!user.sub || user.sub.ref !== m[1])) {
+        user.sub = { plan: 'year', since: d.data.completedAt || d.data.updatedAt || new Date().toISOString(), ref: m[1] };
+        await env.STATS.put('u:' + owner, JSON.stringify(user));
+      }
+    }
     return json({ paid, status: d.data.status, since: paid ? (d.data.completedAt || d.data.updatedAt) : null });
   }
   return json({ error: 'not-found' }, 404);
@@ -118,10 +203,10 @@ async function statsApi(request, env, url) {
     const b = await request.json().catch(() => ({}));
     const dev = DEVICES.test(String(b.p || '')) ? b.p : 'other';
     if (b.e === 'open') {
-      await count(env, 'open', dev);
-      if (b.first === true) await count(env, 'new', dev);
+      await count(env, 'open', dev, request);
+      if (b.first === true) await count(env, 'new', dev, request);
     }
-    if (b.e === 'install') await count(env, 'dl', dev);
+    if (b.e === 'install') await count(env, 'dl', dev, request);
     return json({ ok: true });
   }
   if (p === '/api/stats' && request.method === 'GET') {
@@ -141,8 +226,14 @@ async function statsApi(request, env, url) {
       }
       cursor = r.list_complete ? undefined : r.cursor;
     } while (cursor && ++pages < 100);
+    let accounts = 0, c2, n2 = 0;
+    if (env.STATS) do {
+      const r = await env.STATS.list({ prefix: 'u:', cursor: c2 });
+      accounts += r.keys.length;
+      c2 = r.list_complete ? undefined : r.cursor;
+    } while (c2 && ++n2 < 50);
     const pay = await waylPayments(env).catch(() => null);
-    return json({ today: day(), totals, days, pay, price: parseInt(env.WAYL_PRICE_IQD || '13000', 10) });
+    return json({ today: day(), totals, days, pay, accounts, price: parseInt(env.WAYL_PRICE_IQD || '13000', 10) });
   }
   return null;
 }
@@ -153,7 +244,7 @@ export default {
     if (url.hostname !== HOST) {
       return Response.redirect(`https://${HOST}${url.pathname}${url.search}`, 301);
     }
-    if (url.pathname.startsWith('/api/')) return (await statsApi(request, env, url)) || payApi(request, env, url);
+    if (url.pathname.startsWith('/api/')) return (await statsApi(request, env, url)) || (await accountApi(request, env, url)) || payApi(request, env, url);
     // download links: counted, then sent on
     if (url.pathname === '/dl/android') {
       await count(env, 'dl', 'android', request);

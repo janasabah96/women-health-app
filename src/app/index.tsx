@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Flower } from '../components/Flower';
 import { PrimaryButton } from '../components/PrimaryButton';
@@ -9,9 +9,10 @@ import { TOUCH, useLayout } from '../lib/layout';
 import { DOTS, findLang, LANGS } from '../lib/languages';
 import { currentLang, READY, useI18n } from '../lib/i18n';
 import { getItem, KEYS, setItem } from '../lib/storage';
+import { AUTH, enter, validEmail } from '../lib/account';
 import { C, F, shadow } from '../lib/theme';
 
-/** First screen: greeting, language and her name. Once she has set everything up, later visits skip to the avatar's hello. */
+/** First screen: greeting, language, her name and her account (email + password). Once she has set everything up, later visits skip to the avatar's hello. */
 export default function LanguageScreen() {
   const [picked, setPicked] = useState<string>(currentLang());
   const [open, setOpen] = useState(false);
@@ -21,10 +22,17 @@ export default function LanguageScreen() {
   const [checked, setChecked] = useState(lang === '1'); // opened from Settings to change the language
   const [name, setName] = useState('');
   const [mode, setMode] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [signedIn, setSignedIn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
   // first visit: language → greeting → «أنا حامل / لستُ حاملاً»; later visits: the avatar says hello, then her own screen
   useEffect(() => {
-    Promise.all([getItem(KEYS.welcomed), getItem(KEYS.mode), getItem(KEYS.name), getItem(KEYS.afterRestart)]).then(([w, m, n, next]) => {
+    Promise.all([getItem(KEYS.welcomed), getItem(KEYS.mode), getItem(KEYS.name), getItem(KEYS.afterRestart), getItem(AUTH.token), getItem(AUTH.email)]).then(([w, m, n, next, token, em]) => {
       if (n) setName(n);
+      if (em) setEmail(em);
+      setSignedIn(!!token);
       // the phone restarted the app to turn the layout around for a new language: carry on where she was going
       if (next) { setItem(KEYS.afterRestart, ''); router.replace(next as never); return; }
       setMode(m);
@@ -43,7 +51,43 @@ export default function LanguageScreen() {
   };
 
   // the whole app opens in the language she picked
+  const en = picked === 'en';
   const go = async () => {
+    if (busy) return;
+    setErr('');
+    // her account first (not needed again when she only changes the language)
+    // the account is optional: only when she typed an email
+    if (!signedIn && email.trim()) {
+      if (!validEmail(email)) { setErr(en ? 'Please type a valid email' : 'اكتبي إيميل صحيح'); return; }
+      if (password.length < 6) { setErr(en ? 'The password needs at least 6 characters' : 'الرمز السري لازم يكون 6 أحرف أو أكثر'); return; }
+      setBusy(true);
+      try {
+        const r = await enter(email, password, name);
+        setSignedIn(true);
+        if (r.restored) {
+          // her saved data is back: straight to her own screen in the language she picked
+          const [w, m] = await Promise.all([getItem(KEYS.welcomed), getItem(KEYS.mode)]);
+          if (r.name && !name.trim()) setName(r.name);
+          if (w === '1' && m) {
+            await setLang(picked, '/welcome?hi=1');
+            router.replace({ pathname: '/welcome', params: { hi: '1' } });
+            setBusy(false);
+            return;
+          }
+        }
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code === 'wrong-password' || code === 'bad-email' || code === 'bad-password') {
+          setErr(code === 'wrong-password' ? (en ? 'Wrong password for this email' : 'الرمز السري غلط لهذا الإيميل')
+            : code === 'bad-email' ? (en ? 'Please type a valid email' : 'اكتبي إيميل صحيح')
+            : (en ? 'The password needs at least 6 characters' : 'الرمز السري لازم يكون 6 أحرف أو أكثر'));
+          setBusy(false);
+          return;
+        }
+        // no internet or the server is busy: she carries on, and the app asks for her account again next time
+      }
+      setBusy(false);
+    }
     await setItem(KEYS.name, name.trim());
     // changing the language later (from «حسابي»): just the short hello, then back to her screen
     // the short hello only in a language she has already heard the full greeting in
@@ -56,6 +100,8 @@ export default function LanguageScreen() {
   if (!checked) return <Screen><View /></Screen>;
   return (
     <Screen maxWidth={L.landscape ? 'content' : 'reading'}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={[{ flex: 1 }, L.landscape && { flexDirection: 'row', alignItems: L.isTablet ? 'center' : 'stretch' }, L.isTablet && !L.landscape && { justifyContent: 'center' }]}>
       <View style={[styles.hero, L.landscape && { flex: 1, justifyContent: 'center' }]}>
         <Flower />
@@ -129,13 +175,53 @@ export default function LanguageScreen() {
           returnKeyType="done"
           onSubmitEditing={go}
         />
+        {!signedIn && (
+          <>
+            <Text style={[styles.h2, { marginTop: 16, marginBottom: 4 }]} nativeID="emailLabel">{en ? 'Your email (optional)' : 'إيميلكِ (اختياري)'}</Text>
+            <Text style={styles.hint2}>{en ? 'Add it if you want your information and subscription kept safe in case you lose your phone, delete the app or change device. You can also add it later from “My account”.' : 'ضيفيه إذا تريدين تنحفظ معلوماتكِ واشتراككِ في حال ضاع الموبايل أو انمسح التطبيق أو غيّرتي الجهاز. وتگدرين تضيفينه بعدين من «حسابي».'}</Text>
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              placeholder="name@example.com"
+              placeholderTextColor="#B3A8BA"
+              autoComplete="email"
+              textContentType="emailAddress"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabelledBy="emailLabel"
+              accessibilityLabel={en ? 'Your email' : 'إيميلكِ'}
+              maxLength={120}
+              style={[styles.nameInput, { textAlign: 'left', writingDirection: 'ltr' }]}
+            />
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder={en ? 'Password (6+ characters)' : 'رمز سري (6 أحرف أو أكثر)'}
+              placeholderTextColor="#B3A8BA"
+              secureTextEntry
+              autoComplete="password"
+              textContentType="password"
+              autoCapitalize="none"
+              accessibilityLabel={en ? 'Password' : 'الرمز السري'}
+              maxLength={64}
+              style={[styles.nameInput, { marginTop: 8, textAlign: cur.rtl ? 'right' : 'left' }]}
+              returnKeyType="done"
+              onSubmitEditing={go}
+            />
+            <Text style={styles.hint2}>{en ? 'Already have an account? Type the same email and password and everything comes back.' : 'عندكِ حساب؟ اكتبي نفس الإيميل والرمز وترجع كل بياناتكِ.'}</Text>
+          </>
+        )}
+        {err ? <Text style={styles.err}>{err}</Text> : null}
         <View style={L.isTablet ? { height: 24 } : { flex: 1 }} />
         <View style={styles.footer}>
-          <PrimaryButton label={cur.cta} onPress={go} />
+          <PrimaryButton label={busy ? (en ? 'One moment…' : 'لحظة…') : cur.cta} onPress={go} />
           <Text style={styles.hint}>{picked === 'en' ? 'You can change the language later in Settings' : 'يمكنكِ تغيير اللغة لاحقاً من الإعدادات'}</Text>
         </View>
       </View>
       </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
@@ -159,5 +245,7 @@ const styles = StyleSheet.create({
   optName: { flex: 1, fontFamily: F.bodyMedium, fontSize: 14, color: C.ink, textAlign: 'left' },
   optNote: { fontFamily: F.body, fontSize: 11, color: C.muted },
   footer: { paddingTop: 10, paddingBottom: 16, gap: 8 },
+  hint2: { fontFamily: F.body, fontSize: 12, lineHeight: 18, color: C.soft, marginTop: 6, marginBottom: 6, textAlign: 'left' },
+  err: { fontFamily: F.bodySemi, fontSize: 13, color: '#C2546A', textAlign: 'center', marginTop: 10 },
   hint: { fontFamily: F.body, fontSize: 11.5, color: C.soft, textAlign: 'center' },
 });

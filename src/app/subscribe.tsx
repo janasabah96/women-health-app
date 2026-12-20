@@ -6,6 +6,7 @@ import { DATA, useStored } from '../lib/store';
 import { PAID, Sub, subActive } from '../lib/sub';
 import { C, F } from '../lib/theme';
 import { tr } from '../lib/i18n';
+import { authHeader, getEmail } from '../lib/account';
 
 /**
  * The «غذائي» offer: one free day to see the plan as an example, then $10 a year for the nutrition plan and «اسأليني» together.
@@ -19,6 +20,8 @@ export default function Subscribe() {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const active = subActive(sub) && sub?.plan !== 'free';
+  const [acc, setAcc] = useState<string | null>('');
+  useEffect(() => { getEmail().then(setAcc); }, []);
 
   // WAYL sends her back here with ?referenceId=…; a saved pending code is checked too (and «رمز الاشتراك» on another device)
   const check = async (ref: string, quiet = false) => {
@@ -26,12 +29,12 @@ export default function Subscribe() {
     if (!/^GC-[A-Z0-9-]{6,40}$/.test(ref)) { if (!quiet) setMsg({ tone: 'note', title: tr('الرمز غير صحيح', 'That code is not valid') }); return; }
     setBusy(true);
     try {
-      const r = await fetch('/api/pay/' + ref);
+      const r = await fetch('/api/pay/' + ref, { headers: await authHeader() });
       const d = await r.json();
       if (d.paid) {
         setSub({ plan: 'year', since: d.since || new Date().toISOString(), ref });
         setPending('');
-        setMsg({ tone: 'info', title: tr('تم الاشتراك 💜', 'You\'re subscribed 💜'), body: tr(`اشتراككِ فعّال لمدة سنة. احتفظي بهذا الرمز حتى تفعّلين اشتراككِ على جهاز ثاني: ${ref}`, `Your subscription is active for a year. Keep this code to use it on another device: ${ref}`) });
+        setMsg({ tone: 'info', title: tr('تم الاشتراك 💜', 'You\'re subscribed 💜'), body: tr(`اشتراككِ فعّال لمدة سنة ومربوط بحسابكِ، فيشتغل على أي جهاز تدخلين بيه بنفس الإيميل. رمز الاشتراك: ${ref}`, `Your subscription is active for a year and linked to your account, so it works on any device you sign in to with the same email. Code: ${ref}`) });
       } else if (!quiet) {
         setMsg({ tone: 'note', title: tr('الدفع ما اكتمل بعد', 'The payment isn\'t complete yet'), body: tr('إذا دفعتِ هسه، انتظري دقيقة وجربي مرة ثانية.', 'If you just paid, wait a minute and try again.') });
       }
@@ -49,7 +52,7 @@ export default function Subscribe() {
   const pay = async () => {
     setBusy(true); setMsg(null);
     try {
-      const r = await fetch('/api/pay', { method: 'POST' });
+      const r = await fetch('/api/pay', { method: 'POST', headers: await authHeader() });
       const d = await r.json();
       if (r.ok && d.url) { setPending(d.ref); window.location.href = d.url; return; }
       setMsg({ tone: 'info', title: tr('الدفع راح يتفعّل قريباً', 'Payment is coming soon'), body: tr('هسه تگدرين تستعملين اليوم المجاني.', 'For now you can use the free day.') });
@@ -99,6 +102,12 @@ export default function Subscribe() {
         </>
       ) : null}
       {msg ? <Notice tone={msg.tone} title={msg.title} body={msg.body} /> : null}
+      {PAID && acc === null ? (
+        <>
+          <Notice tone="note" title={tr('احفظي اشتراككِ بإيميل', 'Keep your subscription with an email')} body={tr('حتى يبقى اشتراككِ وياكِ إذا ضاع الموبايل أو غيّرتي الجهاز (اختياري).', 'So your subscription stays with you if you lose or change your phone (optional).')} />
+          <Btn kind="soft" label={tr('ضيفي إيميل', 'Add an email')} onPress={() => router.push('/account')} />
+        </>
+      ) : null}
       <P center size={12} color={C.muted}>{tr('اليوم المجاني ما يحتاج بطاقة، وما ينسحب منكِ أي مبلغ تلقائياً.', 'The free day needs no card, and nothing is ever charged automatically.')}</P>
     </Page>
   );

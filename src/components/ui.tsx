@@ -1,8 +1,8 @@
 // Shared building blocks for every screen: page frame with header and tab bar, cards, buttons, inputs, notices.
 // All follow the store-readiness rules: 48-point touch targets, text that wraps, safe areas via <Screen>.
 import { Href, router } from 'expo-router';
-import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { ReactNode, useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { MAX_WIDTH, TOUCH, useLayout } from '../lib/layout';
 import { C, F, shadow } from '../lib/theme';
@@ -105,8 +105,16 @@ export function Page({
 }) {
   const L = useLayout();
   const body = { paddingHorizontal: L.gutter, paddingBottom: 24, gap: 12 } as const;
+  // while the keyboard is open the page shrinks above it (so the box she types in stays in sight) and the tab bar steps aside
+  const [kb, setKb] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKb(true));
+    const b = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(false));
+    return () => { a.remove(); b.remove(); };
+  }, []);
   return (
     <Screen maxWidth="wide">
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
       <View style={[styles.header, { paddingHorizontal: L.gutter }]}>
         {back ? (
           <Pressable onPress={() => goBack(back)} accessibilityRole="button" accessibilityLabel={tr('رجوع', 'Back')} style={styles.round}>
@@ -125,7 +133,8 @@ export function Page({
           <View style={[body, { flex: 1 }]}>{children}</View>
         )}
       </View>
-      {tabs && active ? <TabBar tabs={tabs} active={active} /> : null}
+      {tabs && active && !kb ? <TabBar tabs={tabs} active={active} /> : null}
+      </KeyboardAvoidingView>
       {overlay}
     </Screen>
   );
