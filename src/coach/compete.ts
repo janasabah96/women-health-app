@@ -6,6 +6,7 @@ import { tr } from '../lib/i18n';
 import { readJSON, writeJSON } from '../lib/store';
 import { listComps, postSteps, registerUser, type Comp, type FeedItem } from './api';
 import { notifyNow } from './notify';
+import type { StepSource } from './steps';
 
 const SEEN = 'coachSeenFeed';
 const STANDING = 'coachLastStanding';
@@ -23,7 +24,7 @@ export function feedText(f: FeedItem, mine: string): string {
 
 export const rank = (c: Comp) => c.members.filter(m => m.status === 'joined').sort((a, b) => b.steps - a.steps);
 
-export function useCompetitions(code: string, name: string, steps: number) {
+export function useCompetitions(code: string, name: string, steps: number, source: StepSource) {
   const [comps, setComps] = useState<Comp[] | null>(null);
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState(false);
@@ -67,10 +68,12 @@ export function useCompetitions(code: string, name: string, steps: number) {
 
   // her steps go up to the server at most once a minute
   useEffect(() => {
-    if (!code || steps === lastPost.current.steps || Date.now() - lastPost.current.at < 60_000) return;
+    // demo steps from the web trial never reach a competition
+    if (!code || (source !== 'health' && source !== 'sensor')) return;
+    if (steps === lastPost.current.steps || Date.now() - lastPost.current.at < 60_000) return;
     lastPost.current = { steps, at: Date.now() };
-    postSteps(code, steps).then(refresh).catch(() => setError(true));
-  }, [code, steps, refresh]);
+    postSteps(code, steps, source).then(refresh).catch(() => setError(true));
+  }, [code, steps, source, refresh]);
 
   useEffect(() => {
     refresh();

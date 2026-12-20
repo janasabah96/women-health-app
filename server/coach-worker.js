@@ -85,11 +85,40 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS members (comp TEXT, code TEXT, status TEXT, steps INTEGER DEFAULT 0, mark INTEGER DEFAULT 0, PRIMARY KEY (comp, code));
       CREATE TABLE IF NOT EXISTS feed (id INTEGER PRIMARY KEY AUTOINCREMENT, comp TEXT, t INTEGER, kind TEXT, code TEXT, steps INTEGER);
     `);
+    // last accepted count per person, for the plausibility check
+    for (const col of ['steps INTEGER DEFAULT 0', 'last_at INTEGER DEFAULT 0']) {
+      try { this.sql.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* already there */ }
+    }
   }
 
   name(code) {
     const r = this.sql.exec('SELECT name FROM users WHERE code = ?', code).toArray()[0];
     return r ? r.name : code;
+  }
+
+  /**
+   * The count we believe: nobody walks faster than MAX_RATE steps a minute, so a jump bigger than
+   * the minutes since the last report allow (plus a little for late syncing from a watch) is cut down.
+   * A smaller number than before means a new day (the phone's count starts again at midnight).
+   */
+  plausible(code, sent, now) {
+    const MAX_RATE = 220, BURST = 3000, DAY_MAX = 60000, FIRST_MAX = 30000;
+    const u = this.sql.exec('SELECT steps, last_at FROM users WHERE code = ?', code).toArray()[0];
+    let accepted;
+    if (!u || !u.last_at) accepted = Math.min(sent, FIRST_MAX);
+    else {
+      const prev = sent < u.steps ? 0 : u.steps;
+      const minutes = Math.max(0, (now - u.last_at) / 60000);
+      accepted = Math.min(sent, prev + Math.round(minutes * MAX_RATE) + BURST, DAY_MAX);
+    }
+    this.sql.exec('INSERT INTO users (code, name, updated, steps, last_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(code) DO UPDATE SET steps = excluded.steps, last_at = excluded.last_at', code, code, now, accepted, now);
+    return accepted;
+  }
+
+  /** today's last accepted count, or 0 when it is from another day */
+  known(code, now) {
+    const u = this.sql.exec('SELECT steps, last_at FROM users WHERE code = ?', code).toArray()[0];
+    return u && now - u.last_at < 20 * 3600_000 ? u.steps : 0;
   }
 
   async fetch(req) {
@@ -106,16 +135,19 @@ export class Hub extends DurableObject {
     }
 
     if (url.pathname === '/steps') {
-      const steps = Math.max(0, Math.min(200000, Math.round(Number(body.steps) || 0)));
+      // only walked steps: from the phone's health store or motion sensor, never typed in
+      if (body.source !== 'health' && body.source !== 'sensor') return json({ error: 'steps must come from walking' }, 400);
+      const sent = Math.max(0, Math.round(Number(body.steps) || 0));
+      const accepted = this.plausible(code, sent, now);
       const active = this.sql.exec("SELECT m.comp, m.steps, m.mark FROM members m JOIN comps c ON c.id = m.comp WHERE m.code = ? AND m.status = 'joined' AND c.ends > ?", code, now).toArray();
       for (const m of active) {
         // steps only go up during a competition
-        const s = Math.max(m.steps, steps);
+        const s = Math.max(m.steps, accepted);
         const mark = Math.floor(s / 5000);
         this.sql.exec('UPDATE members SET steps = ?, mark = ? WHERE comp = ? AND code = ?', s, Math.max(mark, m.mark), m.comp, code);
         for (let k = m.mark + 1; k <= mark; k++) this.sql.exec("INSERT INTO feed (comp, t, kind, code, steps) VALUES (?, ?, 'milestone', ?, ?)", m.comp, now, code, k * 5000);
       }
-      return json({ ok: true, competitions: active.length });
+      return json({ ok: true, steps: accepted, capped: accepted < sent, competitions: active.length });
     }
 
     if (url.pathname === '/comp/create') {
@@ -123,7 +155,7 @@ export class Hub extends DurableObject {
       const name = String(body.name || '').trim().slice(0, 40) || 'تحدي الخطوات';
       const hours = Math.max(1, Math.min(72, Number(body.hours) || 24));
       this.sql.exec('INSERT INTO comps (id, name, owner, starts, ends) VALUES (?, ?, ?, ?, ?)', id, name, code, now, now + hours * 3600_000);
-      this.sql.exec("INSERT INTO members (comp, code, status, steps) VALUES (?, ?, 'joined', ?)", id, code, Math.round(Number(body.steps) || 0));
+      this.sql.exec("INSERT INTO members (comp, code, status, steps) VALUES (?, ?, 'joined', ?)", id, code, this.known(code, now));
       const invite = (Array.isArray(body.invite) ? body.invite : []).map(c => String(c).toUpperCase().trim()).filter(c => CODE.test(c) && c !== code).slice(0, 30);
       for (const c of invite) this.sql.exec("INSERT OR IGNORE INTO members (comp, code, status) VALUES (?, ?, 'invited')", id, c);
       this.sql.exec("INSERT INTO feed (comp, t, kind, code, steps) VALUES (?, ?, 'start', ?, 0)", id, now, code);
@@ -135,7 +167,7 @@ export class Hub extends DurableObject {
       const comp = this.sql.exec('SELECT * FROM comps WHERE id = ?', id).toArray()[0];
       if (!comp || comp.ends < now) return json({ error: 'not found or ended' }, 404);
       // joining by the competition id works too, not only by invitation
-      this.sql.exec("INSERT INTO members (comp, code, status, steps) VALUES (?, ?, 'joined', ?) ON CONFLICT(comp, code) DO UPDATE SET status = 'joined'", id, code, Math.round(Number(body.steps) || 0));
+      this.sql.exec("INSERT INTO members (comp, code, status, steps) VALUES (?, ?, 'joined', ?) ON CONFLICT(comp, code) DO UPDATE SET status = 'joined'", id, code, this.known(code, now));
       this.sql.exec("INSERT INTO feed (comp, t, kind, code, steps) VALUES (?, ?, 'join', ?, 0)", id, now, code);
       return json({ ok: true });
     }

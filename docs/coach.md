@@ -29,3 +29,12 @@ Entry points: the status screen card, the cycle tab bar («مدربي»), the pr
 There is no backend. The buddy's name, steps and chat replies are simulated on the phone and labelled «تجريبي».
 Games are played against the computer. A real version needs a server with: user codes, buddy pairs,
 today's steps per user, chat messages (and photos), and game moves; `src/coach/social.ts` is the seam.
+
+## Steps: walked only
+
+- `src/coach/steps.ts` counts today's steps from the phone's health store and the motion sensor and takes the higher of the two (they count the same walking). There is no typing steps in on the phone.
+  - Android: Health Connect (`src/coach/health.android.ts`, `react-native-health-connect` 5.2; 6.x needs React Native 0.89). Samsung Health, Google Fit and watches write there, so steps count with the app closed. Records whose `recordingMethod` is manual entry are subtracted from the de-duplicated total.
+  - iPhone: Apple Health (`src/coach/health.ios.ts`, `@kingstinct/react-native-healthkit`), samples carrying `HKWasUserEntered` left out; and the motion chip through `expo-sensors`.
+  - Web trial: no sensor, so "demo" steps can be added to try the games. They are never sent to a competition.
+- The server (`/steps`) takes only `source: 'health' | 'sensor'`, and caps what it accepts at 220 steps a minute since the last report (+3,000 for late watch syncs, 30,000 on a first report, 60,000 a day). Competition starts use the last accepted count, not what the client sends.
+- Health Connect and HealthKit are native: they need a development build (`eas build --profile development`), not Expo Go. HealthKit needs a paid Apple developer account; Health Connect needs the Play Console health permissions declaration.

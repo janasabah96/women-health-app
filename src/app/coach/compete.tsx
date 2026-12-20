@@ -19,10 +19,12 @@ const MEDAL = ['🥇', '🥈', '🥉'];
 export default function Compete() {
   const { t } = useI18n();
   const { profile, loaded } = useCoach();
-  const { steps } = useSteps();
+  const { steps: walked, source, trusted } = useSteps();
+  // what counts in a competition: walked steps only
+  const steps = trusted ? walked : 0;
   const [mine, setMine] = useState('');
   useEffect(() => { myCode().then(setMine); }, []);
-  const { comps, now, error, refresh, banner, clearBanner } = useCompetitions(mine, profile?.name ?? '', steps);
+  const { comps, now, error, refresh, banner, clearBanner } = useCompetitions(mine, profile?.name ?? '', steps, source);
   const [title, setTitle] = useState('');
   const [invites, setInvites] = useState('');
   const [joinId, setJoinId] = useState('');
@@ -61,6 +63,7 @@ export default function Compete() {
           <Text style={cs.small}>{t('اضغطي حتى تخفيها', 'Tap to dismiss')}</Text>
         </Pressable>
       ) : null}
+      {!trusted ? <Notice tone="note" title={t('بالمتصفح خطواتج ما تنحسب', 'In the browser your steps don’t count')} body={t('المسابقة تحسب الخطوات اللي تمشيها بس، من تطبيق الموبايل. تكدرين تشوفين وتسوين مسابقة من هنا.', 'Competitions count only steps you walk, from the phone app. You can still view and create competitions here.')} /> : null}
       {error ? <Notice tone="warn" title={t('ما كدرت أوصل للسيرفر', 'Can’t reach the server')} body={t('المسابقة تحتاج نت. راح أحاول مرة ثانية كل ٣٠ ثانية.', 'Competitions need the internet. I’ll try again every 30 seconds.')} /> : null}
 
       {invited.map(c => (
@@ -121,7 +124,7 @@ export default function Compete() {
         </View>
       </Grid>
       {msg ? <Notice tone={msg.tone} title={msg.text} /> : null}
-      <Text style={[cs.small, { textAlign: 'center' }]}>{t('تنحسب خطوات اليوم من عداد التطبيق. الإشعارات توصل والتطبيق مفتوح أو بالخلفية القريبة.', 'Today’s steps from the app’s counter count. Notifications arrive while the app is open or recently in the background.')}</Text>
+      <Text style={[cs.small, { textAlign: 'center' }]}>{t('تنحسب خطوات اليوم اللي تمشيها بس (تطبيق الصحة أو حساس الموبايل)، والسيرفر يرفض الأرقام المستحيلة. الإشعارات توصل والتطبيق مفتوح أو بالخلفية القريبة.', 'Only today’s walked steps count (health app or phone sensor), and the server rejects impossible jumps. Notifications arrive while the app is open or recently in the background.')}</Text>
     </CoachPage>
   );
 }

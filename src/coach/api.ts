@@ -34,7 +34,8 @@ export interface FeedItem { id: number; t: number; kind: 'milestone' | 'start' |
 export interface Comp { id: string; name: string; owner: string; ownerName: string; starts: number; ends: number; my: 'invited' | 'joined'; members: Member[]; feed: FeedItem[] }
 
 export const registerUser = (code: string, name: string) => call<{ ok: true }>('/user', { code, name });
-export const postSteps = (code: string, steps: number) => call<{ ok: true }>('/steps', { code, steps });
+/** only walked steps (health store or motion sensor); the server caps impossible jumps */
+export const postSteps = (code: string, steps: number, source: 'health' | 'sensor') => call<{ ok: true; steps: number }>('/steps', { code, steps, source });
 export const createComp = (code: string, name: string, invite: string[], steps: number, hours = 24) =>
   call<{ ok: true; id: string }>('/comp/create', { code, name, invite, steps, hours });
 export const joinComp = (id: string, code: string, steps: number) => call<{ ok: true }>('/comp/join', { id, code, steps });

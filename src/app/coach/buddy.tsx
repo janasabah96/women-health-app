@@ -1,13 +1,14 @@
 import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Grid } from '../../components/Grid';
 import { Btn, Field, Icon, Notice, ui } from '../../components/ui';
 import { useI18n } from '../../lib/i18n';
-import { num, useStored } from '../../lib/store';
+import { useStored } from '../../lib/store';
 import { F } from '../../lib/theme';
 import { buddySteps, makeBuddy, myCode, UNLOCK, validCode, type Buddy } from '../../coach/social';
-import { useSteps } from '../../coach/steps';
+import { HEALTH_NAME } from '../../coach/health';
+import { IS_DEMO, useSteps } from '../../coach/steps';
 import { CK, useCoach } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { Bar, CICON, CoachPage, cs, Pill } from '../../coach/ui';
@@ -16,11 +17,11 @@ import { Bar, CICON, CoachPage, cs, Pill } from '../../coach/ui';
 export default function CoachBuddy() {
   const { t, lang } = useI18n();
   const { profile, targets, loaded } = useCoach();
-  const { steps, sensor, addManual, setManual } = useSteps();
+  const { steps, sensor, health, source, connect: linkHealth, addDemo, clearDemo } = useSteps();
+  const [linking, setLinking] = useState(false);
   const [buddy, setBuddy] = useStored<Buddy | null>(CK.buddy, null);
   const [code, setCode] = useState('');
   const [mine, setMine] = useState('');
-  const [typed, setTyped] = useState('');
   const [err, setErr] = useState('');
   const [now, setNow] = useState(new Date());
   useEffect(() => { myCode().then(setMine); }, []);
@@ -56,25 +57,35 @@ export default function CoachBuddy() {
           <View style={cs.row}>
             <Icon d={CICON.foot} color={K.indigo} />
             <Text style={[cs.h, { flex: 1 }]}>{t('خطواتي اليوم', 'My steps today')}</Text>
-            <Pill text={sensor === 'on' ? t('عداد الموبايل', 'Phone counter') : t('إدخال يدوي', 'Manual')} bg={K.white} />
+            <Pill text={source === 'health' ? t('من تطبيق الصحة', 'From Health') : source === 'sensor' ? t('عداد الموبايل', 'Phone counter') : source === 'demo' ? t('تجربة', 'Demo') : t('مو مربوط', 'Not linked')} bg={K.white} />
           </View>
           <Text style={styles.big}>{n(steps)}</Text>
           <Bar value={steps} max={goal} />
           <Text style={cs.small}>{steps >= goal ? t('وصلتي هدفج اليوم! 🎉', 'You hit today’s goal! 🎉') : t(`باقيلج ${n(goal - steps)} خطوة لهدفج (${n(goal)})`, `${n(goal - steps)} steps to your goal (${n(goal)})`)}</Text>
-          {sensor !== 'on' ? (
-            <Text style={cs.small}>
-              {sensor === 'denied' ? t('سمحي للتطبيق يوصل للحركة من الإعدادات حتى يحسب خطواتج.', 'Allow motion access in Settings so the app can count your steps.') : Platform.OS === 'web' ? t('عداد الخطوات يشتغل بتطبيق الموبايل. هنا دخليها من سامسونك هيلث أو آبل هيلث.', 'The step counter works in the phone app. Here, enter them from Samsung Health or Apple Health.') : t('جهازج ما بيه عداد خطوات؛ دخليها من ساعتج أو تطبيق الصحة.', 'Your phone has no step counter; enter them from your watch or health app.')}
-            </Text>
-          ) : null}
-          <View style={ui.rowWrap}>
-            <Btn kind="soft" label="+500" onPress={() => addManual(500)} style={{ flex: 1, minWidth: 80 }} />
-            <Btn kind="soft" label="+1000" onPress={() => addManual(1000)} style={{ flex: 1, minWidth: 80 }} />
-          </View>
-          <View style={ui.rowWrap}>
-            <Field label={t('خطوات من سامسونك هيلث / آبل هيلث / ساعتج', 'Steps from Samsung Health / Apple Health / your watch')} value={typed} onChangeText={setTyped} keyboardType="number-pad" maxLength={6} />
-            <Btn label={t('أضيف', 'Add')} color={K.indigo} onPress={() => { const v = num(typed); if (v > 0) { addManual(v); setTyped(''); } }} style={{ minWidth: 90 }} />
-          </View>
-          {steps > 0 ? <Pressable onPress={() => setManual(0)} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}><Text style={[cs.small, { textDecorationLine: 'underline' }]}>{t('صفّري الخطوات اللي دخلتها يدوياً', 'Clear the steps I entered by hand')}</Text></Pressable> : null}
+          {IS_DEMO ? (
+            <>
+              <Notice tone="note" title={t('هاي نسخة تجربة بالمتصفح', 'This is the browser trial')} body={t('المتصفح ما يكدر يحسب الخطوات. بتطبيق الموبايل الخطوات تنحسب من المشي بس، وما تنضاف باليد. هنا ضيفي خطوات تجريبية حتى تجربين الألعاب؛ ما تنحسب بالمسابقة.', 'Browsers can’t count steps. In the phone app steps come only from walking and can’t be typed in. Here, add demo steps to try the games; they never count in a competition.')} />
+              <View style={ui.rowWrap}>
+                <Btn kind="soft" label="+2000" onPress={() => addDemo(2000)} style={{ flex: 1, minWidth: 80 }} />
+                <Btn kind="soft" label="+5000" onPress={() => addDemo(5000)} style={{ flex: 1, minWidth: 80 }} />
+              </View>
+              {steps > 0 ? <Pressable onPress={clearDemo} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}><Text style={[cs.small, { textDecorationLine: 'underline' }]}>{t('صفّري الخطوات التجريبية', 'Clear demo steps')}</Text></Pressable> : null}
+            </>
+          ) : (
+            <>
+              {health !== 'ok' ? (
+                <>
+                  <Text style={cs.small}>{t(`اربطي ${HEALTH_NAME.ar} حتى تنحسب كل خطواتج، حتى والتطبيق مسكر أو من ساعتج.`, `Link ${HEALTH_NAME.en} so all your steps count, even with the app closed or from your watch.`)}</Text>
+                  <Btn label={linking ? t('لحظة…', 'One moment…') : t(`اربطي ${HEALTH_NAME.ar}`, `Link ${HEALTH_NAME.en}`)} color={K.indigo} disabled={linking}
+                    onPress={async () => { setLinking(true); await linkHealth(); setLinking(false); }} />
+                </>
+              ) : <Text style={cs.small}>{t(`✅ مربوطة ويا ${HEALTH_NAME.ar}. الخطوات المكتوبة باليد هناك ما تنحسب.`, `✅ Linked to ${HEALTH_NAME.en}. Steps typed in there by hand don’t count.`)}</Text>}
+              {health === 'missing' ? <Notice tone="warn" title={t('تحتاجين تطبيق Health Connect', 'You need the Health Connect app')} body={t('نزليه أو حدثيه من Google Play، وبعدين ارجعي اربطي.', 'Install or update it from Google Play, then link again.')} /> : null}
+              {health === 'denied' ? <Notice tone="warn" title={t('ما انطيتي إذن قراءة الخطوات', 'Step access wasn’t allowed')} body={t('تكدرين تسمحين من إعدادات تطبيق الصحة.', 'You can allow it in your health app’s settings.')} /> : null}
+              {health === 'unsupported' ? <Notice tone="note" title={t('الربط يحتاج نسخة التطبيق الكاملة', 'Linking needs the full app build')} body={t('هسه نحسب من حساس الموبايل والتطبيق مفتوح.', 'For now steps come from the phone’s sensor while the app is open.')} /> : null}
+              {sensor === 'denied' ? <Text style={cs.small}>{t('سمحي للتطبيق يوصل للحركة من الإعدادات حتى يحسب خطواتج.', 'Allow motion access in Settings so the app can count your steps.')}</Text> : null}
+            </>
+          )}
         </View>
 
         <View style={cs.card}>
