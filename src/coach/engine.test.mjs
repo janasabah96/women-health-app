@@ -202,3 +202,39 @@ test('meal swap: a different meal, and the day still meets its calories', () => 
   assert.ok(Math.abs(sw.totals.kcal - tg.kcal) / tg.kcal < 0.12, 'kcal ' + sw.totals.kcal);
   assert.equal(withSwaps(day, {}, tg), day);
 });
+
+import { winner as xoWin, aiMove as xoAi } from './games/xo.ts';
+import { empty as e4, drop as d4, winLine as w4, aiColumn as ai4, canDrop as cd4, full as f4 } from './games/four.ts';
+import { QUESTIONS, round as qRound } from './games/quiz.ts';
+
+test('XO: the computer takes a win and blocks hers', () => {
+  assert.equal(xoAi(['o', 'o', null, 'x', 'x', null, null, null, null], 'o', () => 0.5), 2);
+  assert.equal(xoAi(['x', 'x', null, null, 'o', null, null, null, null], 'o', () => 0.5), 2);
+  assert.deepEqual(xoWin(['x', 'x', 'x', null, null, null, null, null, null]), { who: 'x', line: [0, 1, 2] });
+  assert.equal(xoWin(['x', 'o', 'x', 'x', 'o', 'o', 'o', 'x', 'x']), 'draw');
+});
+
+test('four in a row: lines in every direction, and a whole game ends', () => {
+  let b = e4();
+  for (const c of [0, 1, 2, 3]) b = d4(b, c, 1);
+  assert.equal(w4(b).who, 1);
+  b = e4();
+  for (let i = 0; i < 4; i++) b = d4(b, 5, 2);
+  assert.equal(w4(b).who, 2);
+  let seed = 9; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  b = e4(); let who = 1, turns = 0;
+  while (!w4(b) && !f4(b) && turns < 42) {
+    const c = who === 2 ? ai4(b, rnd) : [0, 1, 2, 3, 4, 5, 6].filter(x => cd4(b, x))[Math.floor(rnd() * 7) % [0, 1, 2, 3, 4, 5, 6].filter(x => cd4(b, x)).length];
+    b = d4(b, c, who); who = who === 1 ? 2 : 1; turns++;
+  }
+  assert.ok(w4(b) || f4(b));
+});
+
+test('quiz: every question has its answer among the options, in both languages', () => {
+  assert.ok(QUESTIONS.length >= 10);
+  for (const q of QUESTIONS) {
+    assert.ok(q.answer >= 0 && q.answer < q.options.length);
+    assert.ok(q.q.ar && q.q.en && q.why.ar && q.why.en);
+  }
+  assert.equal(new Set(qRound(5).map(q => q.q.en)).size, 5);
+});

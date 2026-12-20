@@ -10,7 +10,8 @@ import type { Txt } from './meals';
 import { CK } from './store';
 
 /** steps that open each game */
-export const UNLOCK = { cards: 5000, ladder: 10000 };
+/** a new game opens every 2,000 steps, with the two big ones at 5,000 and 10,000 */
+export const UNLOCK = { xo: 2000, memory: 4000, cards: 5000, four: 6000, quiz: 8000, ladder: 10000 };
 
 export interface Buddy { code: string; name: string; color: string; demo: true; since: number }
 export interface ChatMsg { id: string; from: 'me' | 'buddy'; text?: string; photo?: string; t: number }

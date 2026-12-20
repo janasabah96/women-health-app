@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Grid } from '../../components/Grid';
@@ -12,7 +12,7 @@ import { CK, useCoach } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { Bar, CICON, CoachPage, cs, Pill } from '../../coach/ui';
 
-/** «رفيقة الرحلة»: her steps, her buddy's steps, games that open at 5,000 and 10,000 steps, and their chat. */
+/** «رفيقة الرحلة»: her steps, her buddy's steps, a game that opens every 2,000 steps, and their chat. */
 export default function CoachBuddy() {
   const { t, lang } = useI18n();
   const { profile, targets, loaded } = useCoach();
@@ -39,9 +39,14 @@ export default function CoachBuddy() {
     setBuddy(makeBuddy(c, lang));
   };
 
-  const games: { key: 'cards' | 'ladder'; title: string; sub: string; icon: string; href: '/coach/game-cards' | '/coach/game-ladder' }[] = [
-    { key: 'cards', title: t('لعبة الألوان', 'Colour cards'), sub: t('ورق ألوان وأرقام، تنفتح بـ ٥٠٠٠ خطوة', 'Colour and number cards, opens at 5,000 steps'), icon: CICON.cards, href: '/coach/game-cards' },
-    { key: 'ladder', title: t('حية ودرج', 'Snakes and ladders'), sub: t('تنفتح بـ ١٠٠٠٠ خطوة', 'Opens at 10,000 steps'), icon: CICON.dice, href: '/coach/game-ladder' },
+  type GameKey = keyof typeof UNLOCK;
+  const games: { key: GameKey; title: string; sub: string; emoji: string; href: Href }[] = [
+    { key: 'xo', title: t('إكس أو', 'XO'), sub: t('تنفتح بـ ٢٠٠٠ خطوة', 'Opens at 2,000 steps'), emoji: '✖️', href: '/coach/game-xo' },
+    { key: 'memory', title: t('ذاكرة الأكل الصحي', 'Healthy memory'), sub: t('لاكي الأزواج، تنفتح بـ ٤٠٠٠ خطوة', 'Find the pairs, opens at 4,000 steps'), emoji: '🥑', href: '/coach/game-memory' },
+    { key: 'cards', title: t('لعبة الألوان', 'Colour cards'), sub: t('ورق ألوان وأرقام، تنفتح بـ ٥٠٠٠ خطوة', 'Colour and number cards, opens at 5,000 steps'), emoji: '🃏', href: '/coach/game-cards' },
+    { key: 'four', title: t('أربعة بصف', 'Four in a row'), sub: t('تنفتح بـ ٦٠٠٠ خطوة', 'Opens at 6,000 steps'), emoji: '🟣', href: '/coach/game-four' },
+    { key: 'quiz', title: t('تحدي الصحة', 'Health quiz'), sub: t('أسئلة أكل ورياضة، تنفتح بـ ٨٠٠٠ خطوة', 'Food and fitness questions, opens at 8,000 steps'), emoji: '🧠', href: '/coach/game-quiz' },
+    { key: 'ladder', title: t('حية ودرج', 'Snakes and ladders'), sub: t('تنفتح بـ ١٠٠٠٠ خطوة', 'Opens at 10,000 steps'), emoji: '🐍', href: '/coach/game-ladder' },
   ];
 
   return (
@@ -118,14 +123,14 @@ export default function CoachBuddy() {
       <Notice tone="note" title={t('الربط حالياً تجريبي', 'Connecting is a demo for now')} body={t('الرفيقة وخطواتها وردودها تجريبية على جهازج لحد ما نربط التطبيق بسيرفر. عداد خطواتج انتِ حقيقي.', 'The buddy, her steps and replies are simulated on your phone until the app is connected to a server. Your own step count is real.')} />
 
       <Text style={cs.h}>{t('ألعابنا', 'Our games')}</Text>
-      <Grid minItem={260} max={2} gap={12}>
+      <Grid minItem={260} max={3} gap={12}>
         {games.map(g => {
           const need = UNLOCK[g.key];
           const open = steps >= need;
           return (
             <Pressable key={g.key} disabled={!open} onPress={() => router.push(g.href)} accessibilityRole="button" accessibilityState={{ disabled: !open }} style={[cs.card, { flex: 1, backgroundColor: open ? K.white : 'rgba(255,255,255,0.6)' }]}>
               <View style={cs.row}>
-                <View style={[styles.gIcon, { backgroundColor: open ? K.lilac : '#EFE6E4' }]}><Icon d={open ? g.icon : CICON.lock} color={open ? K.indigo : K.muted} /></View>
+                <View style={[styles.gIcon, { backgroundColor: open ? K.lilac : '#EFE6E4' }]}>{open ? <Text style={{ fontSize: 22 }}>{g.emoji}</Text> : <Icon d={CICON.lock} color={K.muted} />}</View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={cs.h}>{g.title}</Text>
                   <Text style={cs.small}>{g.sub}</Text>
