@@ -17,7 +17,7 @@ type Msg =
   | { kind: 'bot'; text: string; bold?: string; opts?: [string, string][] }
   | { kind: 'card'; level: 0 | 1 | 2; title: string; body: string; causes: string; advice: string; ctx: string; lbl?: string; note?: string; tag?: string };
 
-const TRIAL_DAYS = 1; // one free day, shared with «غذائي»; then the yearly $10 subscription
+const TRIAL_DAYS = 7; // a free week, shared with «غذائي»; then the yearly $10 subscription
 const DAY = 864e5;
 const AGES = [1, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 180, 270];
 const LV = [
@@ -244,7 +244,7 @@ export default function Ask() {
           </>
         )}
       </View>
-      {!sub && !locked ? <Text style={styles.trial}>{tr('🎁 يومكِ المجاني للتجربة', '🎁 Your free trial day')}</Text> : null}
+      {!sub && !locked ? <Text style={styles.trial}>{tr(`🎁 أسبوعكِ المجاني للتجربة: باقي ${daysLeft} ${daysLeft === 1 ? 'يوم' : daysLeft === 2 ? 'يومين' : 'أيام'}`, `🎁 Your free trial week: ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`)}</Text> : null}
 
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingVertical: 6 }} keyboardShouldPersistTaps="handled" onLayout={() => scroll.current?.scrollToEnd({ animated: false })}>
         {msgs.map((m, i) => {

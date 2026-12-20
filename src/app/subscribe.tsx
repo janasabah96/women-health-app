@@ -9,7 +9,7 @@ import { tr } from '../lib/i18n';
 import { authHeader, getEmail } from '../lib/account';
 
 /**
- * The «غذائي» offer: one free day to see the plan as an example, then $10 a year for the nutrition plan and «اسأليني» together.
+ * The «غذائي» offer: a free week with the plan and «اسأليني», then $10 a year for the nutrition plan and «اسأليني» together.
  * No payment is taken in the app yet: the button says so plainly instead of pretending to charge.
  */
 export default function Subscribe() {
@@ -55,7 +55,7 @@ export default function Subscribe() {
       const r = await fetch('/api/pay', { method: 'POST', headers: await authHeader() });
       const d = await r.json();
       if (r.ok && d.url) { setPending(d.ref); window.location.href = d.url; return; }
-      setMsg({ tone: 'info', title: tr('الدفع راح يتفعّل قريباً', 'Payment is coming soon'), body: tr('هسه تگدرين تستعملين اليوم المجاني.', 'For now you can use the free day.') });
+      setMsg({ tone: 'info', title: tr('الدفع راح يتفعّل قريباً', 'Payment is coming soon'), body: tr('هسه تگدرين تستعملين الأسبوع المجاني.', 'For now you can use the free week.') });
     } catch { setMsg({ tone: 'note', title: tr('تعذّر الاتصال، جربي بعد شوية', 'Couldn\'t connect, try again shortly') }); }
     setBusy(false);
   };
@@ -77,7 +77,7 @@ export default function Subscribe() {
 
       <Card>
         <View style={styles.price}>
-          <View style={{ flex: 1 }}><Text style={styles.pTitle}>{tr('يوم تجربة', 'Trial day')}</Text><Text style={styles.pSub}>{tr('تشوفين خطتكِ كمثال', 'see your plan as an example')}</Text></View>
+          <View style={{ flex: 1 }}><Text style={styles.pTitle}>{tr('أسبوع تجربة', 'Trial week')}</Text><Text style={styles.pSub}>{tr('غذائي + اسأليني', 'My food + Ask me')}</Text></View>
           <Text style={styles.pVal}>{tr('مجاناً', 'Free')}</Text>
         </View>
         <View style={styles.price}>
@@ -88,7 +88,7 @@ export default function Subscribe() {
 
       <Notice tone="note" title={tr('ملاحظة: الـ 10 دولار تشمل اشتراك سنة كاملة بـ«غذائي» (الخطة الغذائية) و«اسأليني» سوا.', 'Note: the $10 covers a full year of both “My food” (the nutrition plan) and “Ask me”.')} />
 
-      <Btn label={start ? tr('كمّلي يومكِ المجاني', 'Continue your free day') : tr('جرّبي يوم مجاني', 'Try one free day')} onPress={startTrial} />
+      <Btn label={start ? tr('كمّلي أسبوعكِ المجاني', 'Continue your free week') : tr('جرّبي أسبوع مجاني', 'Try a free week')} onPress={startTrial} />
       {active ? (
         <Notice tone="info" title={tr('اشتراككِ فعّال 💜', 'Your subscription is active 💜')} body={tr(`رمز اشتراككِ: ${sub?.ref ?? ''}`, `Your code: ${sub?.ref ?? ''}`)} />
       ) : PAID && Platform.OS === 'web' ? (
@@ -108,7 +108,7 @@ export default function Subscribe() {
           <Btn kind="soft" label={tr('ضيفي إيميل', 'Add an email')} onPress={() => router.push('/account')} />
         </>
       ) : null}
-      <P center size={12} color={C.muted}>{tr('اليوم المجاني ما يحتاج بطاقة، وما ينسحب منكِ أي مبلغ تلقائياً.', 'The free day needs no card, and nothing is ever charged automatically.')}</P>
+      <P center size={12} color={C.muted}>{tr('الأسبوع المجاني ما يحتاج بطاقة، وما ينسحب منكِ أي مبلغ تلقائياً.', 'The free week needs no card, and nothing is ever charged automatically.')}</P>
     </Page>
   );
 }

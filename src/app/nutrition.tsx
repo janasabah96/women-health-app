@@ -43,10 +43,10 @@ async function currentWeek(): Promise<number> {
 export default function Nutrition() {
   const [week, setWeek] = useState(22);
   const sub = useSub();
-  // «غذائي» is paid: one free day (shared with the plan and «اسأليني»), then the yearly subscription
+  // «غذائي» is paid: a free week (shared with the plan and «اسأليني»), then the yearly subscription
   const [start, setStart, startLoaded] = useStored<number>('nutriStart', 0);
   useEffect(() => { if (startLoaded && !start) setStart(Date.now()); }, [startLoaded, start, setStart]);
-  const locked = !sub && startLoaded && !!start && Date.now() - start >= 864e5;
+  const locked = !sub && startLoaded && !!start && Date.now() - start >= 7 * 864e5;
   // the fact follows her real pregnancy week: fixed all week, it moves on by itself when a new week starts
   useEffect(() => { currentWeek().then(setWeek); }, []);
   const [icon, title, fact, tip] = NUTRITION_WEEKS[week - 4];
@@ -55,7 +55,7 @@ export default function Nutrition() {
     <Page title={tr('غذائي', 'My food')} tabs={PREG_TABS} active="food">
       {locked ? (
         <Card tone="#F4EFFB">
-          <H2>{tr('🔒 خلص يومكِ المجاني', '🔒 Your free day is over')}</H2>
+          <H2>{tr('🔒 خلص أسبوعكِ المجاني', '🔒 Your free week is over')}</H2>
           <P>{tr('معلومة الأسبوع والخطة الغذائية و«اسأليني» تنفتح ويّا الاشتراك السنوي.', 'The weekly fact, the nutrition plan and “Ask me” open with the yearly subscription.')}</P>
         </Card>
       ) : (
@@ -100,8 +100,8 @@ export default function Nutrition() {
           <Btn label={tr('افتحي خطتي الغذائية', 'Open my nutrition plan')} onPress={() => router.push('/nutrition-plan')} />
         ) : (
           <>
-            <Btn label={locked ? tr('اشتركي بـ 10 دولار للسنة', 'Subscribe for $10 a year') : tr('جرّبي يوم مجاني · بعدها 10 دولار للسنة', 'Try one free day · then $10 a year')} onPress={() => router.push('/subscribe')} />
-            {locked ? null : <Btn kind="ghost" label={tr('شوفي خطتكِ كمثال (يوم مجاني)', 'See your plan as an example (free day)')} onPress={() => router.push('/nutrition-plan')} />}
+            <Btn label={locked ? tr('اشتركي بـ 10 دولار للسنة', 'Subscribe for $10 a year') : tr('جرّبي أسبوع مجاني · بعدها 10 دولار للسنة', 'Try a free week · then $10 a year')} onPress={() => router.push('/subscribe')} />
+            {locked ? null : <Btn kind="ghost" label={tr('شوفي خطتكِ (أسبوع مجاني)', 'See your plan (free week)')} onPress={() => router.push('/nutrition-plan')} />}
           </>
         )}
       </Card>
