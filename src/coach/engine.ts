@@ -2,20 +2,24 @@
 // Pure functions only: no UI text, no storage, so node's test runner can load it (see engine.test.mjs).
 // References:
 //  - BMI classes: WHO.  Waist-to-hip risk (women > 0.85) WHO 2008.  Waist-to-height > 0.5: Ashwell 2012.
-//  - Resting energy: Mifflin–St Jeor (women: 10·kg + 6.25·cm − 5·age − 161).
+//  - Resting energy: Mifflin–St Jeor (10·kg + 6.25·cm − 5·age, then −161 for women, +5 for men).
 //  - Activity factors 1.2 / 1.375 / 1.55 / 1.725 / 1.9.
-//  - Deficit ≈ 20 % of needs, at most 750 kcal, never under 1200 kcal (women); surplus 10–15 %, ≤ 400 kcal.
+//  - Deficit ≈ 20 % of needs, at most 750 kcal, never under 1200 kcal (women) / 1500 kcal (men); surplus 10–15 %, ≤ 400 kcal.
+//  - Waist risk: women > 88 cm, men > 102 cm; waist-to-hip: women > 0.85, men > 0.90.
 //  - 1 kg of body weight ≈ 7700 kcal.
 //  - Protein 1.6 g/kg (losing), 1.8 g/kg (gaining), 1.2 g/kg (keeping) of reference weight; 0.8 with kidney disease.
 
 export type Goal = 'lose' | 'gain' | 'keep';
+export type Sex = 'f' | 'm';
+/** what she or he trains with: body weight, light dumbbells, or a gym with heavy weights */
+export type Equipment = 'none' | 'light' | 'heavy';
 export type Activity = 'sedentary' | 'light' | 'moderate' | 'active' | 'athlete';
 export type DietType = 'keto' | 'lowcarb' | 'calorie';
 export type Condition =
   | 'prediabetes' | 'diabetes1' | 'diabetes2' | 'pcos' | 'hypothyroid' | 'hypertension' | 'heart'
   | 'kidney' | 'liver' | 'gout' | 'anemia' | 'pregnant' | 'breastfeeding' | 'eating';
 export type Surgery =
-  | 'sleeve' | 'bypass' | 'gallbladder' | 'csection' | 'knee' | 'back' | 'shoulder' | 'hernia' | 'recent';
+  | 'sleeve' | 'bypass' | 'gallbladder' | 'csection' | 'knee' | 'back' | 'shoulder' | 'hernia' | 'recent' | 'diastasis';
 
 export interface Measures {
   waist?: number | null;
@@ -26,6 +30,8 @@ export interface Measures {
 }
 
 export interface Profile {
+  sex?: Sex; // missing in profiles saved before men were added: female
+  equipment?: Equipment;
   age: number;
   heightCm: number;
   weightKg: number;
@@ -44,7 +50,7 @@ export type Flag = { level: 'stop' | 'review' | 'info'; code: string };
 export const ACTIVITY_FACTOR: Record<Activity, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, athlete: 1.9 };
 export const STEP_GOAL: Record<Activity, number> = { sedentary: 6000, light: 7000, moderate: 8000, active: 10000, athlete: 12000 };
 const KCAL_PER_KG = 7700;
-const MIN_KCAL = 1200;
+const MIN_KCAL = { f: 1200, m: 1500 };
 
 export const round = (n: number, step = 1) => Math.round(n / step) * step;
 
@@ -70,19 +76,20 @@ export function healthyRange(cm: number): [number, number] {
 
 export function bodyRatios(p: Profile) {
   const { waist, hips } = p.measures;
+  const male = p.sex === 'm';
   const whr = waist && hips ? Math.round((waist / hips) * 100) / 100 : null;
   const whtr = waist ? Math.round((waist / p.heightCm) * 100) / 100 : null;
   return {
     whr,
     whtr,
-    whrRisk: whr != null && whr > 0.85,
+    whrRisk: whr != null && whr > (male ? 0.9 : 0.85),
     whtrRisk: whtr != null && whtr > 0.5,
-    waistRisk: waist != null && waist > 88, // women, WHO
+    waistRisk: waist != null && waist > (male ? 102 : 88), // WHO
   };
 }
 
-export function bmr(p: Pick<Profile, 'weightKg' | 'heightCm' | 'age'>): number {
-  return Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age - 161);
+export function bmr(p: Pick<Profile, 'weightKg' | 'heightCm' | 'age' | 'sex'>): number {
+  return Math.round(10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'm' ? 5 : -161));
 }
 
 /** reference weight for protein: with obesity, ideal weight (BMI 25) plus a quarter of the excess */
@@ -172,6 +179,9 @@ export function computeTargets(p: Profile): Targets {
   const tdee = Math.round(base * ACTIVITY_FACTOR[p.activity]);
   let goal = p.goal;
 
+  const male = p.sex === 'm';
+  // pregnancy and breastfeeding only apply to women
+  if (male) p = { ...p, conditions: p.conditions.filter(c => c !== 'pregnant' && c !== 'breastfeeding' && c !== 'pcos'), surgeries: p.surgeries.filter(s => s !== 'csection') };
   if (p.conditions.includes('pregnant')) {
     if (goal !== 'keep') flags.push({ level: 'stop', code: 'pregnant' });
     goal = 'keep';
@@ -193,12 +203,13 @@ export function computeTargets(p: Profile): Targets {
   if (p.conditions.includes('anemia')) flags.push({ level: 'info', code: 'anemia' });
   if (has(p.surgeries, 'sleeve', 'bypass')) flags.push({ level: 'review', code: 'bariatric' });
   if (has(p.surgeries, 'recent', 'csection')) flags.push({ level: 'review', code: 'recentSurgery' });
+  if (p.surgeries.includes('diastasis')) flags.push({ level: 'info', code: 'diastasis' });
 
   let kcal = tdee;
   if (goal === 'lose') {
     let deficit = Math.min(750, Math.round(tdee * 0.2));
     if (p.conditions.includes('breastfeeding')) deficit = Math.min(deficit, 300);
-    kcal = Math.max(tdee - deficit, p.conditions.includes('breastfeeding') ? 1800 : MIN_KCAL);
+    kcal = Math.max(tdee - deficit, p.conditions.includes('breastfeeding') ? 1800 : MIN_KCAL[p.sex ?? 'f']);
   } else if (goal === 'gain') {
     kcal = tdee + Math.min(400, Math.max(250, Math.round(tdee * 0.12)));
   }
@@ -210,7 +221,8 @@ export function computeTargets(p: Profile): Targets {
 
   // protein first (protects muscle), then carbs by diet type, fat fills the rest
   const refKg = referenceKg(p);
-  const perKg = p.conditions.includes('kidney') ? 0.8 : goal === 'gain' ? 1.8 : goal === 'lose' ? 1.6 : 1.2;
+  const lifting = p.equipment === 'heavy' || p.equipment === 'light';
+  const perKg = p.conditions.includes('kidney') ? 0.8 : goal === 'gain' ? (male && lifting ? 2 : 1.8) : goal === 'lose' ? 1.6 : lifting ? 1.6 : 1.2;
   let protein = Math.round(refKg * perKg);
   if (has(p.surgeries, 'sleeve', 'bypass')) protein = Math.max(protein, 70);
   protein = Math.min(protein, Math.round((kcal * 0.35) / 4));
