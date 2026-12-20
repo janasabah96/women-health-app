@@ -1,0 +1,158 @@
+import { Redirect, router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Grid } from '../../components/Grid';
+import { Icon, ICON } from '../../components/ui';
+import { TOUCH } from '../../lib/layout';
+import { useI18n } from '../../lib/i18n';
+import { readJSON, useStored } from '../../lib/store';
+import { F } from '../../lib/theme';
+import { DIET_NAME, SLOT_NAME } from '../../coach/labels';
+import { amount, FOODS } from '../../coach/meals';
+import { scheduleReminders } from '../../coach/notify';
+import { CK, today, useCoach } from '../../coach/store';
+import { K } from '../../coach/theme';
+import { Bar, CICON, CoachPage, cs, Pill } from '../../coach/ui';
+
+let remindersScheduled = false;
+
+/** «خطتي»: the day's meals with exact amounts, how they add up against her targets, and her water. */
+export default function CoachPlan() {
+  const { t, lang } = useI18n();
+  const { profile, targets, plan, day, loaded } = useCoach();
+  const [sel, setSel] = useState<number | null>(null);
+  const [done, setDone] = useStored<Record<string, boolean>>(CK.done, {});
+  const [water, setWater] = useStored<Record<string, number>>(CK.water, {});
+  const chips = useRef<any>(null);
+
+  useEffect(() => {
+    if (remindersScheduled || !profile) return;
+    remindersScheduled = true;
+    readJSON<boolean>(CK.reminders, true).then(on => { if (on) scheduleReminders(lang); });
+  }, [profile, lang]);
+
+  if (!loaded) return null;
+  if (!profile || !targets || !plan || !day) return <Redirect href="/coach" />;
+
+  const d = sel ?? day;
+  const pd = plan[d - 1];
+  const glassesGoal = Math.round(targets.waterMl / 250);
+  const glasses = water[today()] ?? 0;
+  const mealsDone = pd.meals.filter((_, i) => done[`m${d}-${i}`]).length;
+  const sn = SLOT_NAME();
+  const carbsLabel = targets.diet === 'keto' ? t('كارب صافي', 'Net carbs') : t('كارب', 'Carbs');
+  const dayCarbs = targets.diet === 'keto' ? pd.totals.c - pd.totals.fiber : pd.totals.c;
+
+  return (
+    <CoachPage title={t(`أهلاً ${profile.name} 🌸`, `Hi ${profile.name} 🌸`)} active="plan" width="wide">
+      <View style={[cs.row, { flexWrap: 'wrap' }]}>
+        <Pill text={DIET_NAME()[targets.diet]} bg={K.vanilla} />
+        <Pill text={t(`${targets.kcal} سعرة باليوم`, `${targets.kcal} kcal a day`)} bg={K.white} />
+        <Pill text={t(`اليوم ${day} من ٣٠`, `Day ${day} of 30`)} bg={K.white} />
+      </View>
+
+      <ScrollView ref={chips} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+        onLayout={() => chips.current?.scrollTo({ x: Math.max(0, (day - 3) * 56), animated: false })}>
+        {plan.map(p => {
+          const on = p.day === d;
+          const allDone = p.meals.every((_, i) => done[`m${p.day}-${i}`]);
+          return (
+            <Pressable key={p.day} onPress={() => setSel(p.day)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t(`اليوم ${p.day}`, `Day ${p.day}`)}
+              style={[styles.dayChip, on && styles.dayOn, p.day === day && !on && { borderColor: K.indigo }]}>
+              <Text style={[styles.dayN, on && { color: K.white }]}>{p.day}</Text>
+              <Text style={[styles.dayL, on && { color: K.white }]}>{allDone ? '✓' : p.day === day ? t('اليوم', 'today') : t('يوم', 'day')}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <Grid minItem={320} max={2} gap={12}>
+        <View style={cs.card}>
+          <Text style={cs.h}>{t(`مجموع اليوم ${d}`, `Day ${d} totals`)}</Text>
+          {([
+            [t('سعرات', 'Calories'), pd.totals.kcal, targets.kcal, K.indigo, ''],
+            [t('بروتين', 'Protein'), pd.totals.p, targets.protein, K.lilacDeep, t('غ', 'g')],
+            [carbsLabel, dayCarbs, targets.carbs, K.butter, t('غ', 'g')],
+            [t('دهون', 'Fat'), pd.totals.f, targets.fat, '#E3A0B1', t('غ', 'g')],
+          ] as [string, number, number, string, string][]).map(([l, v, max, c, u]) => (
+            <View key={l} style={{ gap: 3 }}>
+              <View style={cs.row}>
+                <Text style={[cs.p, { flex: 1 }]}>{l}</Text>
+                <Text style={styles.num}>{v}{u} / {max}{u}</Text>
+              </View>
+              <Bar value={v} max={max} color={c} height={8} />
+            </View>
+          ))}
+          <Text style={cs.small}>{t(`خلصتي ${mealsDone} من ${pd.meals.length} وجبات`, `${mealsDone} of ${pd.meals.length} meals done`)}</Text>
+        </View>
+
+        <View style={[cs.card, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+          <View style={cs.row}>
+            <Icon d={CICON.water} color={K.indigo} />
+            <Text style={[cs.h, { flex: 1 }]}>{t('المي اليوم', 'Water today')}</Text>
+            <Text style={styles.num}>{glasses} / {glassesGoal}</Text>
+          </View>
+          <View style={cs.wrap}>
+            {Array.from({ length: glassesGoal }, (_, i) => (
+              <Pressable key={i} onPress={() => setWater({ ...water, [today()]: i < glasses ? i : i + 1 })} accessibilityRole="checkbox" accessibilityState={{ checked: i < glasses }}
+                accessibilityLabel={t(`كلاص ${i + 1}`, `Glass ${i + 1}`)} style={[styles.glass, i < glasses && { backgroundColor: K.lilac }]}>
+                <Icon d={CICON.water} size={20} color={i < glasses ? K.indigo : '#B9BBDA'} />
+              </Pressable>
+            ))}
+          </View>
+          <Text style={cs.small}>{glasses >= glassesGoal ? t('عاشت ايدج! خلصتي مي اليوم 💧', 'Well done! Water done for today 💧') : t('كل كلاص ٢٥٠ مل. اضغطي على الكلاص من تشربين', 'Each glass is 250 ml. Tap one when you drink it')}</Text>
+        </View>
+      </Grid>
+
+      <Grid minItem={320} max={3} gap={12}>
+        {pd.meals.map((m, i) => {
+          const key = `m${d}-${i}`;
+          const ok = !!done[key];
+          return (
+            <View key={key} style={[cs.card, ok && { backgroundColor: '#F1F7EC' }]}>
+              <View style={cs.row}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={cs.small}>{sn[m.slot]} · {m.totals.kcal} {t('سعرة', 'kcal')}</Text>
+                  <Text style={cs.h}>{m.meal.name[lang]}</Text>
+                </View>
+                <Pressable onPress={() => setDone({ ...done, [key]: !ok })} accessibilityRole="checkbox" accessibilityState={{ checked: ok }} accessibilityLabel={t('أكلتها', 'I ate it')}
+                  style={[styles.check, ok && { backgroundColor: K.ok, borderColor: K.ok }]}>
+                  {ok ? <Icon d={ICON.check} color={K.white} size={20} width={2.6} /> : null}
+                </Pressable>
+              </View>
+              {m.items.map(x => (
+                <View key={x.food} style={cs.row}>
+                  <View style={styles.bullet} />
+                  <Text style={[cs.p, { flex: 1 }]}>{FOODS[x.food].name[lang]}</Text>
+                  <Text style={styles.amount}>{amount(x.food, x.g, lang)}</Text>
+                </View>
+              ))}
+              <Text style={cs.small}>{t(`بروتين ${m.totals.p}غ · كارب ${m.totals.c}غ · دهون ${m.totals.f}غ`, `Protein ${m.totals.p}g · Carbs ${m.totals.c}g · Fat ${m.totals.f}g`)}</Text>
+            </View>
+          );
+        })}
+      </Grid>
+
+      <Pressable onPress={() => router.push('/coach/trainer')} accessibilityRole="button" style={[cs.card, cs.row, { backgroundColor: K.vanilla }]}>
+        <Icon d={CICON.camera} color={K.indigo} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={cs.h}>{t('أكلتي شي ثاني؟', 'Ate something else?')}</Text>
+          <Text style={cs.p}>{t('دزي صورته لمدربي وأكلج شنو الزين وشنو تغيرين', 'Send a photo to your coach and I’ll tell you what’s good and what to change')}</Text>
+        </View>
+      </Pressable>
+      <Text style={[cs.small, { textAlign: 'center' }]}>{t('الكميات مطبوخة. تكدرين تبدلين وجبة بوجبة من نفس الوكت بيوم ثاني. القيم من USDA وتقريبية.', 'Amounts are cooked weights. You can swap a meal for the same meal from another day. Values from USDA, approximate.')}</Text>
+    </CoachPage>
+  );
+}
+
+const styles = StyleSheet.create({
+  dayChip: { width: 48, minHeight: 56, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  dayOn: { backgroundColor: K.indigo },
+  dayN: { fontFamily: F.title, fontSize: 18, lineHeight: 24, color: K.ink },
+  dayL: { fontFamily: F.body, fontSize: 10, color: K.muted },
+  num: { fontFamily: F.bodySemi, fontSize: 13, color: K.ink },
+  glass: { width: TOUCH.min, height: TOUCH.min, borderRadius: 14, backgroundColor: '#F0F0FA', alignItems: 'center', justifyContent: 'center' },
+  check: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, borderWidth: 2, borderColor: K.lilacDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: K.white },
+  bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: K.butter },
+  amount: { fontFamily: F.bodySemi, fontSize: 13, color: K.ink, flexShrink: 0 },
+});

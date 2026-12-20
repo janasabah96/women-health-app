@@ -12,9 +12,12 @@
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-image": "~58.0.19",
+    "expo-image-picker": "~58.0.10",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
+    "expo-notifications": "~58.1.11",
     "expo-router": "~58.0.34",
+    "expo-sensors": "~58.0.5",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
@@ -35,7 +38,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/nutrition/*.test.mjs src/lib/*.test.mjs"
+    "test": "node --test src/nutrition/*.test.mjs src/lib/*.test.mjs src/coach/*.test.mjs"
   },
   "private": true
 }

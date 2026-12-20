@@ -15,6 +15,7 @@ const TILES: { label: string; href: Href; bg: string; ink: string; icon: string;
   { label: tr('اسأليني', 'Ask me'), href: '/ask', bg: '#FAE3DA', ink: '#9A4B26', icon: ICON.chat },
   { label: tr('ملفي الطبي', 'My medical file'), href: '/records', bg: '#F3E6D8', ink: '#7A5A38', icon: ICON.doc },
   { label: tr('رحلة الولادة', 'Birth journey'), href: '/journey', bg: '#F9DDD2', ink: '#9A4B26', icon: ICON.star },
+  { label: tr('مدربي اليومي', 'My daily coach'), href: '/coach', bg: '#CBCFF4', ink: '#33376A', icon: ICON.chart },
 ];
 
 export default function Menu() {

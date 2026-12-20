@@ -48,6 +48,7 @@ export const CYCLE_TABS: Tab[] = [
   { key: 'home', href: '/cycle', label: 'الرئيسية', en: 'Home', icon: ICON.home },
   { key: 'log', href: '/cycle-log', label: 'سجلّي', en: 'My log', icon: ICON.calendar },
   { key: 'tips', href: '/cycle-tips', label: 'نصائح', en: 'Tips', icon: ICON.heart },
+  { key: 'coach', href: '/coach', label: 'مدربي', en: 'Coach', icon: ICON.star },
   { key: 'me', href: '/settings', label: 'حسابي', en: 'Account', icon: ICON.user },
 ];
 
@@ -91,7 +92,7 @@ export function goBack(fallback: Href) {
  * The body is a centred column on tablets.
  */
 export function Page({
-  title, back, right, tabs, active, children, width = 'reading', scroll = true, overlay,
+  title, back, right, tabs, active, children, width = 'reading', scroll = true, overlay, bg,
 }: {
   title: string;
   back?: Href;
@@ -102,11 +103,13 @@ export function Page({
   width?: keyof typeof MAX_WIDTH;
   scroll?: boolean;
   overlay?: ReactNode;
+  /** background gradient (the coach uses lilac → vanilla) */
+  bg?: readonly [string, string, ...string[]];
 }) {
   const L = useLayout();
   const body = { paddingHorizontal: L.gutter, paddingBottom: 24, gap: 12 } as const;
   return (
-    <Screen maxWidth="wide">
+    <Screen maxWidth="wide" bg={bg}>
       <View style={[styles.header, { paddingHorizontal: L.gutter }]}>
         {back ? (
           <Pressable onPress={() => goBack(back)} accessibilityRole="button" accessibilityLabel={tr('رجوع', 'Back')} style={styles.round}>

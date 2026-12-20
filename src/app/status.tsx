@@ -84,6 +84,26 @@ export default function StatusScreen() {
         </Grid>
       </View>
 
+      <View style={styles.cards}>
+        <Pressable
+          onPress={() => router.push('/coach')}
+          accessibilityRole="button"
+          accessibilityLabel={tr('مدربي اليومي: أنزّل أو أزيد وزني', 'My daily coach: lose or gain weight')}
+          style={({ pressed }) => [styles.card, { borderColor: '#CBCFF4', backgroundColor: '#FFF9DC' }, pressed && styles.pressed]}
+        >
+          <View style={[styles.tile, { backgroundColor: '#CBCFF4' }]}>
+            <Text style={{ fontSize: 40 }} accessibilityElementsHidden>🏃‍♀️</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.cardTitle, { color: '#33376A' }]}>{tr('مدربي اليومي', 'My daily coach')}</Text>
+            <Text style={styles.cardSub}>{tr('أنزّل أو أزيد وزني: أكل وتمارين لشهر كامل ورفيقة ألتزم وياها', 'Lose or gain weight: a month of meals and workouts, and a buddy to keep you going')}</Text>
+          </View>
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#5A5FB3" strokeWidth={2.2} strokeLinecap="round">
+            <Path d="M15 6l-6 6 6 6" />
+          </Svg>
+        </Pressable>
+      </View>
+
       <View style={[styles.privacy, L.isTablet && { marginTop: 28 }]}>
         <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#8D7CC4" strokeWidth={2} strokeLinecap="round">
           <Rect x={5} y={10} width={14} height={10} rx={3} />

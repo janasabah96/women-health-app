@@ -30,7 +30,22 @@
       "expo-image",
       "expo-font",
       "expo-audio",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "يحسب التطبيق خطواتكِ اليومية حتى تتابعين هدفكِ وتشاركينه ويا رفيقتكِ. Girly Care counts your daily steps to track your goal."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "تختارين صورة أكلتكِ حتى يحللها مدربي. Choose a photo of your meal for your coach to check.",
+          "cameraPermission": "تصورين أكلتكِ حتى يحللها مدربي. Take a photo of your meal for your coach to check.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
     ],
     "scheme": "womenshealth",
     "extra": {

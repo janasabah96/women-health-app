@@ -1,0 +1,146 @@
+// Run: npm test   (node's built-in test runner loads the .ts files with type stripping)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { computeTargets, adviseDiet, bmi } from './engine.ts';
+import { buildPlan } from './meals.ts';
+
+const base = { age: 30, heightCm: 162, weightKg: 82, targetKg: 65, goal: 'lose', activity: 'light', conditions: [], surgeries: [], measures: {} };
+const run = over => computeTargets({ ...base, ...over });
+
+function checkTargets(t, label) {
+  assert.equal(t.protein * 4 + t.carbs * 4 + t.fat * 9, t.kcal, label + ': macros add up to the calories');
+  assert.ok(t.fat * 9 >= t.kcal * 0.2 - 9, label + ': fat at least 20 %');
+  assert.ok(t.kcal >= 1200, label + ': never under 1200 kcal');
+}
+
+function checkPlan(t, label) {
+  const plan = buildPlan(t, 7);
+  assert.equal(plan.length, 30);
+  for (const d of plan) {
+    const off = Math.abs(d.totals.kcal - t.kcal) / t.kcal;
+    assert.ok(off < 0.1, `${label} day ${d.day}: kcal ${d.totals.kcal} vs ${t.kcal}`);
+    // protein may run a little over (bread and pulses carry some), never short
+    assert.ok(d.totals.p >= t.protein * 0.9 && d.totals.p <= t.protein * 1.3, `${label} day ${d.day}: protein ${d.totals.p} vs ${t.protein}`);
+    if (t.diet === 'keto') assert.ok(d.totals.c - d.totals.fiber <= 40, `${label} day ${d.day}: keto net carbs ${d.totals.c - d.totals.fiber}`);
+    for (let i = 1; i < plan.length; i++) {
+      const a = plan[i - 1].meals.find(m => m.slot === 'lunch').meal.id;
+      const b = plan[i].meals.find(m => m.slot === 'lunch').meal.id;
+      assert.notEqual(a, b, label + ': lunch changes from one day to the next');
+    }
+  }
+  return plan;
+}
+
+test('BMI', () => {
+  assert.equal(bmi(82, 162), 31.2);
+});
+
+test('losing, obese, no conditions → keto offered and recommended', () => {
+  const t = run({});
+  checkTargets(t, 'obese');
+  assert.equal(t.diet, 'keto');
+  assert.ok(t.kcal < t.tdee);
+  assert.ok(t.weeklyKg < 0 && t.weeklyKg >= -0.75);
+  assert.ok(t.weeks > 0);
+  checkPlan(t, 'keto');
+});
+
+test('PCOS → low carb', () => {
+  const t = run({ conditions: ['pcos'] });
+  assert.equal(t.diet, 'lowcarb');
+  checkTargets(t, 'pcos');
+  checkPlan(t, 'lowcarb');
+});
+
+test('big waist → low carb', () => {
+  const t = run({ weightKg: 70, measures: { waist: 92, hips: 100 } });
+  assert.equal(t.diet, 'lowcarb');
+});
+
+test('kidney disease, type 1 diabetes, pregnancy and bariatric surgery block keto', () => {
+  for (const c of ['kidney', 'diabetes1', 'pregnant', 'breastfeeding']) assert.ok(!adviseDiet({ ...base, conditions: [c] }).allowed.includes('keto'), c);
+  for (const s of ['sleeve', 'bypass', 'gallbladder']) assert.ok(!adviseDiet({ ...base, surgeries: [s] }).allowed.includes('keto'), s);
+});
+
+test('pregnancy: no deficit', () => {
+  const t = run({ conditions: ['pregnant'] });
+  assert.equal(t.kcal >= t.tdee - 10, true);
+  assert.equal(t.ok, false);
+});
+
+test('underweight asking to lose gets a gain plan', () => {
+  const t = run({ weightKg: 45, targetKg: 42 });
+  assert.equal(t.ok, false);
+  assert.ok(t.kcal > t.tdee);
+});
+
+test('gaining → calorie plan with a surplus', () => {
+  const t = run({ weightKg: 48, goal: 'gain', targetKg: 55 });
+  checkTargets(t, 'gain');
+  assert.equal(t.diet, 'calorie');
+  assert.ok(t.weeklyKg > 0);
+  checkPlan(t, 'gain');
+});
+
+test('normal weight, calorie counting', () => {
+  const t = run({ weightKg: 63, targetKg: 58, activity: 'moderate' });
+  checkTargets(t, 'normal');
+  assert.equal(t.diet, 'calorie');
+  checkPlan(t, 'calorie');
+});
+
+test('her own choice is used when it is allowed', () => {
+  assert.equal(run({ diet: 'calorie' }).diet, 'calorie');
+  assert.equal(run({ weightKg: 60, diet: 'keto' }).diet, 'calorie'); // keto not allowed at BMI < 25
+});
+
+import { buildWorkouts, limitsFor, byId } from './exercises.ts';
+
+test('workouts leave out what her surgery makes unsafe', () => {
+  const knee = buildWorkouts({ goal: 'lose', activity: 'light', limits: limitsFor([], ['knee'], 28) });
+  assert.equal(knee.length, 30);
+  for (const d of knee) for (const m of d.main) assert.ok(!byId(m.id).tags.includes('knee'), 'no knee-heavy move: ' + m.id);
+  const csec = buildWorkouts({ goal: 'lose', activity: 'moderate', limits: limitsFor([], ['csection'], 28) });
+  for (const d of csec) assert.equal(d.type, 'gentle');
+  const fit = buildWorkouts({ goal: 'gain', activity: 'active', limits: limitsFor([], [], 22) });
+  assert.ok(fit.filter(d => d.type === 'rest').length >= 4);
+  assert.ok(fit.every(d => d.type === 'rest' || d.main.length > 0));
+});
+
+import { start, play, draw, aiMove, canPlay, top, newDeck } from './games/cards.ts';
+import { move, startRace, cell } from './games/ladder.ts';
+
+test('colour cards: deck, legal plays, and a whole game against the computer ends', () => {
+  assert.equal(newDeck().length, 100);
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let g = start(rnd);
+  assert.equal(g.hands[0].length, 7);
+  for (let i = 0; i < 2000 && g.winner === null; i++) {
+    if (g.turn === 0) {
+      const c = g.hands[0].find(x => canPlay(g, x));
+      g = c ? play(g, 0, c.id, 'mint') : draw(g, 0);
+      if (g.drew && g.turn === 0) { const d = g.hands[0][g.hands[0].length - 1]; g = play(g, 0, d.id, 'rose'); }
+    } else g = aiMove(g);
+    const total = g.deck.length + g.pile.length + g.hands[0].length + g.hands[1].length;
+    assert.equal(total, 100, 'no card lost or doubled');
+  }
+  assert.notEqual(g.winner, null);
+  assert.ok(top(g));
+});
+
+test('snakes and ladders: ladders, snakes, bounce and win', () => {
+  let r = move(startRace(), 4);
+  assert.equal(r.pos[0], 14);
+  r = { ...startRace(), pos: [96, 0] };
+  r = move(r, 6); // 102 → bounces to 98
+  assert.equal(r.pos[0], 98);
+  r = { ...startRace(), pos: [97, 0] };
+  r = move(r, 3);
+  assert.equal(r.winner, 0);
+  r = { ...startRace(), pos: [12, 0] };
+  assert.equal(move(r, 5).pos[0], 7);
+  assert.deepEqual(cell(1), { row: 9, col: 0 });
+  assert.deepEqual(cell(11), { row: 8, col: 9 });
+  assert.deepEqual(cell(100), { row: 0, col: 0 });
+});
