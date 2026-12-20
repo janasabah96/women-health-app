@@ -92,7 +92,7 @@ workflows:
       groups: [appstore]
       vars:
         APP_ID: "6844309569"
-        BUILD_NO: ""
+        BUILD_NO: "latest"
     scripts:
       - name: Public TestFlight link
         script: |

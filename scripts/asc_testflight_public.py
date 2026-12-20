@@ -12,7 +12,7 @@ import jwt
 
 API = "https://api.appstoreconnect.apple.com"
 APP_ID = os.environ.get("APP_ID", "6844309569")
-BUILD_NO = os.environ.get("BUILD_NO", "").strip()
+BUILD_NO = os.environ.get("BUILD_NO", "").strip().replace("latest", "")
 DESC_AR = "Girly Care: رفيقتكِ بالدورة والحمل وبعد الولادة."
 DESC_EN = "Girly Care: your companion for your cycle, pregnancy and after birth."
 WHATS_NEW = "Pregnancy and breastfeeding answers in Ask me, optional email backup, a free trial week."
