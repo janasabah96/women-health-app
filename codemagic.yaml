@@ -84,3 +84,17 @@ workflows:
         script: |
           pip3 install -q pyjwt cryptography 2>/dev/null || pip3 install -q --break-system-packages pyjwt cryptography
           python3 scripts/asc_submit_review.py
+  testflight-public:
+    name: Public TestFlight link
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    environment:
+      groups: [appstore]
+      vars:
+        APP_ID: "6844309569"
+        BUILD_NO: ""
+    scripts:
+      - name: Public TestFlight link
+        script: |
+          pip3 install -q pyjwt cryptography 2>/dev/null || pip3 install -q --break-system-packages pyjwt cryptography
+          python3 scripts/asc_testflight_public.py
