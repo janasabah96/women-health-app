@@ -11,7 +11,7 @@ import { CK } from '../../coach/store';
 import { K } from '../../coach/theme';
 import { CoachPage, cs, Locked, Pill } from '../../coach/ui';
 
-const TONE: Record<Color, string> = { lilac: '#B9BEF0', butter: '#F3DE7E', mint: '#A8DCC4', rose: '#F2B5C3' };
+const TONE: Record<Color, string> = { lilac: '#C6AFC6', butter: '#EAD7C3', mint: '#A9A1C2', rose: '#E7B8BE' };
 
 function Face({ c, small, active }: { c: Card; small?: boolean; active?: boolean }) {
   const label = c.kind === 'num' ? String(c.n) : c.kind === 'skip' ? '⊘' : c.kind === 'plus2' ? '+2' : c.kind === 'wild' ? '★' : '+4';
@@ -42,7 +42,7 @@ export default function GameCards() {
 
   if (!ready) return null;
   if (steps < UNLOCK.cards) return <Locked need={UNLOCK.cards} steps={steps} title={t('لعبة الألوان', 'Colour cards')} />;
-  const cname: Record<Color, string> = { lilac: t('ليلكي', 'Lilac'), butter: t('أصفر', 'Butter'), mint: t('نعناعي', 'Mint'), rose: t('وردي', 'Rose') };
+  const cname: Record<Color, string> = { lilac: t('موفي', 'Mauve'), butter: t('بيجي', 'Sand'), mint: t('بنفسجي', 'Lavender'), rose: t('وردي', 'Rose') };
 
   const tap = (c: Card) => {
     if (g.turn !== 0 || !canPlay(g, c)) return;

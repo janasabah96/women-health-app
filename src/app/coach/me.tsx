@@ -71,7 +71,7 @@ export default function CoachMe() {
           <Text style={cs.h}>{t('تذكيرات مدربي اليومية', 'Daily reminders from my coach')}</Text>
           <Text style={cs.small}>{t('الفطور ٩، المي ١٢:٣٠، الرياضة ٥:٣٠، وسؤال آخر الليل', 'Breakfast 9, water 12:30, workout 5:30, and an evening check-in')}{Platform.OS === 'web' ? t(' (بالموبايل بس)', ' (phone app only)') : ''}</Text>
         </View>
-        <Switch value={reminders} onValueChange={toggleReminders} trackColor={{ true: K.indigo, false: '#D5D6EA' }} accessibilityLabel={t('تذكيرات مدربي اليومية', 'Daily reminders from my coach')} />
+        <Switch value={reminders} onValueChange={toggleReminders} trackColor={{ true: K.indigo, false: '#E3D6DA' }} accessibilityLabel={t('تذكيرات مدربي اليومية', 'Daily reminders from my coach')} />
       </View>
 
       <ResultView profile={profile} targets={targets} onDiet={d => setProfile({ ...profile, diet: d, seed: profile.seed + 1 })} />

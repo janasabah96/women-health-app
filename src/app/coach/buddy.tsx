@@ -125,7 +125,7 @@ export default function CoachBuddy() {
           return (
             <Pressable key={g.key} disabled={!open} onPress={() => router.push(g.href)} accessibilityRole="button" accessibilityState={{ disabled: !open }} style={[cs.card, { flex: 1, backgroundColor: open ? K.white : 'rgba(255,255,255,0.6)' }]}>
               <View style={cs.row}>
-                <View style={[styles.gIcon, { backgroundColor: open ? K.lilac : '#ECECF4' }]}><Icon d={open ? g.icon : CICON.lock} color={open ? K.indigo : K.muted} /></View>
+                <View style={[styles.gIcon, { backgroundColor: open ? K.lilac : '#EFE6E4' }]}><Icon d={open ? g.icon : CICON.lock} color={open ? K.indigo : K.muted} /></View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={cs.h}>{g.title}</Text>
                   <Text style={cs.small}>{g.sub}</Text>

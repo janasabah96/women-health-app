@@ -162,7 +162,7 @@ export default function CoachInfo() {
 
 const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(90,95,179,0.2)' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(116,106,143,0.22)' },
   dotOn: { width: 24, backgroundColor: K.indigo },
   opt: { flex: 1, minHeight: 84, borderRadius: 20, padding: 14, backgroundColor: 'rgba(255,255,255,0.85)', borderWidth: 2, borderColor: 'transparent', gap: 2 },
   optOn: { backgroundColor: K.indigo, borderColor: K.indigo },

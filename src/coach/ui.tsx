@@ -90,7 +90,7 @@ export function Locked({ need, steps, title }: { need: number; steps: number; ti
 export function Bar({ value, max, color = K.indigo, height = 10 }: { value: number; max: number; color?: string; height?: number }) {
   const pct = Math.max(0, Math.min(1, max ? value / max : 0));
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: 'rgba(90,95,179,0.14)', overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max, now: Math.round(value) }}>
+    <View style={{ height, borderRadius: height / 2, backgroundColor: 'rgba(116,106,143,0.14)', overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max, now: Math.round(value) }}>
       <View style={{ width: `${pct * 100}%`, height: '100%', borderRadius: height / 2, backgroundColor: color }} />
     </View>
   );

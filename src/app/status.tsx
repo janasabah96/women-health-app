@@ -89,16 +89,16 @@ export default function StatusScreen() {
           onPress={() => router.push('/coach')}
           accessibilityRole="button"
           accessibilityLabel={tr('مدربي اليومي: أنزّل أو أزيد وزني', 'My daily coach: lose or gain weight')}
-          style={({ pressed }) => [styles.card, { borderColor: '#CBCFF4', backgroundColor: '#FFF9DC' }, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.card, { borderColor: '#E8D0D0', backgroundColor: '#F0E7E5' }, pressed && styles.pressed]}
         >
-          <View style={[styles.tile, { backgroundColor: '#CBCFF4' }]}>
+          <View style={[styles.tile, { backgroundColor: '#C6AFC6' }]}>
             <Text style={{ fontSize: 40 }} accessibilityElementsHidden>🏃‍♀️</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: '#33376A' }]}>{tr('مدربي اليومي', 'My daily coach')}</Text>
+            <Text style={[styles.cardTitle, { color: '#3F3650' }]}>{tr('مدربي اليومي', 'My daily coach')}</Text>
             <Text style={styles.cardSub}>{tr('أنزّل أو أزيد وزني: أكل وتمارين لشهر كامل ورفيقة ألتزم وياها', 'Lose or gain weight: a month of meals and workouts, and a buddy to keep you going')}</Text>
           </View>
-          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#5A5FB3" strokeWidth={2.2} strokeLinecap="round">
+          <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#746A8F" strokeWidth={2.2} strokeLinecap="round">
             <Path d="M15 6l-6 6 6 6" />
           </Svg>
         </Pressable>

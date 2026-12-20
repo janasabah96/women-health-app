@@ -96,7 +96,7 @@ export default function CoachPlan() {
             {Array.from({ length: glassesGoal }, (_, i) => (
               <Pressable key={i} onPress={() => setWater({ ...water, [today()]: i < glasses ? i : i + 1 })} accessibilityRole="checkbox" accessibilityState={{ checked: i < glasses }}
                 accessibilityLabel={t(`كلاص ${i + 1}`, `Glass ${i + 1}`)} style={[styles.glass, i < glasses && { backgroundColor: K.lilac }]}>
-                <Icon d={CICON.water} size={20} color={i < glasses ? K.indigo : '#B9BBDA'} />
+                <Icon d={CICON.water} size={20} color={i < glasses ? K.indigo : '#C9B5C3'} />
               </Pressable>
             ))}
           </View>
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   dayN: { fontFamily: F.title, fontSize: 18, lineHeight: 24, color: K.ink },
   dayL: { fontFamily: F.body, fontSize: 10, color: K.muted },
   num: { fontFamily: F.bodySemi, fontSize: 13, color: K.ink },
-  glass: { width: TOUCH.min, height: TOUCH.min, borderRadius: 14, backgroundColor: '#F0F0FA', alignItems: 'center', justifyContent: 'center' },
+  glass: { width: TOUCH.min, height: TOUCH.min, borderRadius: 14, backgroundColor: '#F5EEEC', alignItems: 'center', justifyContent: 'center' },
   check: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, borderWidth: 2, borderColor: K.lilacDeep, alignItems: 'center', justifyContent: 'center', backgroundColor: K.white },
   bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: K.butter },
   amount: { fontFamily: F.bodySemi, fontSize: 13, color: K.ink, flexShrink: 0 },

@@ -16,7 +16,7 @@ export interface ChatMsg { id: string; from: 'me' | 'buddy'; text?: string; phot
 
 const NAMES = ['سارة', 'نور', 'زهراء', 'مريم', 'رقية', 'هبة', 'دعاء', 'آية', 'رسل', 'تبارك', 'زينب', 'شهد'];
 const NAMES_EN = ['Sara', 'Noor', 'Zahraa', 'Maryam', 'Ruqaya', 'Hiba', 'Duaa', 'Aya', 'Rusul', 'Tabarak', 'Zainab', 'Shahad'];
-const COLORS = ['#F6C9D3', '#BFE6D4', '#F7EBB0', '#CBCFF4', '#F9D8C4'];
+const COLORS = ['#F6C9D3', '#BFE6D4', '#F7EBB0', '#C6AFC6', '#F9D8C4'];
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);

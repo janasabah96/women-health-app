@@ -2,12 +2,12 @@ export const C = {
   ink: '#45394A',
   soft: '#7C6E80',
   muted: '#8A7F8E',
-  plum: '#5B4C8E',
-  lilac: '#8A76C8',
-  lilacLight: '#E6DDF4',
-  lilacBg: '#F3EEFB',
+  plum: '#4E4566',
+  lilac: '#746A8F',
+  lilacLight: '#E8D0D0',
+  lilacBg: '#F0E7E5',
   white: '#FFFFFF',
-  pink: '#E3A0B1',
+  pink: '#D9A3AE',
 };
 
 export const F = {
@@ -18,7 +18,7 @@ export const F = {
   titleBold: 'BalooBhaijaan2_700Bold',
 };
 
-export const shadow = (color = '#8B78CE', opacity = 0.2, radius = 16, y = 8) => ({
+export const shadow = (color = '#9C93B5', opacity = 0.2, radius = 16, y = 8) => ({
   shadowColor: color,
   shadowOpacity: opacity,
   shadowRadius: radius,

@@ -73,8 +73,8 @@ export function TabBar({ tabs, active }: { tabs: Tab[]; active: string }) {
             accessibilityState={{ selected: on }}
             accessibilityLabel={tr(t.label, t.en)}
             style={styles.tab}>
-            <Icon d={t.icon} color={on ? '#8D7CC4' : C.muted} />
-            <Text style={[styles.tabLabel, on && { color: '#8D7CC4', fontFamily: F.bodySemi }]} numberOfLines={1}>{tr(t.label, t.en)}</Text>
+            <Icon d={t.icon} color={on ? '#746A8F' : C.muted} />
+            <Text style={[styles.tabLabel, on && { color: '#746A8F', fontFamily: F.bodySemi }]} numberOfLines={1}>{tr(t.label, t.en)}</Text>
           </Pressable>
         );
       })}
@@ -166,7 +166,7 @@ export function Bullets({ items, color }: { items: string[]; color?: string }) {
 export function Btn({
   label, onPress, kind = 'primary', disabled, color, style,
 }: { label: string; onPress: () => void; kind?: 'primary' | 'soft' | 'ghost' | 'danger'; disabled?: boolean; color?: string; style?: StyleProp<ViewStyle> }) {
-  const bg = kind === 'primary' ? color ?? '#8D7CC4' : kind === 'danger' ? '#C2546A' : kind === 'soft' ? '#EEE8F8' : 'transparent';
+  const bg = kind === 'primary' ? color ?? '#746A8F' : kind === 'danger' ? '#C2546A' : kind === 'soft' ? '#F0E7E5' : 'transparent';
   const fg = kind === 'primary' || kind === 'danger' ? C.white : color ?? C.plum;
   return (
     <Pressable
@@ -216,7 +216,7 @@ const TONE = {
   ok: ['#DDEFE7', '#2F5F50'],
   warn: ['#F9DDD2', '#7A3414'],
   danger: ['#C2546A', '#FFFFFF'],
-  info: ['#F4F1FA', '#5C4F86'],
+  info: ['#F0E7E5', '#4E4566'],
   low: ['#E6E9F7', '#1F3F70'],
   note: ['#FFF7E6', '#8A5A12'],
 } as const;
@@ -272,29 +272,29 @@ export const ui = StyleSheet.create({
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12, paddingBottom: 8, width: '100%', maxWidth: MAX_WIDTH.wide, alignSelf: 'center' },
-  round: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow('#8B78CE', 0.12, 8, 2) },
-  title: { flex: 1, minWidth: 0, fontFamily: F.title, fontSize: 22, lineHeight: 32, color: '#5C4F86' },
-  tabBar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', backgroundColor: C.white, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 6, paddingBottom: 4, ...shadow('#8B78CE', 0.08, 18, -4) },
+  round: { width: TOUCH.min, height: TOUCH.min, borderRadius: TOUCH.min / 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow('#9C93B5', 0.12, 8, 2) },
+  title: { flex: 1, minWidth: 0, fontFamily: F.title, fontSize: 22, lineHeight: 32, color: '#4E4566' },
+  tabBar: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', backgroundColor: C.white, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 6, paddingBottom: 4, ...shadow('#9C93B5', 0.08, 18, -4) },
   tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
   tabLabel: { fontFamily: F.body, fontSize: 11, color: C.muted },
-  card: { borderRadius: 24, padding: 14, gap: 10, backgroundColor: 'rgba(255,255,255,0.74)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', ...shadow('#8B78CE', 0.07, 14, 4) },
-  h2: { fontFamily: F.bodySemi, fontSize: 15.5, lineHeight: 24, color: '#5C4F86' },
+  card: { borderRadius: 24, padding: 14, gap: 10, backgroundColor: 'rgba(255,255,255,0.74)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)', ...shadow('#9C93B5', 0.07, 14, 4) },
+  h2: { fontFamily: F.bodySemi, fontSize: 15.5, lineHeight: 24, color: '#4E4566' },
   p: { fontFamily: F.body, fontSize: 13.5, lineHeight: 23, color: '#5A4E5E' },
   btn: { minHeight: TOUCH.min, borderRadius: 24, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
-  ghost: { borderWidth: 1.5, borderColor: '#D9CFF0' },
+  ghost: { borderWidth: 1.5, borderColor: '#E8D0D0' },
   btnText: { fontFamily: F.bodySemi, fontSize: 15, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#EAE3F7', alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: '#8D7CC4' },
-  chipText: { fontFamily: F.bodyMedium, fontSize: 13, color: '#5C4F86' },
+  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#EEDBD8', alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: '#746A8F' },
+  chipText: { fontFamily: F.bodyMedium, fontSize: 13, color: '#4E4566' },
   label: { fontFamily: F.body, fontSize: 12.5, color: C.muted },
-  input: { minHeight: TOUCH.min, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2D9F4', backgroundColor: '#FFFFFF', paddingHorizontal: 14, fontFamily: F.body, fontSize: 16, color: C.ink },
+  input: { minHeight: TOUCH.min, borderRadius: 16, borderWidth: 1.5, borderColor: '#E8D0D0', backgroundColor: '#FFFFFF', paddingHorizontal: 14, fontFamily: F.body, fontSize: 16, color: C.ink },
   notice: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderRadius: 18, padding: 12 },
   noticeTitle: { fontFamily: F.bodySemi, fontSize: 14, lineHeight: 22 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH.min, borderBottomWidth: 1, borderBottomColor: '#F2ECF7' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: TOUCH.min, borderBottomWidth: 1, borderBottomColor: '#F0E7E5' },
   rowRight: { fontFamily: F.body, fontSize: 12, color: C.muted, flexShrink: 1, textAlign: 'left' },
   dot: { width: 10, height: 10, borderRadius: 5 },
   disclaimer: { fontFamily: F.body, fontSize: 11.5, lineHeight: 19, color: '#7D7590', textAlign: 'center', marginTop: 4 },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(69,57,74,0.35)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  dialog: { width: '100%', maxWidth: 380, maxHeight: '90%', backgroundColor: C.white, borderRadius: 28, padding: 20, ...shadow('#5C4F86', 0.25, 30, 12) },
+  dialog: { width: '100%', maxWidth: 380, maxHeight: '90%', backgroundColor: C.white, borderRadius: 28, padding: 20, ...shadow('#4E4566', 0.25, 30, 12) },
 });

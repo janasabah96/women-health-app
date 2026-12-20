@@ -91,7 +91,7 @@ export function Chat({ bubbles, onSend, onPhoto, quick, typing, header, avatar }
           value={text}
           onChangeText={setText}
           placeholder={t('اكتبي…', 'Type…')}
-          placeholderTextColor="#9A9CC0"
+          placeholderTextColor="#A3929F"
           onSubmitEditing={send}
           returnKeyType="send"
           accessibilityLabel={t('رسالتج', 'Your message')}

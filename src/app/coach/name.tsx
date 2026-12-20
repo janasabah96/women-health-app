@@ -32,7 +32,7 @@ export default function CoachName() {
               value={name}
               onChangeText={setName}
               placeholder={t('اكتبي اسمج', 'Type your name')}
-              placeholderTextColor="#9A9CC0"
+              placeholderTextColor="#A3929F"
               accessibilityLabelledBy="coachNameLabel"
               accessibilityLabel={t('اسمج', 'Your name')}
               autoComplete="given-name"

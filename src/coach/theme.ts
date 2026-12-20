@@ -1,22 +1,22 @@
-// The coach's colours: lilac #CBCFF4 and vanilla #FFF9DC, with deeper shades for text and buttons
-// (white on `indigo` and `ink` on both pastels pass WCAG AA contrast).
+// The app palette: #F0E7E5 · #EEDBD8 · #E8D0D0 · #C6AFC6 · #9C93B5, with deeper shades for text and buttons
+// (white on `indigo` and `ink` on every pastel pass WCAG AA contrast). Key names are kept from the first palette.
 export const K = {
-  lilac: '#CBCFF4',
-  lilacSoft: '#E4E6FA',
-  lilacDeep: '#9EA3E6',
-  vanilla: '#FFF9DC',
-  vanillaDeep: '#F7EBB0',
-  butter: '#EFD772',
-  indigo: '#5A5FB3',
-  ink: '#33376A',
-  text: '#4A4E7A',
-  muted: '#6E7299',
+  lilac: '#C6AFC6',
+  lilacSoft: '#F0E7E5',
+  lilacDeep: '#9C93B5',
+  vanilla: '#EEDBD8',
+  vanillaDeep: '#E8D0D0',
+  butter: '#D9A3AE',
+  indigo: '#746A8F',
+  ink: '#3F3650',
+  text: '#54496A',
+  muted: '#76697F',
   white: '#FFFFFF',
-  mint: '#BFE6D4',
-  rose: '#F6C9D3',
+  mint: '#D9E6DA',
+  rose: '#E8D0D0',
   ok: '#3E8E6A',
   warn: '#B4572F',
 } as const;
 
-/** page background: lilac at the top fading into vanilla, like the palette card */
-export const COACH_BG = ['#CBCFF4', '#E6E4F2', '#FFF9DC'] as const;
+/** page background: mauve blush at the top fading into the palest pink */
+export const COACH_BG = ['#E8D0D0', '#EEDBD8', '#F0E7E5'] as const;
