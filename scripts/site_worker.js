@@ -238,20 +238,47 @@ async function statsApi(request, env, url) {
   return null;
 }
 
+// Per-IP limits (password guessing, and spam that would use up the free KV writes).
+// Kept in the edge cache, which costs no KV writes; counts are per data centre and approximate.
+const LIMITS = { auth: [10, 600], admin: [8, 600], pay: [10, 600], ev: [30, 600], dl: [20, 600], acct: [60, 600] };
+async function tooMany(request, bucket) {
+  const [max, ttl] = LIMITS[bucket];
+  const ip = request.headers.get('cf-connecting-ip') || 'x';
+  const key = new Request(`https://${HOST}/__rl/${bucket}/${encodeURIComponent(ip)}`);
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  const n = hit ? Number(await hit.text()) || 0 : 0;
+  if (n >= max) return true;
+  await cache.put(key, new Response(String(n + 1), { headers: { 'Cache-Control': `max-age=${ttl}` } }));
+  return false;
+}
+function bucketFor(path, method) {
+  if (path === '/api/auth') return 'auth';
+  if (path === '/api/stats') return 'admin';
+  if (path === '/api/pay' && method === 'POST') return 'pay';
+  if (path === '/api/ev') return 'ev';
+  if (path === '/api/backup' || path === '/api/account' || path === '/api/me') return 'acct';
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname !== HOST) {
       return Response.redirect(`https://${HOST}${url.pathname}${url.search}`, 301);
     }
+    if (url.pathname.startsWith('/api/')) {
+      const bk = bucketFor(url.pathname, request.method);
+      if (bk && await tooMany(request, bk)) return new Response(JSON.stringify({ error: 'too-many' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '600' } });
+    }
     if (url.pathname.startsWith('/api/')) return (await statsApi(request, env, url)) || (await accountApi(request, env, url)) || payApi(request, env, url);
     // download links: counted, then sent on
     if (url.pathname === '/dl/android') {
-      await count(env, 'dl', 'android', request);
+      if (!(await tooMany(request, 'dl'))) await count(env, 'dl', 'android', request);
       return Response.redirect(`https://${HOST}/GirlyCare.apk`, 302);
     }
     if (url.pathname === '/dl/web') {
-      await count(env, 'dl', uaDevice(request) === 'iphone' ? 'home-iphone' : 'web-' + uaDevice(request), request);
+      if (!(await tooMany(request, 'dl'))) await count(env, 'dl', uaDevice(request) === 'iphone' ? 'home-iphone' : 'web-' + uaDevice(request), request);
       return Response.redirect(`https://${HOST}/`, 302);
     }
     // the download page: one "view" per browser per day
