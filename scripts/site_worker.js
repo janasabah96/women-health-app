@@ -154,7 +154,7 @@ async function payApi(request, env, url) {
 //      nothing is overwritten when many people act at once; the admin page counts the keys.
 //      Types: view (opened the download page, once a day per browser), dl (download / install tap),
 //      open (app opened, once a day per device), new (first open ever). STATS = KV binding, ADMIN_PASS = secret.
-const DEVICES = /^(android|ios|web-iphone|web-android|web-pc|home-iphone|home-android|home-pc|iphone|pc)$/;
+const DEVICES = /^(android|ios|appstore-iphone|web-iphone|web-android|web-pc|home-iphone|home-android|home-pc|iphone|pc)$/;
 const day = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // Baghdad date
 function uaDevice(request) {
   const ua = request.headers.get('User-Agent') || '';

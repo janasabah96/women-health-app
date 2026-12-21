@@ -2,7 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var DEV = { android: 'تطبيق أندرويد', ios: 'تطبيق آيفون', 'web-iphone': 'آيفون (متصفح)', 'web-android': 'أندرويد (متصفح)', 'web-pc': 'حاسبة (متصفح)',
-    'home-iphone': 'آيفون (على الشاشة الرئيسية)', 'home-android': 'أندرويد (على الشاشة الرئيسية)', 'home-pc': 'حاسبة (مثبّت)', iphone: 'آيفون', pc: 'حاسبة', other: 'غيره' };
+    'home-iphone': 'آيفون (على الشاشة الرئيسية)', 'appstore-iphone': 'آيفون (من الآب ستور)', 'home-android': 'أندرويد (على الشاشة الرئيسية)', 'home-pc': 'حاسبة (مثبّت)', iphone: 'آيفون', pc: 'حاسبة', other: 'غيره' };
   var fmt = function (n) { return Number(n || 0).toLocaleString('en-US'); };
   var tot = function (s, t) { return (s.totals[t] && s.totals[t].all) || 0; };
   var td = function (s, t) { return (s.days[s.today] && s.days[s.today][t]) || 0; };
