@@ -63,7 +63,7 @@ export class Camera{
     if(r[23].visibility>.5&&r[24].visibility>.5){const l=P(23),m=P(24);w=Math.max(w,Math.hypot((l[0]+m[0])/2-c[0],(l[1]+m[1])/2-c[1])*.62)}
     w=Math.max(w,.04);this.sw=this.sw?this.sw+(w-this.sw)*Math.min(1,dt*3):w;
     this.rest=this.rest==null?c[1]:this.rest+(c[1]-this.rest)*Math.min(1,dt*.5);
-    const body={x:this.s('x',c[0]/ar,dt,1.6,6),lift:this.s('y',(this.rest-c[1])/this.sw,dt),j:{},vis:{}};
+    const body={w:this.sw/ar,x:this.s('x',c[0]/ar,dt,1.6,6),lift:this.s('y',(this.rest-c[1])/this.sw,dt),j:{},vis:{}};
     for(const k in JOINTS){const i=JOINTS[k],p=P(i);
       body.j[k]=[this.s(k+0,(p[0]-c[0])/this.sw,dt),this.s(k+1,(p[1]-c[1])/this.sw,dt)];
       body.vis[k]=r[i].visibility>.45&&r[i].y<1.02}
@@ -97,5 +97,5 @@ export class Camera{
 // A made-up body: used by the home-screen previews and by touch/mouse play.
 export function fakeBody(x,l,r,lift=0){
   const el=(s,h)=>[(s+h[0])/2+Math.sign(s)*.25,h[1]/2+.25];
-  return{x,lift,vis:{lw:true,rw:true},j:{head:[0,-.75],ls:[-.5,0],rs:[.5,0],le:el(-.5,l),re:el(.5,r),lw:l,rw:r,li:l,ri:r,lh:[-.33,1.4],rh:[.33,1.4],lk:[-.42,2.4],rk:[.42,2.4],la:[-.5,3.3],ra:[.5,3.3]}};
+  return{w:.2,x,lift,vis:{lw:true,rw:true},j:{head:[0,-.75],ls:[-.5,0],rs:[.5,0],le:el(-.5,l),re:el(.5,r),lw:l,rw:r,li:l,ri:r,lh:[-.33,1.4],rh:[.33,1.4],lk:[-.42,2.4],rk:[.42,2.4],la:[-.5,3.3],ra:[.5,3.3]}};
 }

@@ -5,10 +5,23 @@ export const SW=.36;                        // shoulder width in metres
 export const LOOK={
   anas:{shirt:'#ff7a1a',dark:'#d95a00',shorts:'#1d2f6f',hair:'#3a2415',skin:'#d99b6c',name:'أنس',glove:'#ffd02e'},
   jana:{shirt:'#7a35d8',dark:'#5a1fb0',shorts:'#1d2f6f',hair:'#3a2113',skin:'#dda077',name:'جنى',glove:'#4fd8e8',long:true,girl:true},
-  rival:{shirt:'#1f7aff',dark:'#0f55c4',shorts:'#ffffff',hair:'#1d1410',skin:'#c98a5c',name:'',glove:'#c98a5c',no:'10'}};
+  rival:{shirt:'#1f7aff',dark:'#0f55c4',shorts:'#ffffff',hair:'#1d1410',skin:'#c98a5c',name:'',glove:'#c98a5c',no:'10'},
+  keeper:{shirt:'#15b26b',dark:'#0b7a47',shorts:'#13203a',hair:'#17110d',skin:'#c98a5c',name:'',glove:'#ff5a4e',no:'1',long:true},
+  coach:{shirt:'#19b5b0',dark:'#0d7f83',shorts:'#13203a',hair:'#17110d',skin:'#c98f63',name:'',glove:'#c98f63',no:'★',long:true}};
+// The same two friends for ages 8 to 12: taller, long trousers, smaller head.
+LOOK.anas2={...LOOK.anas,shorts:'#1a2338',pants:true,no:'7'};LOOK.jana2={...LOOK.jana,shorts:'#1a2338',pants:true,no:'7'};LOOK.keeper.pants=LOOK.coach.pants=true;
+export const SHY=1.18,BIG=1.34;             // shoulder height, small and older
+// b: tracked body. Z: where the person stands. ahead: -1 when the back faces us (hands go away from us), 1 when facing us.
+export function person(b,X,Z,shy=BIG,ahead=-1){
+  const y=shy+Math.max(-1.1,Math.min(1.4,b.lift))*SW,o={},f=ahead,z={le:.07,re:.07,lw:.17,rw:.17,li:.2,ri:.2,head:.02,lk:.05,rk:.05},hip=shy*.425,jump=Math.max(0,y-shy-.05);
+  for(const k in b.j)o[k]=V(X+b.j[k][0]*SW,Math.max(.05,y-b.j[k][1]*SW),Z+(z[k]||0)*f);
+  o.head.y=Math.min(Math.max(o.head.y,y+.2)+.04,y+.31);
+  if(!b.vis.lh||!b.vis.rh){o.lh=V(X-.105,y-hip,Z);o.rh=V(X+.105,y-hip,Z)}
+  for(const s of'lr')if(!b.vis[s+'k']||!b.vis[s+'a']){const d=s=='l'?-1:1;o[s+'k']=V(o[s+'h'].x+d*.05,(shy-hip)*.53+jump,Z+.08*f);o[s+'a']=V(o[s+'h'].x+d*.07,.085+jump,Z-.02*f)}
+  o.c=V(X,y,Z);return o}
 export class Kid{
   // back: the child's back is towards the viewer
-  constructor(scene,look,back=true){
+  constructor(scene,look,back=true,hands=look!='rival'&&look!='coach'){
     const L=LOOK[look],g=this.g=new T.Group();scene.add(g);this.back=back;this.L=L;this.sway=0;
     const add=(geo,m)=>{const o=new T.Mesh(geo,m);o.castShadow=true;g.add(o);return o};
     const skin=mat(L.skin,{roughness:.55}),shirt=mat(L.shirt,{roughness:.5}),shorts=mat(L.shorts),sock=mat('#fff'),shoe=mat('#f4f6fa',{roughness:.35}),sole=mat(L.shirt),hair=mat(L.hair,{roughness:.42});
@@ -18,9 +31,9 @@ export class Kid{
     this.hip=add(new T.SphereGeometry(.165,22,14),shorts);this.neck=tube(.05,.045,skin);
     this.parts={};
     for(const s of'lr'){this.parts[s]={
-      sl:tube(.062,.075,shirt),up:tube(.042,.048,L.long?shirt:skin),fo:tube(.032,.042,L.long?shirt:skin),sh:ball(.078,shirt),el:ball(.044,L.long?shirt:skin),hand:this.glove(L,s,look!='rival',skin),
-      sho:tube(.1,.088,shorts),th:tube(.058,.075,L.long?shorts:skin),kn:ball(.058,L.long?shorts:skin),ca:tube(.042,.058,L.long?shorts:skin),so:tube(.045,.052,sock),foot:this.shoe(shoe,sole)}}
-    this.head=this.skull(L,skin,hair,back);g.add(this.head)}
+      sl:tube(.062,.075,shirt),up:tube(.042,.048,L.long?shirt:skin),fo:tube(.032,.042,L.long?shirt:skin),sh:ball(.078,shirt),el:ball(.044,L.long?shirt:skin),hand:this.glove(L,s,hands,skin),
+      sho:tube(.1,.088,shorts),th:tube(.058,.075,L.long||L.pants?shorts:skin),kn:ball(.058,L.long||L.pants?shorts:skin),ca:tube(.042,.058,L.long||L.pants?shorts:skin),so:L.pants?tube(.052,.062,shorts):tube(.045,.052,sock),foot:this.shoe(shoe,sole)}}
+    this.head=this.skull(L,skin,hair,back);if(L.pants)this.head.scale.setScalar(.92);g.add(this.head)}
   jersey(L,back){return paint(1024,512,(g,w,h)=>{
     g.fillStyle=L.shirt;g.fillRect(0,0,w,h);const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,'#ffffff22');s.addColorStop(1,'#00000022');g.fillStyle=s;g.fillRect(0,0,w,h);
     g.strokeStyle='#0000000f';for(let y=0;y<h;y+=5){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
@@ -43,7 +56,7 @@ export class Kid{
     for(let i=0;i<n*2.4&&k<n;i++){const y=1-i/(n*1.2),r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4,x=Math.cos(a)*r,z=Math.sin(a)*r*f;if(y<-.35||(z*f<.05&&y<.5))continue;
       o.position.set(x*.128,y*.146+.012,z*.136);o.scale.set(rnd(.7,1.2),rnd(.5,.8),rnd(.7,1.2));o.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));o.updateMatrix();lock.setMatrixAt(k++,o.matrix)}
     lock.count=k;if(k)h.add(lock);
-    if(L.girl){this.tail=[];put(new T.TorusGeometry(.03,.012,8,18),mat(L.shirt),0,.105,f*.118);for(let i=0;i<9;i++){const q=put(new T.SphereGeometry(.05-Math.abs(i-3)*.0042,14,10),hair,0,.1-i*.036,f*.15);this.tail.push(q)}}
+    if(L.girl){this.tail=[];put(new T.TorusGeometry(.03,.012,8,18),mat(L.shirt),back?0:.115,.105,back?f*.118:-.05);for(let i=0;i<9;i++){const q=put(new T.SphereGeometry(.05-Math.abs(i-3)*.0042,14,10),hair,back?0:.142+Math.min(i,3)*.004,.1-i*.036,back?f*.15:-.035+i*.007);q.userData.x=q.position.x;this.tail.push(q)}}
     if(!back){for(const d of[-1,1]){put(new T.SphereGeometry(.02,12,10),mat('#fff'),d*.043,.012,.108).scale.z=.5;put(new T.SphereGeometry(.0125,10,8),mat('#2a1a10',{roughness:.2}),d*.043,.012,.118).scale.z=.5;const b=put(new T.CapsuleGeometry(.005,.03,3,6),hair,d*.043,.05,.115);b.rotation.z=Math.PI/2+d*.15}
       put(new T.SphereGeometry(.016,10,8),skin,0,-.02,.125);const m=put(new T.TorusGeometry(.032,.006,6,16,Math.PI),mat('#8c2f2a'),0,-.045,.108);m.rotation.z=Math.PI}
     return h}
@@ -56,12 +69,12 @@ export class Kid{
     B.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,d,z));this.hip.position.copy(h).addScaledVector(d,-.01);this.hip.quaternion.copy(B.quaternion);this.hip.scale.set(1,.62,.72);
     this.span(this.neck,top,J.head,-.05,.7);
     this.head.position.copy(J.head);const tilt=J.head.clone().sub(top);this.head.rotation.z=-Math.atan2(tilt.x,Math.max(.05,tilt.y))*.6;
-    if(this.tail){const v=(J.head.x-(this.px??J.head.x))/Math.max(dt,.008);this.px=J.head.x;this.sway+=(T.MathUtils.clamp(-v*.09,-.5,.5)-this.sway)*Math.min(1,dt*7);this.tail.forEach((q,i)=>{q.position.x=Math.sin(this.sway)*i*.04})}
+    if(this.tail){const v=(J.head.x-(this.px??J.head.x))/Math.max(dt,.008);this.px=J.head.x;this.sway+=(T.MathUtils.clamp(-v*.09,-.5,.5)-this.sway)*Math.min(1,dt*7);this.tail.forEach((q,i)=>{q.position.x=q.userData.x+Math.sin(this.sway)*i*.04})}
     const ft=this.back?-1:1;
     for(const s of'lr'){const p=this.parts[s],S=J[s+'s'],E=J[s+'e'],W=J[s+'w'],H=J[s+'h'],K=J[s+'k'],A=J[s+'a'];
       p.sh.position.copy(S);p.el.position.copy(E);this.span(p.sl,E,S,.45,1);this.span(p.up,E,S);this.span(p.fo,W,E);
       p.hand.position.copy(W);const u=J[s+'i'].clone().sub(W);if(u.lengthSq()<1e-5)u.set(0,1,0);p.hand.quaternion.setFromUnitVectors(UP,u.normalize());
-      this.span(p.sho,K,H,.42,1.04);this.span(p.th,K,H);p.kn.position.copy(K);this.span(p.ca,A,K);this.span(p.so,A,K,0,.55);
+      this.span(p.sho,K,H,.42,1.04);this.span(p.th,K,H);p.kn.position.copy(K);this.span(p.ca,A,K);this.span(p.so,A,K,0,this.L.pants?.3:.55);
       p.foot.position.set(A.x,A.y-.035,A.z+ft*.045);p.foot.rotation.y=(s=='l'?-1:1)*ft*.18}}
 }
 export{V};

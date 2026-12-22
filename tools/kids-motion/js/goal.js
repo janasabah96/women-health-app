@@ -1,12 +1,27 @@
 import{T,renderer,fitView,sun,paint,mat,skyTexture,grassTexture,footballTexture,Sparks,drop,rnd,mix,clamp}from'./world.js';
-import{Kid,V,SW}from'./kid.js';
+import{Kid,V,SW,SHY as LOW,BIG}from'./kid.js';
 import{sfx}from'./sound.js';
 const LEVEL={easy:{fly:1.75,reach:.27,wide:.74,gap:.8,away:.78},hard:{fly:1.05,reach:.17,wide:.86,gap:.5,away:.9}};
-const SPOT=-7,R=.12,SHY=1.18;
+const SPOT=-7,R=.12;let SHY=LOW;
 const PRAISE=['صدّة قوية!','بطل!','عاشت إيدك!','ما تعبر منك!'],GIRL=['صدّة قوية!','بطلة!','عاشت إيدج!','ما تعبر منج!'];
 
+// Posts and a net that gives way where the ball hits. back: 1 when the net is on our side, -1 when it is on the far side.
+export class Net{
+  constructor(scene,g,h,z,back){this.g=g;this.h=h;this.back=back;this.hits=[];const G=this.o=new T.Group();G.position.z=z;scene.add(G);
+    const post=(a,b)=>{const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(.06,.06,d.length(),16),mat('#fff',{roughness:.3}));m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;G.add(m)};
+    post(V(-g,0,0),V(-g,h+.05,0));post(V(g,0,0),V(g,h+.05,0));post(V(-g-.05,h,0),V(g+.05,h,0));
+    const X=this.X=Math.round(g*2/.15),Y=this.Y=Math.round(h/.15),idx=[];for(let j=0;j<=Y;j++)for(let i=0;i<=X;i++){const k=j*(X+1)+i;if(i<X)idx.push(k,k+1);if(j<Y)idx.push(k,k+X+1)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array((X+1)*(Y+1)*3),3));geo.setIndex(idx);const m=new T.LineBasicMaterial({color:'#fff',transparent:true,opacity:.5});this.n=new T.LineSegments(geo,m);this.n.frustumCulled=false;G.add(this.n);
+    const e=[];for(const x of[-g,g])for(let i=0;i<=14;i++){const y=h*i/14;e.push(x,y,0,x,y,back*(1.2-.4*y/h))}for(let i=0;i<=X;i++){const x=mix(-g,g,i/X);e.push(x,h,0,x,h,back*.8)}
+    const s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(e,3));G.add(new T.LineSegments(s,m));this.step(0)}
+  depth(y){return 1.2-.4*y/this.h}
+  hit(x,y){this.hits.push({x,y,t:0})}
+  step(dt){const p=this.n.geometry.attributes.position;let k=0;for(const r of this.hits)r.t+=dt;this.hits=this.hits.filter(r=>r.t<2);
+    for(let j=0;j<=this.Y;j++)for(let i=0;i<=this.X;i++,k++){const x=mix(-this.g,this.g,i/this.X),y=this.h*j/this.Y;let z=this.depth(y);for(const r of this.hits){const d=Math.hypot(x-r.x,y-r.y);z+=Math.exp(-d*d*2.6)*.6*Math.exp(-r.t*3)*(r.t<.09?r.t/.09:Math.cos((r.t-.09)*13))}p.setXYZ(k,x,y,z*this.back)}p.needsUpdate=true}
+}
 export class GoalGame{
   constructor(level,who){
+    SHY=level=='hard'?BIG:LOW;
     this.L=LEVEL[level];this.girl=who=='jana';this.total=12;this.shot=0;this.score=0;this.saves=0;this.state='wait';this.t=0;this.clock=0;this.shake=0;this.ripple=[];
     const s=this.scene=new T.Scene();s.background=skyTexture();s.fog=new T.Fog('#cfeafa',22,60);this.cam=new T.PerspectiveCamera(46,1.6,.1,90);
     sun(s,-6,11,5,7).target.position.set(0,0,-3);
@@ -19,7 +34,7 @@ export class GoalGame{
     this.ball=new T.Mesh(new T.SphereGeometry(R,28,20),mat('#fff',{map:footballTexture(),roughness:.35}));this.ball.castShadow=true;s.add(this.ball);this.v=V();
     this.gold=mat('#ffc414',{metalness:.75,roughness:.25,map:this.ball.material.map});this.plain=this.ball.material;
     this.ring=new T.Mesh(new T.RingGeometry(.86,1,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.9,depthTest:false,side:T.DoubleSide}));this.dot=new T.Mesh(new T.CircleGeometry(.17,32),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.28,depthTest:false}));s.add(this.ring,this.dot);
-    this.keeper=new Kid(s,who);this.rival=new Kid(s,'rival',false);this.sparks=new Sparks(s);this.reset()}
+    this.keeper=new Kid(s,who+(level=='hard'?'2':''));this.rival=new Kid(s,'rival',false);this.sparks=new Sparks(s);this.reset()}
   stands(s){
     const tex=paint(2048,512,(g,w,h)=>{g.fillStyle='#24456e';g.fillRect(0,0,w,h);const C=['#e8433f','#ffd02e','#fff','#3da5ff','#ff9f43','#5fd08a','#7a35d8'],K=['#e0aa82','#c98a5c','#f0c4a0','#8d5a3a'];
       for(let r=0;r<17;r++){const y=26+r*28;g.fillStyle=r%2?'#1d3a5f':'#2b5180';g.fillRect(0,y+8,w,22);for(let x=(r%2)*9;x<w;x+=19){if(Math.random()<.06)continue;const X=x+rnd(-2,2),Y=y+rnd(-3,2);g.fillStyle=C[Math.random()*7|0];g.beginPath();g.roundRect(X-7,Y+3,14,18,6);g.fill();if(Math.random()<.22){g.lineWidth=3.5;g.strokeStyle=g.fillStyle;g.beginPath();g.moveTo(X-5,Y+6);g.lineTo(X-9,Y-8);g.moveTo(X+5,Y+6);g.lineTo(X+9,Y-8);g.stroke()}g.fillStyle=K[Math.random()*4|0];g.beginPath();g.arc(X,Y,5.4,0,7);g.fill();g.fillStyle='#2a1a12';g.beginPath();g.arc(X,Y-1.6,5.4,3.3,6.1);g.fill()}}});
@@ -50,12 +65,12 @@ export class GoalGame{
     const X=clamp((b.x-.5)*this.half*2.5,-this.half+.25,this.half-.25),y=SHY+clamp(b.lift,-.9,1.3)*SW,o={},z={le:-.07,re:-.07,lw:-.17,rw:-.17,li:-.2,ri:-.2,head:-.02,lk:-.05,rk:-.05};
     for(const k in b.j)o[k]=V(X+b.j[k][0]*SW,Math.max(.05,y-b.j[k][1]*SW),-.28+(z[k]||0));
     o.head.y=Math.max(o.head.y,y+.2);o.head.y=Math.min(o.head.y+.04,y+.31);
-    if(!b.vis.lh||!b.vis.rh){o.lh=V(X-.105,y-.5,-.28);o.rh=V(X+.105,y-.5,-.28)}
+    if(!b.vis.lh||!b.vis.rh){o.lh=V(X-.105,y-SHY*.425,-.28);o.rh=V(X+.105,y-SHY*.425,-.28)}
     const jump=Math.max(0,y-SHY-.05);
-    for(const s of'lr')if(!b.vis[s+'k']||!b.vis[s+'a']){const d=s=='l'?-1:1;o[s+'k']=V(o[s+'h'].x+d*.05,.36+jump,-.36);o[s+'a']=V(o[s+'h'].x+d*.08,.085+jump,-.26)}
+    for(const s of'lr')if(!b.vis[s+'k']||!b.vis[s+'a']){const d=s=='l'?-1:1;o[s+'k']=V(o[s+'h'].x+d*.05,SHY*.31+jump,-.36);o[s+'a']=V(o[s+'h'].x+d*.08,.085+jump,-.26)}
     o.c=V(X,y,-.28);return o}
   rivalPose(t){                              // stand, run up, kick, react
-    const S=this.state,run=S=='run'?t:S=='wait'?0:1,x0=-.75*(1-run),z0=mix(SPOT-2.3,SPOT-.42,run),ph=S=='run'?t*17:0,sw=S=='run'?Math.sin(ph)*.26:0,bob=S=='run'?Math.abs(Math.cos(ph))*.05:Math.sin(this.clock*3)*.008,y=SHY+bob;
+    const S=this.state,run=S=='run'?t:S=='wait'?0:1,x0=-.75*(1-run),z0=mix(SPOT-2.3,SPOT-.42,run),ph=S=='run'?t*17:0,sw=S=='run'?Math.sin(ph)*.26:0,bob=S=='run'?Math.abs(Math.cos(ph))*.05:Math.sin(this.clock*3)*.008,y=LOW+bob;
     const k=S=='fly'?Math.max(0,1-this.t*2.6):0,cheer=S=='goal',sad=S=='saved',hop=cheer?Math.abs(Math.sin(this.clock*8))*.18:0,P=(x,Y,z=0)=>V(x0+x,Y+hop,z0+z);
     const arm=d=>cheer?[P(d*.33,y+.2),P(d*.38,y+.45),P(d*.4,y+.55)]:sad?[P(d*.36,y+.06,.08),P(d*.13,y+.27,.1),P(d*.05,y+.3,.1)]:[P(d*.27,y-.22,-d*sw*.6),P(d*.3,y-.36,.14-d*sw),P(d*.3,y-.44,.2-d*sw)];
     const leg=(d,f)=>[P(d*.11,.36+(f>0?f*.12:0),.05+f*.55),P(d*.12,.085+Math.max(0,f)*.35+(S=='run'?Math.max(0,-f)*.5:0),f)],A=arm(-1),B=arm(1),l=leg(-1,-sw*1.2),r=leg(1,sw*1.2+k*.55);
