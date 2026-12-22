@@ -15,38 +15,44 @@ class Smooth{
   }
 }
 
-let model,modelReady;
+let files;const ready={},models={};
 export const load={progress:0};
-export function loadModel(){
-  return modelReady??=(async()=>{
-    const total=9574032+5777746;let got=0;
-    const grab=async n=>{
-      const r=await fetch(lib(n));if(!r.ok)throw Error(n+' '+r.status);
-      const rd=r.body.getReader(),parts=[];
-      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;load.progress=Math.min(1,got/total)}
-      return new Uint8Array(await new Blob(parts).arrayBuffer());
-    };
-    const [{PoseLandmarker},task]=await Promise.all([import('../lib/vision.js'),grab('pose_lite.task'),grab('vision_wasm_internal.wasm')]);
-    const files={wasmLoaderPath:lib('vision_wasm_internal.js'),wasmBinaryPath:lib('vision_wasm_internal.wasm')};
-    const make=delegate=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:task.slice(),delegate},runningMode:'VIDEO',numPoses:1});
-    try{model=await make('GPU')}catch{model=await make('CPU')}
-  })().catch(e=>{modelReady=null;throw e});
+const SIZE={'vision_wasm_internal.wasm':9574032,'pose_lite.task':5777746,'hand.task':7819105};
+const got={};
+async function grab(n){
+  const r=await fetch(lib(n));if(!r.ok)throw Error(n+' '+r.status);
+  const rd=r.body.getReader(),parts=[];got[n]=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got[n]+=value.length;
+    const k=Object.keys(got);load.progress=Math.min(1,k.reduce((a,x)=>a+got[x],0)/k.reduce((a,x)=>a+SIZE[x],0))}
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+// kind: 'pose' follows the whole body, 'hand' follows the fingers that hold the pen.
+export function loadModel(kind='pose'){
+  return ready[kind]??=(async()=>{
+    const [V,task]=await Promise.all([import('../lib/vision.js'),grab(kind=='hand'?'hand.task':'pose_lite.task'),files??=grab('vision_wasm_internal.wasm')]);
+    const set={wasmLoaderPath:lib('vision_wasm_internal.js'),wasmBinaryPath:lib('vision_wasm_internal.wasm')};
+    const make=delegate=>{const o={baseOptions:{modelAssetBuffer:task.slice(),delegate},runningMode:'VIDEO'};
+      return kind=='hand'?V.HandLandmarker.createFromOptions(set,{...o,numHands:1,minHandDetectionConfidence:.4,minTrackingConfidence:.4}):V.PoseLandmarker.createFromOptions(set,{...o,numPoses:1})};
+    try{models[kind]=await make('GPU')}catch{models[kind]=await make('CPU')}
+  })().catch(e=>{ready[kind]=null;files=null;throw e});
 }
 
 export class Camera{
-  constructor(video,bones){this.v=video;this.b=bones;this.body=null;this.last=-1;this.f={};this.seen=0}
-  async start(){
+  constructor(video,bones){this.v=video;this.b=bones;this.body=null;this.last=-1;this.f={};this.seen=0;this.pen=null}
+  async start(kind='pose'){
+    this.kind=kind;
     this.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
     this.v.srcObject=this.stream;await this.v.play();
   }
-  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.v.srcObject=null;this.body=null;this.f={};this.sw=null;this.last=-1}
+  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.v.srcObject=null;this.body=null;this.pen=null;this.f={};this.sw=null;this.rest=null;this.last=-1}
   s(k,v,dt,a,b){return(this.f[k]??=new Smooth(a,b)).next(v,dt)}
   update(now){
-    const v=this.v;
+    const v=this.v,model=models[this.kind];
     if(!this.stream||!model||v.readyState<2||v.currentTime===this.last)return this.body;
     this.last=v.currentTime;
     const dt=Math.min(.2,Math.max(.008,(now-(this.t||now-33))/1000));this.t=now;
     const r=model.detectForVideo(v,now).landmarks[0];
+    if(this.kind=='hand')return this.fingers(r,now,dt);
     this.sketch(r);
     const ok=r&&r[11].visibility>.5&&r[12].visibility>.5;
     if(!ok){if(now-this.seen>700){this.body=null;this.f={}}return this.body}
@@ -63,6 +69,21 @@ export class Camera{
       body.vis[k]=r[i].visibility>.45&&r[i].y<1.02}
     return this.body=body;
   }
+  // The pen is "held" while thumb and first finger are pinched together, with a real pen or without one.
+  fingers(r,now,dt){
+    this.sketch(null);
+    if(!r){if(now-this.seen>350){this.pen=null;this.f={}}else if(this.pen)this.pen.grip=false;return null}
+    this.seen=now;const v=this.v,ar=v.videoWidth/v.videoHeight,d=(a,b)=>Math.hypot((r[a].x-r[b].x)*ar,r[a].y-r[b].y);
+    const palm=Math.max(d(0,9),d(5,17)*1.2,.02),was=this.pen?.grip;
+    // Small children often hold a pen in their fist: all four fingers folded counts as holding it too.
+    const fist=Math.max(...[8,12,16,20].map(i=>d(i,0)/d(i-2,0))),pinch=this.pinch=Math.min(d(4,8)/palm,fist<1?.2:9);
+    const want=was?pinch<.62:pinch<.42;                       // two limits, so the line does not flicker
+    if(want!=this.want){this.want=want;this.since=now}
+    const grip=now-this.since>(want?90:60)?want:!!was;
+    const x=1-(r[4].x+r[8].x)/2,y=(r[4].y+r[8].y)/2,fit=(q,s)=>.5+(q-.5)*s;
+    this.pen={grip,x:this.s('px',fit(x,1.35),dt,1.3,5),y:this.s('py',fit(y,1.45),dt,1.3,5)};
+    const c=this.b,g=c.getContext('2d');g.fillStyle=grip?'#18a957':'#ffd02e';for(const i of[4,8]){g.beginPath();g.arc(r[i].x*c.width,r[i].y*c.height,9,0,7);g.fill()}
+    return null}
   sketch(r){
     const c=this.b,g=c.getContext('2d');c.width=320;c.height=Math.round(320*this.v.videoHeight/this.v.videoWidth);
     if(!r)return;
