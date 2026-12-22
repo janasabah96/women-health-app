@@ -1,4 +1,4 @@
-import{T,renderer,fitView,sun,paint,mat,skyTexture,grassTexture,footballTexture,Sparks,drop,rnd,mix,clamp}from'./world.js';
+import{T,renderer,fitView,sun,mat,horizon,ink,grassTexture,footballTexture,Sparks,drop,rnd,mix,clamp}from'./world.js';
 import{Kid,V,SW,SHY as LOW,BIG}from'./kid.js';
 import{sfx}from'./sound.js';
 const LEVEL={easy:{fly:1.75,reach:.27,wide:.74,gap:.8,away:.78},hard:{fly:1.05,reach:.17,wide:.86,gap:.5,away:.9}};
@@ -23,27 +23,20 @@ export class GoalGame{
   constructor(level,who){
     SHY=level=='hard'?BIG:LOW;
     this.L=LEVEL[level];this.girl=who=='jana';this.total=12;this.shot=0;this.score=0;this.saves=0;this.state='wait';this.t=0;this.clock=0;this.shake=0;this.ripple=[];
-    const s=this.scene=new T.Scene();s.background=skyTexture();s.fog=new T.Fog('#cfeafa',22,60);this.cam=new T.PerspectiveCamera(46,1.6,.1,90);
+    const s=this.scene=new T.Scene();s.background=new T.Color('#5a9fdc');this.cam=new T.PerspectiveCamera(46,1.6,.1,90);
     sun(s,-6,11,5,7).target.position.set(0,0,-3);
-    const grass=grassTexture(true);grass.wrapS=grass.wrapT=T.RepeatWrapping;grass.repeat.set(14,14);
-    const f=new T.Mesh(new T.PlaneGeometry(70,70),mat('#fff',{map:grass,roughness:.95}));f.rotation.x=-Math.PI/2;f.position.z=-20;f.receiveShadow=true;s.add(f);
+    const grass=grassTexture(true);grass.wrapS=grass.wrapT=T.RepeatWrapping;grass.repeat.set(10,10);
+    const f=new T.Mesh(new T.PlaneGeometry(70,70),mat('#fff',{map:grass,roughness:.95}));f.rotation.x=-Math.PI/2;f.position.z=1;f.receiveShadow=true;s.add(f);
     const line=(w,d,x,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85}));m.rotation.x=-Math.PI/2;m.position.set(x,.006,z);s.add(m)};
     line(30,.09,0,0);line(12,.09,0,-10);line(.09,10,-6,-5);line(.09,10,6,-5);line(7,.09,0,-3.2);line(.09,3.2,-3.5,-1.6);line(.09,3.2,3.5,-1.6);
     const spot=new T.Mesh(new T.CircleGeometry(.11,20),new T.MeshBasicMaterial({color:'#fff'}));spot.rotation.x=-Math.PI/2;spot.position.set(0,.007,SPOT);s.add(spot);
     this.stands(s);
-    this.ball=new T.Mesh(new T.SphereGeometry(R,28,20),mat('#fff',{map:footballTexture(),roughness:.35}));this.ball.castShadow=true;s.add(this.ball);this.v=V();
+    this.ball=new T.Mesh(new T.SphereGeometry(R,28,20),mat('#fff',{map:footballTexture(),roughness:.35}));this.ball.castShadow=true;ink(this.ball,.006);s.add(this.ball);this.v=V();
     this.gold=mat('#ffc414',{metalness:.75,roughness:.25,map:this.ball.material.map});this.plain=this.ball.material;
     this.ring=new T.Mesh(new T.RingGeometry(.86,1,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.9,depthTest:false,side:T.DoubleSide}));this.dot=new T.Mesh(new T.CircleGeometry(.17,32),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.28,depthTest:false}));s.add(this.ring,this.dot);
     this.keeper=new Kid(s,who+(level=='hard'?'2':''));this.rival=new Kid(s,'rival',false);this.sparks=new Sparks(s);this.reset()}
-  stands(s){
-    const tex=paint(2048,512,(g,w,h)=>{g.fillStyle='#24456e';g.fillRect(0,0,w,h);const C=['#e8433f','#ffd02e','#fff','#3da5ff','#ff9f43','#5fd08a','#7a35d8'],K=['#e0aa82','#c98a5c','#f0c4a0','#8d5a3a'];
-      for(let r=0;r<17;r++){const y=26+r*28;g.fillStyle=r%2?'#1d3a5f':'#2b5180';g.fillRect(0,y+8,w,22);for(let x=(r%2)*9;x<w;x+=19){if(Math.random()<.06)continue;const X=x+rnd(-2,2),Y=y+rnd(-3,2);g.fillStyle=C[Math.random()*7|0];g.beginPath();g.roundRect(X-7,Y+3,14,18,6);g.fill();if(Math.random()<.22){g.lineWidth=3.5;g.strokeStyle=g.fillStyle;g.beginPath();g.moveTo(X-5,Y+6);g.lineTo(X-9,Y-8);g.moveTo(X+5,Y+6);g.lineTo(X+9,Y-8);g.stroke()}g.fillStyle=K[Math.random()*4|0];g.beginPath();g.arc(X,Y,5.4,0,7);g.fill();g.fillStyle='#2a1a12';g.beginPath();g.arc(X,Y-1.6,5.4,3.3,6.1);g.fill()}}});
-    tex.wrapS=T.RepeatWrapping;tex.repeat.set(3,1);
-    this.crowd=new T.Mesh(new T.CylinderGeometry(33,24,8.5,48,1,true,Math.PI*.62,Math.PI*.76),new T.MeshStandardMaterial({map:tex,side:T.DoubleSide,roughness:.9}));this.crowd.position.set(0,5.2,0);s.add(this.crowd);
-    const ad=paint(2048,64,(g,w,h)=>{const C=['#ffd02e','#ff5a4e','#1f7aff','#18a957'];for(let i=0;i<8;i++){g.fillStyle=C[i%4];g.fillRect(i*w/8,0,w/8,h);g.fillStyle=i%4?'#fff':'#1d2a3a';g.font='400 42px Lalezar,Tahoma';g.textAlign='center';g.fillText('يلا نتحرك',(i+.5)*w/8,46)}});ad.wrapS=T.RepeatWrapping;ad.repeat.x=-2;ad.offset.x=1;
-    const b=new T.Mesh(new T.CylinderGeometry(23.5,23.5,1,48,1,true,Math.PI*.62,Math.PI*.76),new T.MeshBasicMaterial({map:ad,side:T.BackSide}));b.position.y=.5;s.add(b);
-    const roof=new T.Mesh(new T.CylinderGeometry(34,30,.5,48,1,true,Math.PI*.62,Math.PI*.76),mat('#eef3f8',{side:T.DoubleSide}));roof.position.y=9.8;s.add(roof);
-    for(const x of[-17,17]){const p=new T.Mesh(new T.CylinderGeometry(.22,.3,17,10),mat('#c9d3de'));p.position.set(x,8.5,-26);const q=new T.Mesh(new T.BoxGeometry(5,2.6,.4),new T.MeshBasicMaterial({color:'#fffbe8'}));q.position.set(x,17,-26);s.add(p,q)}}
+  // the painted river bank behind the pitch
+  stands(s,z=-34){horizon(s,z);this.crowd=new T.Group();this.crowd.position.y=5.2;s.add(this.crowd)}
   frame(a){                                  // goal size follows the screen shape
     const g=this.half=clamp(a*1.42,1.25,2.4),h=this.high=2.12;if(this.goal){this.scene.remove(this.goal);drop(this.goal)}
     const G=this.goal=new T.Group();this.scene.add(G);const post=(a,b,r=.055)=>{const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),16),mat('#fff',{roughness:.3}));m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;G.add(m)};

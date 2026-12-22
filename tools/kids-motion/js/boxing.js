@@ -1,25 +1,25 @@
 // Pad work with a coach: hit the red pad with the right hand and the blue one with the left, and dodge his swings.
-import{T,renderer,fitView,mat,paint,Sparks,drop,rnd,mix,clamp}from'./world.js';
+import{T,renderer,fitView,mat,paint,ink,Sparks,drop,rnd,mix,clamp}from'./world.js';
 import{Kid,V}from'./kid.js';
 import{sfx}from'./sound.js';
-const ROUND=70,CZ=-2,PZ=-1.3,EYE=1.5,COL={l:'#2f7bff',r:'#ff4133'};
+const ROUND=70,CZ=-2,PZ=-1.3,EYE=1.5,COL={l:'#4a86cf',r:'#e8604f'};
 export class BoxingGame{
   constructor(){
     this.score=0;this.wordAt=[.93,.55];this.hits=0;this.lives=5;this.left=ROUND;this.combo=0;this.clock=0;this.next=.8;this.count=0;this.target=null;this.swing=null;this.dx=0;this.dy=0;this.shake=0;this.flash=0;
-    const s=this.scene=new T.Scene();this.cam=new T.PerspectiveCamera(58,1.6,.05,60);s.background=new T.Color('#14122b');s.fog=new T.Fog('#14122b',9,24);
-    s.add(new T.HemisphereLight('#b9c4ff','#3a2440',1.3));const key=new T.SpotLight('#fff1d6',90,16,.75,.5,1.6);key.position.set(1.5,6,1.2);key.target.position.set(0,1,CZ);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.001;s.add(key,key.target);
+    const s=this.scene=new T.Scene();this.cam=new T.PerspectiveCamera(58,1.6,.05,60);s.background=new T.Color('#2b2748');s.fog=new T.Fog('#2b2748',9,24);
+    s.add(new T.HemisphereLight('#eef0ff','#a08a9c',2.3));const key=new T.SpotLight('#fff1d6',60,16,.75,.5,1.6);key.position.set(1.5,6,1.2);key.target.position.set(0,1,CZ);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.001;s.add(key,key.target);
     const M=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.receiveShadow=true;s.add(o);return o};
-    const mt=paint(1024,1024,(g,w,h)=>{g.fillStyle='#2b56b8';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle=Math.random()<.5?'#0002':'#fff1';g.fillRect(rnd(0,w),rnd(0,h),3,3)}g.strokeStyle='#fff';g.lineWidth=12;g.beginPath();g.arc(w/2,h/2,300,0,7);g.stroke();g.fillStyle='#fff';g.font='400 150px Lalezar,Tahoma';g.textAlign='center';g.fillText('يلا نتحرك',w/2,h/2+50)});
+    const mt=paint(1024,1024,(g,w,h)=>{g.fillStyle='#4f7fb8';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){g.fillStyle=Math.random()<.5?'#0002':'#fff1';g.fillRect(rnd(0,w),rnd(0,h),3,3)}g.strokeStyle='#fff';g.lineWidth=12;g.beginPath();g.arc(w/2,h/2,300,0,7);g.stroke();g.fillStyle='#fff';g.font='400 150px Lalezar,Tahoma';g.textAlign='center';g.fillText('يلا نتحرك',w/2,h/2+50)});
     M(new T.PlaneGeometry(8,8),mat('#fff',{map:mt,roughness:.85}),0,0,CZ).rotation.x=-Math.PI/2;
-    const rope=['#ff4133','#fff','#2f7bff'];for(const[i,y]of[.55,1.05,1.55].entries()){const m=mat(rope[i],{roughness:.45});M(new T.CylinderGeometry(.035,.035,8,10),m,0,y,CZ-3).rotation.z=Math.PI/2;for(const x of[-4,4])M(new T.CylinderGeometry(.035,.035,8,10),m,x,y,CZ+1).rotation.x=Math.PI/2}
-    for(const x of[-4,4]){M(new T.CylinderGeometry(.12,.12,2,14),mat('#e9edf5'),x,1,CZ-3);M(new T.BoxGeometry(.36,1.4,.36),mat(x<0?'#ff4133':'#2f7bff'),x*.96,1.05,CZ-2.9)}
-    const crowd=paint(2048,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#0c0a1c');q.addColorStop(1,'#2a2350');g.fillStyle=q;g.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let x=0;x<w;x+=34){const X=x+rnd(-7,7),Y=120+r*44+rnd(-5,5),b=26+r*9;g.fillStyle=`rgb(${b+rnd(0,30)},${b},${b+40+rnd(0,30)})`;g.beginPath();g.arc(X,Y,11,0,7);g.fill();g.beginPath();g.roundRect(X-17,Y+10,34,40,12);g.fill();if(Math.random()<.05){g.fillStyle='#fffbe0';g.beginPath();g.arc(X+12,Y-4,3,0,7);g.fill()}}});
+    const rope=['#e8604f','#fff6e2','#4a86cf'];for(const[i,y]of[.55,1.05,1.55].entries()){const m=mat(rope[i],{roughness:.45});M(new T.CylinderGeometry(.035,.035,8,10),m,0,y,CZ-3).rotation.z=Math.PI/2;for(const x of[-4,4])M(new T.CylinderGeometry(.035,.035,8,10),m,x,y,CZ+1).rotation.x=Math.PI/2}
+    for(const x of[-4,4]){M(new T.CylinderGeometry(.12,.12,2,14),mat('#e9edf5'),x,1,CZ-3);M(new T.BoxGeometry(.36,1.4,.36),mat(x<0?'#e8604f':'#4a86cf'),x*.96,1.05,CZ-2.9)}
+    const crowd=paint(2048,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#2b2748');q.addColorStop(1,'#4a4270');g.fillStyle=q;g.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let x=0;x<w;x+=34){const X=x+rnd(-7,7),Y=120+r*44+rnd(-5,5),b=52+r*6;g.fillStyle=`rgb(${b+rnd(0,12)},${b-4},${b+34+rnd(0,10)})`;g.beginPath();g.arc(X,Y,11,0,7);g.fill();g.beginPath();g.roundRect(X-17,Y+10,34,40,12);g.fill();if(Math.random()<.05){g.fillStyle='#fffbe0';g.beginPath();g.arc(X+12,Y-4,3,0,7);g.fill()}}});
     M(new T.CylinderGeometry(13,13,8,40,1,true,Math.PI*.6,Math.PI*.8),new T.MeshBasicMaterial({map:crowd,side:T.DoubleSide,fog:false}),0,3,0);
     for(const x of[-4.5,-1.5,1.5,4.5]){const c=M(new T.ConeGeometry(1.5,8,28,1,true),new T.MeshBasicMaterial({color:x*x<4?'#fff3c9':'#7fa8ff',transparent:true,opacity:.07,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,fog:false}),x,4.2,CZ-4.5);c.rotation.z=x*.05;M(new T.SphereGeometry(.22,14,10),new T.MeshBasicMaterial({color:'#fffbe8',fog:false}),x,7.9,CZ-4.5)}
     this.coach=new Kid(s,'coach',false,false);
-    const pad=c=>{const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(.19,.17,.09,30),mat(c,{roughness:.4})),b=new T.Mesh(new T.TorusGeometry(.18,.028,10,34),mat('#fff')),d=new T.Mesh(new T.CircleGeometry(.075,24),new T.MeshBasicMaterial({color:'#fff'}));a.rotation.x=Math.PI/2;d.position.z=.05;a.castShadow=true;g.add(a,b,d);s.add(g);return g};
+    const pad=c=>{const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(.19,.17,.09,30),mat(c,{roughness:.4})),b=new T.Mesh(new T.TorusGeometry(.18,.028,10,34),mat('#fff')),d=new T.Mesh(new T.CircleGeometry(.075,24),new T.MeshBasicMaterial({color:'#fff'}));a.rotation.x=Math.PI/2;d.position.z=.05;a.castShadow=true;d.userData.plain=true;g.add(a,b,d);ink(g,.007);s.add(g);return g};
     this.pads={l:pad(COL.l),r:pad(COL.r)};
-    const glove=(c,d)=>{const g=new T.Group(),m=mat(c,{roughness:.28}),add=(geo,mm,x,y,z)=>{const o=new T.Mesh(geo,mm);o.position.set(x,y,z);g.add(o);return o};add(new T.SphereGeometry(.105,24,18),m,0,0,0).scale.set(1,.95,1.15);add(new T.SphereGeometry(.05,16,12),m,-d*.085,.015,-.01).scale.set(.8,1,1.5);add(new T.CylinderGeometry(.066,.062,.09,22),mat('#fff'),0,0,.14).rotation.x=Math.PI/2;add(new T.CylinderGeometry(.045,.055,.7,18),mat('#23305a',{roughness:.8}),0,0,.5).rotation.x=Math.PI/2;s.add(g);return g};
+    const glove=(c,d)=>{const g=new T.Group(),m=mat(c,{roughness:.28}),add=(geo,mm,x,y,z)=>{const o=new T.Mesh(geo,mm);o.position.set(x,y,z);g.add(o);return o};add(new T.SphereGeometry(.105,24,18),m,0,0,0).scale.set(1,.95,1.15);add(new T.SphereGeometry(.05,16,12),m,-d*.085,.015,-.01).scale.set(.8,1,1.5);add(new T.CylinderGeometry(.066,.062,.09,22),mat('#fff'),0,0,.14).rotation.x=Math.PI/2;add(new T.CylinderGeometry(.045,.055,.7,18),mat('#23305a',{roughness:.8}),0,0,.5).rotation.x=Math.PI/2;ink(g,.0045);s.add(g);return g};
     this.gloves={l:glove(COL.l,-1),r:glove(COL.r,1)};this.g={l:V(-.3,1.2,-.7),r:V(.3,1.2,-.7)};this.spd={l:0,r:0};this.pd={l:V(-.35,1.35,PZ),r:V(.35,1.35,PZ)};this.sparks=new Sparks(s)}
   plan(){
     this.count++;const k=(ROUND-this.left)/ROUND;
@@ -56,8 +56,8 @@ export class BoxingGame{
   over2d(g,W,H){
     const S=Math.min(W,H),pr=p=>{const q=p.clone().project(this.cam);return[(q.x+1)/2*W,(1-q.y)/2*H]};
     const t=this.target;if(t){const[x,y]=pr(V(t.x,t.y,PZ+.05)),k=1-t.t/t.T,e=pr(V(t.x,t.y+.25,PZ+.05)),r=Math.abs(e[1]-y);g.lineWidth=S*.016;g.strokeStyle='#fff5';g.beginPath();g.arc(x,y,r,0,7);g.stroke();g.strokeStyle=COL[t.s];g.lineCap='round';g.beginPath();g.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*k);g.stroke()}
-    const w=this.swing;if(w&&w.t/w.T<.95){const p=w.t/w.T,a=w.kind=='duck'?Math.PI/2:w.kind=='l'?Math.PI:0,x=W*(w.kind=='l'?.2:w.kind=='r'?.8:.5),y=H*(w.kind=='duck'?.76:.55),u=S*.11,m=Math.sin(this.clock*11)*u*.2;g.save();g.translate(x+Math.cos(a)*m,y+Math.sin(a)*m);g.rotate(a);g.fillStyle=w.ok?'#3ddc84':'#ffd02e';g.strokeStyle='#14122b';g.lineWidth=u*.16;g.lineJoin='round';g.beginPath();[[-1,-.42],[.1,-.42],[.1,-1],[1.1,0],[.1,1],[.1,.42],[-1,.42]].forEach(q=>g.lineTo(q[0]*u,q[1]*u));g.closePath();g.stroke();g.fill();g.restore();
-      g.font=`400 ${S*.085}px Lalezar,Tahoma`;g.textAlign='center';g.direction='rtl';g.lineWidth=S*.018;g.strokeStyle='#14122b';g.fillStyle='#fff';const s=w.kind=='duck'?'جوه':w.kind=='l'?'يسار':'يمين';g.strokeText(s,x,y-u*1.35);g.fillText(s,x,y-u*1.35)}
+    const w=this.swing;if(w&&w.t/w.T<.95){const p=w.t/w.T,a=w.kind=='duck'?Math.PI/2:w.kind=='l'?Math.PI:0,x=W*(w.kind=='l'?.2:w.kind=='r'?.8:.5),y=H*(w.kind=='duck'?.76:.55),u=S*.11,m=Math.sin(this.clock*11)*u*.2;g.save();g.translate(x+Math.cos(a)*m,y+Math.sin(a)*m);g.rotate(a);g.fillStyle=w.ok?'#3ddc84':'#ffd02e';g.strokeStyle='#2b2748';g.lineWidth=u*.16;g.lineJoin='round';g.beginPath();[[-1,-.42],[.1,-.42],[.1,-1],[1.1,0],[.1,1],[.1,.42],[-1,.42]].forEach(q=>g.lineTo(q[0]*u,q[1]*u));g.closePath();g.stroke();g.fill();g.restore();
+      g.font=`400 ${S*.085}px Lalezar,Tahoma`;g.textAlign='center';g.direction='rtl';g.lineWidth=S*.018;g.strokeStyle='#2b2748';g.fillStyle='#fff';const s=w.kind=='duck'?'جوه':w.kind=='l'?'يسار':'يمين';g.strokeText(s,x,y-u*1.35);g.fillText(s,x,y-u*1.35)}
     if(this.flash){g.fillStyle=`rgba(255,40,30,${this.flash*.3})`;g.fillRect(0,0,W,H)}}
   end(){drop(this.scene)}
 }

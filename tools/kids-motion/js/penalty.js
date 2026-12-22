@@ -1,5 +1,5 @@
 // The player takes the penalty; the goalkeeper learns where the shots go.
-import{T,renderer,fitView,sun,mat,skyTexture,grassTexture,footballTexture,Sparks,drop,rnd,mix,clamp}from'./world.js';
+import{T,renderer,fitView,sun,mat,ink,grassTexture,footballTexture,Sparks,drop,rnd,mix,clamp}from'./world.js';
 import{Kid,V,person,BIG}from'./kid.js';
 import{GoalGame,Net}from'./goal.js';
 import{sfx}from'./sound.js';
@@ -7,13 +7,13 @@ const GZ=-7,R=.13;
 export class PenaltyGame{
   constructor(level,who){
     this.total=10;this.shot=1;this.score=0;this.goals=0;this.state='wait';this.t=0;this.clock=0;this.shake=0;this.past=[];this.aim=V(0,1.1,GZ);this.girl=who.startsWith('jana');
-    const s=this.scene=new T.Scene();s.background=skyTexture();s.fog=new T.Fog('#cfeafa',26,64);this.cam=new T.PerspectiveCamera(44,1.6,.1,90);sun(s,-7,12,7,9).target.position.set(0,0,-4);
-    const gr=grassTexture(true);gr.wrapS=gr.wrapT=T.RepeatWrapping;gr.repeat.set(14,14);const f=new T.Mesh(new T.PlaneGeometry(70,70),mat('#fff',{map:gr,roughness:.95}));f.rotation.x=-Math.PI/2;f.position.z=-16;f.receiveShadow=true;s.add(f);
+    const s=this.scene=new T.Scene();s.background=new T.Color('#5a9fdc');this.cam=new T.PerspectiveCamera(44,1.6,.1,90);sun(s,-7,12,7,9).target.position.set(0,0,-4);
+    const gr=grassTexture(true);gr.wrapS=gr.wrapT=T.RepeatWrapping;gr.repeat.set(10,10);const f=new T.Mesh(new T.PlaneGeometry(70,70),mat('#fff',{map:gr,roughness:.95}));f.rotation.x=-Math.PI/2;f.position.z=-1;f.receiveShadow=true;s.add(f);
     const line=(w,d,x,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85}));m.rotation.x=-Math.PI/2;m.position.set(x,.006,z);s.add(m)};
     line(30,.1,0,GZ);line(9,.1,0,GZ+3);line(.1,3,-4.5,GZ+1.5);line(.1,3,4.5,GZ+1.5);line(16,.1,0,1.8);line(.1,11,-8,GZ+5.4);line(.1,11,8,GZ+5.4);
     const spot=new T.Mesh(new T.CircleGeometry(.13,20),new T.MeshBasicMaterial({color:'#fff'}));spot.rotation.x=-Math.PI/2;spot.position.y=.007;s.add(spot);
-    GoalGame.prototype.stands.call(this,s);
-    this.ball=new T.Mesh(new T.SphereGeometry(R,28,20),mat('#fff',{map:footballTexture(),roughness:.35}));this.ball.castShadow=true;s.add(this.ball);this.v=V();
+    GoalGame.prototype.stands.call(this,s,-36);
+    this.ball=new T.Mesh(new T.SphereGeometry(R,28,20),mat('#fff',{map:footballTexture(),roughness:.35}));this.ball.castShadow=true;ink(this.ball,.006);s.add(this.ball);this.v=V();
     const M=(g,o)=>{const m=new T.Mesh(g,new T.MeshBasicMaterial({color:'#ffd02e',transparent:true,opacity:o,depthTest:false,side:T.DoubleSide}));m.renderOrder=20;s.add(m);return m};this.ring=M(new T.RingGeometry(.3,.38,36),.95);this.dot=M(new T.CircleGeometry(.1,24),.95);
     this.me=new Kid(s,who,true,false);this.keeper=new Kid(s,'keeper',false,true);this.sparks=new Sparks(s);this.reset()}
   frame(a){this.half=clamp(a*2.2,1.6,3.2);if(this.net){this.scene.remove(this.net.o);drop(this.net.o)}this.net=new Net(this.scene,this.half,2.5,GZ,-1);const t=Math.tan(22*Math.PI/180);this.back=clamp((this.half+.7)/(t*a)+GZ,3.9,9);this.aim.x=0}

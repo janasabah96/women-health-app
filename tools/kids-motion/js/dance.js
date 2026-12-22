@@ -14,8 +14,8 @@ export function match(b,p){
 export class DanceGame{
   constructor(level,who){
     this.pos=0;this.wordAt=[.2,.62];this.score=0;this.good=0;this.perfect=0;this.combo=0;this.clock=0;this.total=COUNT;this.i=0;this.best=0;this.song=new Music(BPM);this.list=[];let last=-1;for(let i=0;i<COUNT;i++){let n;do n=Math.random()*(i<8?6:POSE.length)|0;while(n==last);last=n;this.list.push({p:POSE[n],at:FIRST+i*EVERY})}
-    const s=this.scene=new T.Scene();s.background=new T.Color('#2a2358');s.fog=new T.Fog('#2a2358',9,26);this.cam=new T.PerspectiveCamera(40,1.6,.1,60);s.add(new T.HemisphereLight('#ffffff','#5a4f8a',1.6));
-    const key=new T.SpotLight('#fff4e0',130,20,.6,.5,1.6);key.position.set(2,7,6);key.target.position.set(0,1,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.001;s.add(key,key.target);
+    const s=this.scene=new T.Scene();s.background=new T.Color('#2a2358');s.fog=new T.Fog('#2a2358',9,26);this.cam=new T.PerspectiveCamera(40,1.6,.1,60);s.add(new T.HemisphereLight('#ffffff','#b0a8d0',2.4));
+    const key=new T.SpotLight('#fff4e0',70,20,.6,.5,1.6);key.position.set(2,7,6);key.target.position.set(0,1,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.001;s.add(key,key.target);
     const fl=new T.Mesh(new T.CircleGeometry(16,64),mat('#3a3170',{roughness:.7}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);
     const w=new T.Mesh(new T.PlaneGeometry(40,18),new T.MeshBasicMaterial({fog:false,map:paint(1024,512,(g,w,h)=>{g.fillStyle='#2a2358';g.fillRect(0,0,w,h);const q=g.createRadialGradient(w/2,h*.68,20,w/2,h*.68,330);q.addColorStop(0,'#5a4fa3');q.addColorStop(1,'#2a235800');g.fillStyle=q;g.fillRect(0,0,w,h)})}));w.position.set(0,5,-7);s.add(w);
     this.rings=[];for(const r of[.62,.62]){const o=new T.Mesh(new T.RingGeometry(r,r+.05,56),new T.MeshBasicMaterial({color:'#ffd02e',transparent:true,opacity:.5}));o.rotation.x=-Math.PI/2;o.position.y=.01;s.add(o);this.rings.push(o)}

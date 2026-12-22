@@ -1,4 +1,4 @@
-import{T,renderer,fitView,sun,paint,mat,Sparks,drop,rnd,clamp,mix}from'./world.js';
+import{T,ink,renderer,fitView,sun,paint,mat,Sparks,drop,rnd,clamp,mix}from'./world.js';
 import{sfx}from'./sound.js';
 const LEVEL={easy:{fall:2.1,every:1.35,bad:.16,r:1.15,near:.42},hard:{fall:3.1,every:.95,bad:.25,r:1,near:.2}},ROUND=60,HIGH=10;
 const dots=(g,w,h,n,c,a,b)=>{g.fillStyle=c;for(let i=0;i<n;i++){g.beginPath();g.arc(rnd(0,w),rnd(0,h),rnd(a,b),0,7);g.fill()}};
@@ -21,9 +21,9 @@ export class FruitGame{
   constructor(level){
     this.L=LEVEL[level];this.score=0;this.cuts=0;this.lives=3;this.left=ROUND;this.clock=0;this.next=.5;this.items=[];this.blades=[];this.need=2.5;this.flash=0;this.marks=[];this.lib={};
     const s=this.scene=new T.Scene(),c=this.cam=new T.PerspectiveCamera(34,1.6,.1,80);c.position.set(0,0,16.4);
-    sun(s,-5,8,12,11);const wood=paint(1024,1024,(g,w,h)=>{const n=7;for(let i=0;i<n;i++){const y=i*h/n,H=h/n,b=rnd(-7,7);g.fillStyle=`rgb(${26+b},${92+b},${98+b})`;g.fillRect(0,y,w,H);for(let j=0;j<70;j++){g.strokeStyle=Math.random()<.6?'#06262b30':'#8fd3cf1c';g.lineWidth=rnd(.6,2.4);const Y=y+rnd(4,H-4),a=rnd(-6,6);g.beginPath();g.moveTo(0,Y);g.bezierCurveTo(w*.3,Y+a,w*.6,Y-a,w,Y);g.stroke()}g.fillStyle='#021417aa';g.fillRect(0,y,w,4);g.fillStyle='#b5ece81f';g.fillRect(0,y+4,w,3);const x=rnd(.1,.9)*w;g.fillStyle='#021417aa';g.fillRect(x,y,4,H);dots(g,1,1,0,'#000',1,1);for(const d of[-16,20]){g.fillStyle='#0a2a2e';g.beginPath();g.arc(x+d,y+H/2,4.5,0,7);g.fill()}}});
+    sun(s,-5,8,12,11);const wood=paint(1024,1024,(g,w,h)=>{const n=6,H=h/n;for(let i=0;i<n;i++){const y=i*H;g.fillStyle=i%2?'#5f9a94':'#669f98';g.fillRect(0,y,w,H);g.lineCap='round';for(let j=0;j<9;j++){g.strokeStyle=j%2?'#4f867f66':'#86b8b066';g.lineWidth=rnd(2,5);const Y=y+rnd(18,H-18),x=rnd(-100,w*.7),l=rnd(120,420);g.beginPath();g.moveTo(x,Y);g.quadraticCurveTo(x+l/2,Y+rnd(-9,9),x+l,Y);g.stroke()}g.fillStyle='#365f5b';g.fillRect(0,y,w,5)}});
     wood.wrapS=wood.wrapT=T.RepeatWrapping;wood.repeat.set(2.4,1.3);const wall=this.wall=new T.Mesh(new T.PlaneGeometry(44,24),mat('#fff',{map:wood,roughness:.75}));wall.position.z=-2.6;wall.receiveShadow=true;s.add(wall);
-    this.scenery?.(s);const lamp=new T.PointLight('#ffe2a8',60,26,1.7);lamp.position.set(0,3,5);s.add(lamp);
+    this.scenery?.(s);const lamp=new T.PointLight('#fff0cf',12,26,1.7);lamp.position.set(0,3,5);s.add(lamp);
     this.blot=paint(256,256,(g)=>{g.translate(128,128);g.fillStyle='#fff';g.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=52+18*Math.sin(a*5)+13*Math.sin(a*9+1);g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill();for(let i=0;i<16;i++){const a=rnd(0,7),r=rnd(70,118);g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r,rnd(3,10),0,7);g.fill()}});
     this.sparks=new Sparks(s,260);for(const k in FRUIT)this.make(k)}
   // Every fruit is two halves from the start; the sword only lets them go.
@@ -32,10 +32,10 @@ export class FruitGame{
     const sh=new T.Shape();pts.forEach((p,i)=>i?sh.lineTo(p.x,p.y):sh.moveTo(p.x,p.y));for(let i=pts.length-1;i>=0;i--)sh.lineTo(-pts[i].x,pts[i].y);
     const cap=new T.ShapeGeometry(sh),P=cap.attributes.position,U=cap.attributes.uv,mx=Math.max(...pts.map(p=>p.x)),my=Math.max(...pts.map(p=>Math.abs(p.y)));for(let i=0;i<P.count;i++)U.setXY(i,.5+P.getX(i)/mx/2*.985,.5+P.getY(i)/my/2*.985);
     const flesh=mat('#fff',{roughness:.28,side:T.DoubleSide,map:paint(512,512,(g,w)=>{const Q=w/2;g.translate(Q,Q);f.flesh(g,Q);dots(g,1,1,0,'#000',1,1)})});
-    const half=d=>{const g=new T.Group(),m=new T.Mesh(new T.LatheGeometry(pts,24,d>0?0:Math.PI,Math.PI),peel),c=new T.Mesh(cap,flesh);m.castShadow=true;c.rotation.y=Math.PI/2;c.position.x=d*.004;g.add(m,c);
+    const half=d=>{const g=new T.Group(),m=new T.Mesh(new T.LatheGeometry(pts,24,d>0?0:Math.PI,Math.PI),peel),c=new T.Mesh(cap,flesh);m.castShadow=true;c.rotation.y=Math.PI/2;c.position.x=d*.004;c.userData.plain=true;g.add(m,c);
       if(f.stem&&d>0){const q=new T.Mesh(new T.CylinderGeometry(.035,.05,.42,8),mat('#5a3a1c'));q.position.set(.05,.88,0);q.rotation.z=-.2;g.add(q);if(!f.bad){const l=new T.Mesh(new T.SphereGeometry(.24,12,8),mat('#3f9f3a'));l.scale.set(1,.22,.5);l.position.set(.3,.98,0);l.rotation.z=.35;g.add(l)}}
       if(f.leaf)for(let i=0;i<4;i++){const a=(i+.5)/4*Math.PI+(d>0?0:Math.PI),l=new T.Mesh(new T.ConeGeometry(.15,.55,6),mat('#3a9a3a'));l.position.set(Math.sin(a)*.27,.98,Math.cos(a)*.27);l.rotation.set(Math.cos(a)*1.25,0,-Math.sin(a)*1.25);l.scale.z=.5;g.add(l)}
-      return g};
+      return ink(g,.035)};
     this.lib[k]=[half(1),half(-1)]}
   spawn(){
     const W=HIGH*this.cam.aspect/2,k=this.want=='lantern'?'lantern':Math.random()<this.L.bad?'rotten':GOOD[Math.random()*GOOD.length|0],f=FRUIT[k],g=new T.Group(),h=this.lib[k].map(q=>q.clone());g.add(...h);const r=f.size*this.L.r*Math.min(1,.62+W*.055);g.scale.setScalar(r);g.position.set(rnd(-1,1)*(W-r-.2),HIGH/2+r+.3,0);g.rotation.set(rnd(-.4,.4),rnd(0,6),rnd(-.6,.6));this.scene.add(g);

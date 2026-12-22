@@ -1,9 +1,9 @@
-:root{color-scheme:light;--ink:#1d2a3a;--grass:#14924a;--deep:#0b6534;--sun:#ffd02e;--coral:#ff5a4e;--anas:#12a5a0;--jana:#ffc21a;--me:var(--sun)}
+:root{color-scheme:light;--ink:#3a2a22;--grass:#4f8a3c;--deep:#38692a;--sun:#ffd45a;--coral:#e8604f;--anas:#5a9fdc;--jana:#5a9fdc;--me:var(--sun)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--sun);color:var(--ink);font:500 17px/1.5 "Baloo Bhaijaan 2",Tahoma,sans-serif;overflow-x:clip}
-body.anas{--me:#ff8a2b}body.jana{--me:#8a45e6}
+body.anas{--me:#f0a35f}body.jana{--me:#b295cc}
 button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 h1,h2,.game b,.friend b,.num,.big{font-family:Lalezar,"Baloo Bhaijaan 2",Tahoma,sans-serif;font-weight:400;line-height:1.1;margin:0}
@@ -15,10 +15,10 @@ h1,h2,.game b,.friend b,.num,.big{font-family:Lalezar,"Baloo Bhaijaan 2",Tahoma,
 /* welcome */
 #home{height:100dvh;min-height:340px;display:flex;flex-direction:column;position:relative}
 h1{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);background:#fff;padding:10px 32px 8px;border-radius:0 0 26px 26px;font-size:clamp(26px,4.2vw,54px);white-space:nowrap}
-.friends{flex:1;display:flex;min-height:0}
-.friend{position:relative;flex:1 1 0;overflow:hidden;padding:0;background:var(--anas);transition:flex-grow .45s cubic-bezier(.3,1.3,.5,1)}
-.friend[data-who=jana]{background:var(--jana)}
-.friend::before{content:"";position:absolute;inset:auto 0 0;height:13%;background:#0002}
+.friends{flex:1;display:flex;min-height:0;background:var(--meadow) 50% 60%/cover}
+.friend{position:relative;flex:1 1 0;overflow:hidden;padding:0;background:none;transition:flex-grow .45s cubic-bezier(.3,1.3,.5,1)}
+.friend::before{content:"";position:absolute;left:50%;bottom:2.5%;width:min(30vh,34vw);height:4.5%;transform:translateX(-50%);border-radius:50%;background:#2f4a1c55}
+.friends.on .friend[aria-pressed=false] .fig{opacity:.92}
 .friend:focus-visible{outline-offset:-8px}
 .fig{position:absolute;display:block;aspect-ratio:480/1140}
 .fig img{position:absolute;inset:0;width:100%;height:100%}
@@ -36,7 +36,7 @@ h1{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);backgro
 
 /* games */
 #menu{min-height:100dvh;display:grid;grid-template-columns:minmax(270px,.75fr) 2.4fr;background:var(--me)}
-#menu aside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:#fff}
+#menu{background:var(--meadow) 50% 50%/cover}#menu aside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:#fffaf0}
 #buddy{position:relative;height:min(46vh,430px)}
 #hey{font-size:clamp(26px,2.8vw,40px)}
 #how{margin:0;font-size:16px;max-width:290px}
@@ -57,11 +57,11 @@ h1{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);backgro
 @media(max-height:460px) and (min-aspect-ratio:1/1){#buddy{display:none}.game{min-height:120px}.dock{padding-block:5px}.ask{display:none}.say{top:44px;font-size:15px}h1{padding-block:5px 3px}}
 @media(max-width:600px){.seg button{padding:0 10px;font-size:15px}.seg>span{padding-inline:10px 2px}#menu aside{padding:10px}#buddy{height:190px}}
 @media(prefers-reduced-motion:no-preference){
-.arm{animation:wave .55s ease-in-out infinite alternate}@keyframes wave{from{transform:rotate(-5deg)}to{transform:rotate(7deg)}}
+.arm{animation:wave .55s ease-in-out infinite alternate}@keyframes wave{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 .friends.on .friend[aria-pressed=false] .arm{animation:none}}
 
 /* play */
-#play{position:fixed;inset:0;overflow:hidden;background:#bfe9ff}
+#play{position:fixed;inset:0;overflow:hidden;background:#a9d2ee}
 #play.desk{background:#f2b04a repeating-linear-gradient(0deg,#0000 0 86px,#8a4b0e22 86px 89px)}
 #gl,#stage{position:absolute;inset:0;width:100%;height:100%}#gl{pointer-events:none}#play.desk #gl{display:none}
 #stage{touch-action:none}#play.mouse.live #stage.free{cursor:none}
@@ -93,9 +93,9 @@ h1{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);backgro
 .card .air{background:#e6ecf2;min-height:70px;min-width:140px;font-size:22px}
 .card .air.main{background:var(--grass);color:#fff}.card .air.main::before{background:var(--deep)}
 .card progress{width:100%;height:14px;accent-color:var(--grass)}
-.face{width:116px;height:116px;border-radius:50%;margin:-70px auto 6px;background:var(--me) no-repeat 67% 3.2%/230%;border:6px solid #fff}
-body.jana .face{background-position-x:28%}
-body.old .face{background-size:300%;background-position:62% 2.5%}body.old.jana .face{background-position:31% 4%}
+.face{width:116px;height:116px;border-radius:50%;margin:-70px auto 6px;background:var(--me) no-repeat 94% 6.4%/135%;border:6px solid #fff}
+body.jana .face{background-position:22% 8.6%}
+body.old .face{background-size:175%;background-position:61.7% 3.9%}body.old.jana .face{background-position:23.2% 6.5%}
 .new{display:inline-block;background:var(--sun);border-radius:16px;padding:4px 18px;font-weight:700}
 .stars{display:flex;justify-content:center;gap:8px}.stars svg{width:clamp(50px,9vw,82px)}
 .count{font:400 min(46vh,60vw)/1 Lalezar,sans-serif;color:var(--coral);-webkit-text-stroke:10px #fff;paint-order:stroke fill}

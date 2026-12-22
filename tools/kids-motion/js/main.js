@@ -16,6 +16,7 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],ho
 const cam=new Camera($('#video'),$('#bones')),hands=[$('#hand0'),$('#hand1')];
 const S={screen:'home',who:null,mode:'camera',game:null,kind:null,ptr:{x:.5,y:.55,down:false,in:false},level:'easy',run:0,keys:{},tap:false,swipe:null};
 const store={get(k){try{return localStorage.getItem(k)}catch{}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+document.body.style.setProperty('--meadow',`url("${file('img/bg-meadow.webp')}")`);
 all('[data-img]').forEach(i=>i.src=file(i.dataset.img));
 // Every line exists for a boy and for a girl.
 const w=(boy,girl)=>S.who=='jana'?girl:boy;
@@ -24,7 +25,7 @@ const say=t=>speak(t,S.who=='jana');
 /* ---------- welcome ---------- */
 const HELLO={anas:'هلا صديقي! اني اسمي أنس، تعال نلعب سوه!',jana:'أهلا صديقتي! اني اسمي جنى، تعالي نلعب سوه!'};
 // The arm turns around the elbow, measured on the cut-out pictures.
-const ELBOW={anas:'15.3% 29.1%',jana:'78.2% 31.1%',anas2:'12.4% 26.6%',jana2:'80.7% 28.8%'};
+const ELBOW={anas:'19.1% 30.1%',jana:'83.6% 36.1%',anas2:'16% 27.1%',jana2:'82% 30.6%'};
 // Anas and Jana are older for the older age group.
 const look=who=>who+(S.level=='hard'?'2':'');
 function dress(box,who){const[a,b]=box.querySelectorAll('img');a.src=file(`img/${look(who)}.webp`);b.src=file(`img/${look(who)}-arm.webp`);b.style.transformOrigin=ELBOW[look(who)]}
