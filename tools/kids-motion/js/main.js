@@ -21,7 +21,7 @@ document.body.style.setProperty('--meadow',`url("${file('img/bg-meadow.webp')}")
 all('[data-img]').forEach(i=>i.src=file(i.dataset.img));
 // Every line exists for a boy and for a girl.
 const w=(boy,girl)=>S.who=='jana'?girl:boy;
-const say=t=>speak(t,S.who=='jana');
+const say=(line,t)=>speak(S.who,line,t);
 
 /* ---------- welcome ---------- */
 const HELLO={anas:'هلا صديقي! اني اسمي أنس، تعال نلعب سوه!',jana:'أهلا صديقتي! اني اسمي جنى، تعالي نلعب سوه!'};
@@ -34,11 +34,11 @@ all('.friend').forEach(b=>{b.onclick=()=>{unlock();sfx.pick();choose(b.dataset.w
 function choose(who){
   S.who=who;document.body.classList.remove('anas','jana');document.body.classList.add(who);$('.friends').classList.add('on');
   all('.friend').forEach(b=>{const on=b.dataset.who==who,q=b.querySelector('.say');b.setAttribute('aria-pressed',on);q.hidden=!on;q.textContent=HELLO[who]});
-  $('#start').disabled=false;$('#start').textContent="يلا نلعب";$('#ask').textContent=w('شكد عمرك؟','شكد عمرج؟');say(HELLO[who])}
+  $('#start').disabled=false;$('#start').textContent="يلا نلعب";$('#ask').textContent=w('شكد عمرك؟','شكد عمرج؟');say('hello',HELLO[who])}
 function setLevel(l){S.level=l;store.set('level',l);all('[data-level]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.level==l));
   document.body.classList.toggle('old',l=='hard');all('.friend').forEach(b=>dress(b.querySelector('.fig'),b.dataset.who))}
 all('[data-level]').forEach(b=>b.onclick=()=>{unlock();sfx.pick();setLevel(b.dataset.level)});setLevel(store.get('level')=='hard'?'hard':'easy');
-$('#start').onclick=()=>{unlock();sfx.go();showMenu();say("شنو نلعب اليوم؟")};
+$('#start').onclick=()=>{unlock();sfx.go();showMenu();say('menu','شنو نلعب اليوم؟')};
 
 /* ---------- games menu ---------- */
 const best=(k,v)=>{const id=`best_${S.who}_${S.level}_${k}`;if(v!=null)store.set(id,v);return+store.get(id)||0};
@@ -70,7 +70,7 @@ async function open(kind){
   const run=++S.run,live=()=>run==S.run;S.kind=kind;endGame();hud.innerHTML='';panel.hidden=true;camBox.hidden=true;show('setup');play.className=S.mode+' k-'+kind+(kind=='draw'?' desk draw':'');
   if(S.mode=='mouse'){
     if(kind!='draw')return intro(live);
-    card(`<h2>${PEN}</h2><p>${w('اضغط','اضغطي')} على الورقة و${w('اسحب','اسحبي')}، والقلم يرسم. ${w('ارفع إيدك','ارفعي إيدج')} والقلم يوقف.</p>`,[["مسكت القلم",begin],['رجوع',toMenu]]);return say(PEN)}
+    card(`<h2>${PEN}</h2><p>${w('اضغط','اضغطي')} على الورقة و${w('اسحب','اسحبي')}، والقلم يرسم. ${w('ارفع إيدك','ارفعي إيدج')} والقلم يوقف.</p>`,[["مسكت القلم",begin],['رجوع',toMenu]]);return say('pen',PEN)}
   card(`<h2>نجهّز اللعبة</h2><p id="msg">إذا طلع سؤال الكاميرا، ${w('اضغط','اضغطي')} سماح.</p><progress id="pg" max="1" value="0"></progress>`,[['رجوع',toMenu]]);
   const tick=setInterval(()=>{const p=$('#pg');if(p)p.value=load.progress},150),track=kind=='draw'?'hand':'pose';
   try{
@@ -85,10 +85,10 @@ async function open(kind){
   play.classList.add('setup');camBox.hidden=false;camBox.classList.add('wide');let good=0;
   if(kind=='draw'){
     // Nothing is drawn until the fingers really hold a pen.
-    card(`<h2>${PEN}</h2><p id="msg"></p>`,[['رجوع',toMenu]]);say(PEN);
+    card(`<h2>${PEN}</h2><p id="msg"></p>`,[['رجوع',toMenu]]);say('pen',PEN);
     while(live()&&good<6){await sleep(110);const p=cam.pen;good=p?.grip?good+1:0;$('#msg').textContent=good?'ممتاز! مسكنا القلم':p?w('ضم إصبعك على الإبهام، مثل مسكة القلم','ضمّي إصبعج على الإبهام، مثل مسكة القلم'):w('ارفع إيدك والقلم كدام الكاميرا','ارفعي إيدج والقلم كدام الكاميرا')}
   }else{
-    const up=w('ارجع ليورا وارفع إيديك','ارجعي ليورا وارفعي إيديج'),legs=kind=='penalty',see=legs?w('لازم نشوفك كلك، من راسك لرجليك','لازم نشوفج كلج، من راسج لرجليج'):w('لازم نشوف راسك وإيديك الثنين','لازم نشوف راسج وإيديج الثنين');card(`<h2>${up}</h2><p id="msg">${see}</p>`,[['رجوع',toMenu]]);say(up);
+    const up=w('ارجع ليورا وارفع إيديك','ارجعي ليورا وارفعي إيديج'),legs=kind=='penalty',see=legs?w('لازم نشوفك كلك، من راسك لرجليك','لازم نشوفج كلج، من راسج لرجليج'):w('لازم نشوف راسك وإيديك الثنين','لازم نشوف راسج وإيديج الثنين');card(`<h2>${up}</h2><p id="msg">${see}</p>`,[['رجوع',toMenu]]);say('back',up);
     while(live()&&good<8){await sleep(120);const b=cam.body;const feet=!legs||b&&b.vis.lk&&b.vis.rk;good=b&&feet&&b.vis.head&&b.j.lw[1]<.3&&b.j.rw[1]<.3&&b.vis.lw&&b.vis.rw?good+1:0;$('#msg').textContent=good?w('ممتاز! ابقى هيچ','ممتاز! ابقي هيچ'):b&&!feet?w('بعد شوية ليورا، حتى تبين رجليك','بعد شوية ليورا، حتى تبين رجليج'):b?w('ارفع إيديك الثنين فوق','ارفعي إيديج الثنين فوق'):see}}
   if(!live())return;play.classList.remove('setup');camBox.classList.remove('wide');
   if(kind=='draw'){sfx.go();return begin()}
@@ -101,7 +101,7 @@ const RULE={goal:()=>w('صد الكرات بإيدك وجسمك!','صدّي ال
   dance:()=>S.mode=='mouse'?w('اضغط من توصل الحركة للدائرة الصفرة!','اضغطي من توصل الحركة للدائرة الصفرة!'):w('قلّد حركات المدرب ويه الموسيقى!','قلّدي حركات المدرب ويه الموسيقى!'),
   ninja:()=>S.mode=='mouse'?w('قطّع الفاكهة، والفانوس ويه اتجاه السهم!','قطّعي الفاكهة، والفانوس ويه اتجاه السهم!'):w('سيفين بإيديك! الفانوس ينقطع ويه اتجاه السهم','سيفين بإيديج! الفانوس ينقطع ويه اتجاه السهم')};
 async function intro(live){
-  if(!build())return;const r=RULE[S.kind]();say(r);
+  if(!build())return;const r=RULE[S.kind]();say(S.kind+(S.mode=='mouse'&&!['goal','basket','fruit'].includes(S.kind)?'2':''),r);
   for(const n of[3,2,1]){panel.innerHTML=`<div class="count">${n}</div>`;panel.hidden=false;hud.innerHTML=`<div id="tip" style="top:14%">${r}</div>`;sfx.tick();await sleep(850);if(!live())return}
   sfx.go();begin(true)}
 function build(){
@@ -126,7 +126,7 @@ function table(){
   const mark=()=>{all('[data-color]').forEach(b=>b.setAttribute('aria-pressed',!p.rub&&b.dataset.color==p.color));all('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size==p.size));$('#rub').setAttribute('aria-pressed',p.rub);$('#tip').hidden=!!p.color||p.rub};mark();
   all('[data-color]').forEach(b=>b.onclick=()=>{p.color=b.dataset.color;p.rub=false;sfx.pick();mark()});
   all('[data-size]').forEach(b=>b.onclick=()=>{p.size=+b.dataset.size;sfx.pick();mark()});
-  $('#rub').onclick=()=>{p.rub=true;sfx.pick();mark()};$('#undo').onclick=()=>{p.undo();sfx.pick()};$('#wipe').onclick=()=>{p.clear();sfx.wipe()};$('#fin').onclick=finishPaint;say(w('اختار لون','اختاري لون'))}
+  $('#rub').onclick=()=>{p.rub=true;sfx.pick();mark()};$('#undo').onclick=()=>{p.undo();sfx.pick()};$('#wipe').onclick=()=>{p.clear();sfx.wipe()};$('#fin').onclick=finishPaint;say('colour',w('اختار لون','اختاري لون'))}
 
 /* ---------- endings ---------- */
 const star=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.300 3.500L7 14.300 1.800 9.300l7.100-.9z" fill="${on?'#ffc414':'#dfe5ec'}"/></svg>`;
@@ -141,11 +141,11 @@ function finish(){
   else if(k=='ninja'){n=g.score>=90?3:g.score>=40?2:1;h=`${w('نقاطك','نقاطج')} ${g.score}`;p=`${w('قطّعت','قطّعتي')} ${g.cuts} من الفاكهة والفوانيس.`}
   else{n=g.score>=40?3:g.score>=18?2:1;h=`${w('نقاطك','نقاطج')} ${g.score}`;p=g.lives?`${w('قطّعت','قطّعتي')} ${g.cuts} فاكهة.`:`${w('قطّعت','قطّعتي')} ${g.cuts} فاكهة، وثلاث فواكه تالفة خلصت القلوب.`}
   S.words=[];const old=best(k);if(g.score>old){best(k,g.score);p+=old?`</p><p class="new">رقم قياسي جديد! ${w('رقمك','رقمج')} القديم ${old}`:''}else if(old)p+=` ${w('رقمك','رقمج')} القياسي ${old}.`;
-  S.screen='end';play.classList.remove('live');hud.innerHTML='';sfx.win();say(w('عاشت إيدك!','عاشت إيدج!')+' '+h);
+  S.screen='end';play.classList.remove('live');hud.innerHTML='';sfx.win();say('well',w('عاشت إيدك!','عاشت إيدج!'));
   const again=()=>{const r=++S.run;intro(()=>r==S.run)};
   card(`<div class="stars" role="img" aria-label="${n} من 3 نجوم">${[1,2,3].map(i=>star(i<=n)).join('')}</div><h2>${h}</h2><p>${p}</p>`,[[w('العب بعد','العبي بعد'),again],['لعبة ثانية',toMenu]])}
 async function finishPaint(){
-  const p=S.game;if(!p.ink)return;S.screen='end';play.classList.remove('live');hud.innerHTML='';sfx.win();say(w('الله! شكد حلوة رسمتك!','الله! شكد حلوة رسمتج!'));
+  const p=S.game;if(!p.ink)return;S.screen='end';play.classList.remove('live');hud.innerHTML='';sfx.win();say('picture',w('الله! شكد حلوة رسمتك!','الله! شكد حلوة رسمتج!'));
   const url=p.c.toDataURL('image/jpeg',.9),acts=[[w('ارسم بعد','ارسمي بعد'),begin],['لعبة ثانية',toMenu]],html=`<img class="shot" alt="الرسمة" src="${url}"><h2>${w('رسمتك تخبّل!','رسمتج تخبّل!')}</h2>`;card(html,acts,false);
   const run=S.run,dl=await window.claude?.use?.('downloads').catch?.(()=>null);
   const save=dl?async()=>{try{await dl.save({filename:'rasma.jpg',data:await new Promise(r=>p.c.toBlob(r,'image/jpeg',.92))})}catch(e){console.warn(e)}}:window.claude||window.__FILES?null:()=>{const a=document.createElement('a');a.href=url;a.download='rasma.jpg';a.click()};
@@ -189,7 +189,7 @@ let prev=performance.now();
 function fit(c){const d=Math.min(devicePixelRatio||1,1.5),W=Math.round(c.clientWidth*d),H=Math.round(c.clientHeight*d);if(W&&H&&(c.width!=W||c.height!=H)){c.width=W;c.height=H}return[c.width,c.height]}
 const put=(id,v)=>{const e=$('#'+id);if(e&&e.textContent!=v)e.textContent=v};
 function words(g,W,H,dt){
-  const q=S.game;if(q.word){S.words=[{...q.word,text:S.who=='jana'&&q.word.girl||q.word.text,t:0}];if(q.word.text.startsWith('كو'))say('كوووول!');q.word=null}
+  const q=S.game;if(q.word){S.words=[{...q.word,text:S.who=='jana'&&q.word.girl||q.word.text,t:0}];if(q.word.text.startsWith('كو'))say('cool','كوووول!');q.word=null}
   for(const o of S.words||[]){o.t+=dt;const k=Math.min(1,o.t*7),s=o.t<.16?k*1.2:1+.2*Math.max(0,1-(o.t-.16)*6),big=o.text.startsWith('كو');g.save();g.globalAlpha=Math.max(0,Math.min(1,(o.life-o.t)*4));const[wy,wk0]=!big&&q.wordAt||[big?.4:.3,1],wk=W<H?Math.max(.85,wk0):wk0;g.translate(W/2,H*wy);g.scale(s*wk,s*wk);g.rotate(big?-.06:0);g.font=`400 ${Math.min(W/(big?5.2:9),H/(big?3.6:6))}px Lalezar,Tahoma`;g.textAlign='center';g.direction='rtl';g.lineJoin='round';g.lineWidth=H*.022;g.strokeStyle=o.c=='#fff'||o.c=='#ffd02e'?'#1d2a3a':'#fff';g.strokeText(o.text,0,0);g.fillStyle=o.c;g.fillText(o.text,0,0);g.restore()}
   S.words=(S.words||[]).filter(o=>o.t<o.life)}
 function frame(now){

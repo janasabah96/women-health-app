@@ -29,14 +29,21 @@ export const sfx={
   tick:()=>tone(660,0,.1),go:()=>tone(990,0,.35),pick:()=>tone(880,0,.12,'sine',.2,1200),wipe:()=>tone(500,0,.25,'sine',.15,200),
   win:()=>[523,523,523,698,880].forEach((f,i)=>tone(f,i*.13,.26))};
 
-// Anas and Jana speak, because the youngest players cannot read. Silent if the device has no Arabic voice.
+// Anas and Jana speak, because the youngest players cannot read. Recorded lines, one set for each friend.
+// If a recording cannot be loaded, the device's own Arabic voice reads the line.
+const LINES=['hello','menu','pen','back','colour','goal','basket','fruit','penalty','penalty2','boxing','boxing2','run','run2','dance','dance2','ninja','ninja2','well','picture','cool'],clips={};
+let talking=null,turn=0;
+const clip=(who,line)=>clips[who+line]??=bytes(file(`snd/${who}-${line}.mp3`)).then(b=>ac.decodeAudioData(b));
+export async function speak(who,line,text){
+  hush();if(!ac)return;const mine=turn;for(const l of LINES)clip(who,l).catch(()=>{});
+  try{const b=await clip(who,line);if(mine!=turn)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();talking=s}catch{if(mine==turn)read(text,who=='jana')}}
+export const hush=()=>{turn++;try{talking?.stop()}catch{}talking=null;window.speechSynthesis?.cancel()};
 let voices=[];const scan=()=>voices=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
 scan();window.speechSynthesis?.addEventListener?.('voiceschanged',scan);
-export function speak(text,girl){
+function read(text,girl){
   if(!voices.length)return;const u=new SpeechSynthesisUtterance(text);
   u.voice=voices.find(v=>girl?/laila|mariam|zariyah|salma|hoda|female/i.test(v.name):/maged|majed|tarik|hamed|shakir|naayf|male/i.test(v.name)&&!/female/i.test(v.name))||voices.find(v=>v.localService)||voices[0];
-  u.lang=u.voice.lang;u.pitch=girl?1.6:1.4;speechSynthesis.cancel();speechSynthesis.speak(u)}
-export const hush=()=>window.speechSynthesis?.cancel();
+  u.lang=u.voice.lang;u.pitch=girl?1.6:1.4;speechSynthesis.speak(u)}
 
 /* ---------- dance music, made here so nothing has to be licensed ---------- */
 export const audioNow=()=>ac&&ac.state=='running'?ac.currentTime:null;

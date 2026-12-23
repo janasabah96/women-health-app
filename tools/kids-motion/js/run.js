@@ -63,9 +63,9 @@ export class RunGame{
       if(body.vis.lk&&body.vis.rk){const d=body.j.lk[1]-body.j.rk[1],s=d>.13?1:d<-.13?-1:0;if(s&&s!=this.foot){this.foot=s;this.turbo=Math.min(1.6,this.turbo+.42)}}}
     this.turbo=Math.max(0,this.turbo-dt*.8);const fast=this.turbo>.9;
     if(jump&&!this.air&&!this.held){this.air=.001;sfx.jump()}this.held=jump;if(this.air){this.air+=dt;if(this.air>AIR)this.air=0}this.low=duck&&!this.air?.55:Math.max(0,this.low-dt);
-    const u=this.air/AIR,hop=this.air?4*u*(1-u)*1.05:0,k=(ROUND-this.left)/ROUND,sp=on?mix(7,13,k)*(fast?1.14:1)*(this.safe>.9?.55:1):0,go=sp*dt;
+    const u=this.air/AIR,hop=this.air?4*u*(1-u)*1.05:0,k=(ROUND-this.left)/ROUND,sp=on?mix(6.3,10.5,k)*(fast?1.14:1)*(this.safe>.9?.55:1):0,go=sp*dt;
     if(on){this.left-=dt;if(this.left<=0||this.lives<=0){this.left=Math.max(0,this.left);this.done=true;return}this.dist+=go;const n=Math.min(2,(ROUND-this.left)/25|0);if(n>this.stage){this.stage=n;this.word={text:['','الغروب! أسرع','الليل! آخر مرحلة'][n],c:'#ffd02e',life:1.4};sfx.faster()}
-      this.gap-=go;if(this.gap<0){this.gap=sp*mix(1.75,1.25,k)+2;this.row(FAR)}}
+      this.gap-=go;if(this.gap<0){this.gap=sp*mix(2.6,2.1,k)+2;this.row(FAR)}}
     this.road.offset.y+=go/8;this.grass.offset.y+=go/6;for(const o of this.leaves){const p=o.position,t=this.clock+o.userData.p;p.z+=go*.8+dt*.5;p.x+=Math.sin(t*1.3)*dt*.7+dt*.25;p.y+=Math.cos(t*1.9)*dt*.4-dt*.12;o.rotation.set(t*1.7,t,t*.8);if(p.z>.8||p.y<.1||p.x>6)p.set(rnd(-6,4),rnd(1.2,4.4),rnd(-18,-8))}for(const b of this.blocks){b.position.z+=go;if(b.position.z>11)b.position.z-=70.4}
     const L=SKY[this.stage],q=Math.min(1,dt*.9),s=this.scene;this.sky.material.color.lerp(L[0],q);s.fog.color.copy(this.haze).multiply(this.sky.material.color);s.background.copy(s.fog.color);this.sun.color.lerp(L[1],q);this.sun.intensity+=(L[2]-this.sun.intensity)*q;this.hemi.color.lerp(L[3],q);this.paintOn.lerp(TINT[this.stage],q);this.lights.opacity+=((this.stage==2?.9:0)-this.lights.opacity)*q;this.me.tone(this.paintOn);
     this.x+=(this.lane*LANE-this.x)*Math.min(1,dt*11);
