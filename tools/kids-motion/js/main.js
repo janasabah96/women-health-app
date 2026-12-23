@@ -124,12 +124,15 @@ function choices(kind){
   card(`<h2>${document.querySelector(`[data-game=${kind}] b`).textContent}</h2>${CARE[kind]?`<p>${CARE[kind]} ${w('وقف إذا حسيت بوجع أو دوخة.','وقفي إذا حسيتي بوجع أو دوخة.')}</p>`:''}${list.map(([k,t,v])=>{o[k]??=v[0][0];return`<div class="seg" role="group" aria-label="${t}"><span>${t}</span>${v.map(([a,b])=>`<button data-o="${k}" data-v="${a}" aria-pressed="${o[k]==a}">${b}</button>`).join('')}</div>`}).join('')}`,[['يلا',()=>open(kind,true)],['رجوع',toMenu]],false);
   panel.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{sfx.pick();o[b.dataset.o]=b.dataset.v;panel.querySelectorAll(`[data-o=${b.dataset.o}]`).forEach(q=>q.setAttribute('aria-pressed',q==b))});return true}
 
+let gl3;const has3d=()=>{if(gl3)return true;const g=document.createElement('canvas').getContext('webgl2');gl3=!!g;g?.getExtension('WEBGL_lose_context')?.loseContext();return gl3};
 async function open(kind,ready){
   if(!ready&&choices(kind))return;if(S.link=='cam')return cast(kind);const run=++S.run,live=()=>run==S.run,two=S.duo;S.kind=kind;endGame();hud.innerHTML='';panel.hidden=true;camBox.hidden=true;show('setup');play.className=S.mode+' k-'+kind+(kind=='draw'?' desk draw':'');
+  // Some laptops have 3D graphics switched off: say so instead of showing an empty game.
+  if(kind!='draw'&&!has3d())return card('<h2>اللعبة ما تنعرض بهذا المتصفح</h2><p>الرسم ثلاثي الأبعاد مطفي بيه. من إعدادات المتصفح ينفتح خيار «تسريع الأجهزة» (Hardware acceleration)، وبعدها ينسد المتصفح وينفتح من جديد. أو ينفتح الرابط من Chrome أو Edge.</p>',[['رجوع',toMenu]]);
   if(S.mode=='mouse'){
     if(kind!='draw')return intro(live);
     card(`<h2>${PEN}</h2><p>${w('اضغط','اضغطي')} على الورقة و${w('اسحب','اسحبي')}، والقلم يرسم. ${w('ارفع إيدك','ارفعي إيدج')} والقلم يوقف.</p>`,[["مسكت القلم",begin],['رجوع',toMenu]]);return say('pen',PEN)}
-  card(`<h2>نجهّز اللعبة</h2><p id="msg">إذا طلع سؤال الكاميرا، ${w('اضغط','اضغطي')} سماح.</p><progress id="pg" max="1" value="0"></progress>`,[['رجوع',toMenu]]);
+  card(`<h2>نجهّز اللعبة</h2><p id="msg">إذا طلع سؤال الكاميرا، ${w('اضغط','اضغطي')} سماح.</p><progress id="pg" max="1" value="0"></progress>`,[...(cam.remote?[]:[[w('العب بالماوس أو اللمس','العبي بالماوس أو اللمس'),()=>{setMode('mouse');open(kind,true)}]]),['رجوع',toMenu]]);
   const tick=setInterval(()=>{const p=$('#pg');if(p)p.value=load.progress},150),track=kind=='draw'?'hand':'pose';
   try{
     if(!cam.remote&&!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'NotAllowedError'});
