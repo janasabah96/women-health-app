@@ -61,13 +61,18 @@ export class Camera{
   constructor(video,bones){this.v=video;this.b=bones;this.two=false;this.men=[new Person,new Person];this.last=-1;this.pen=null}
   get body(){return this.men[0].body}get bodies(){return this.men.map(m=>m.body)}
   async start(kind='pose',two=false){
-    this.kind=kind;this.two=two;
+    this.kind=kind;this.two=two;if(this.remote){this.stream={getTracks:()=>[]};this.at2=performance.now();this.remote.send({want:{kind,two}});return}
     this.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:two?960:640},height:{ideal:two?540:480},frameRate:{ideal:30}}});
     this.v.srcObject=this.stream;await this.v.play();
   }
-  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.v.srcObject=null;this.men=[new Person,new Person];this.pen=null;this.f={};this.last=-1}
+  stop(){if(this.remote&&this.stream)this.remote.send({want:null,msg:null});this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.v.srcObject=null;this.men=[new Person,new Person];this.pen=null;this.f={};this.last=-1}
   s(k,v,dt,a,b){return((this.f??={})[k]??=new Smooth(a,b)).next(v,dt)}
   update(now){
+    if(this.remote){
+      const f=this.remote.frame;if(!this.stream)return null;
+      if(f&&f.at>=this.at2&&f.n!==this.last){this.last=f.n;this.men.forEach((m,i)=>m.body=f.b[i]);this.pen=f.pen;this.stick()}
+      else if(!f||now-Math.max(f.at,this.at2)>700){this.men.forEach(m=>m.body=null);this.pen=null}
+      return this.body}
     const v=this.v,model=models[this.kind];
     if(!this.stream||!model||v.readyState<2||v.currentTime===this.last)return this.body;
     this.last=v.currentTime;
@@ -97,6 +102,13 @@ export class Camera{
     this.pen={grip,x:this.s('px',fit(x,1.35),dt,1.3,5),y:this.s('py',fit(y,1.45),dt,1.3,5)};
     const c=this.b,g=c.getContext('2d');g.fillStyle=grip?'#18a957':'#ffd02e';for(const i of[4,8]){g.beginPath();g.arc(r[i].x*c.width,r[i].y*c.height,9,0,7);g.fill()}
     return null}
+  // the person as a stick figure, when the picture itself stays on the phone
+  stick(){
+    const c=this.b,g=c.getContext('2d');c.width=320;c.height=this.two?180:240;const W=c.width,H=c.height;
+    this.bodies.forEach((b,i)=>{if(!b)return;const k=H*.17,x=W*(this.two?(i?.5:0)+b.x*.5:b.x),y=H*.3,P=n=>[W-(x+b.j[n][0]*k),y+b.j[n][1]*k];g.strokeStyle=g.fillStyle=i?'#ff9b5e':'#ffd02e';g.lineWidth=5;g.lineCap='round';
+      for(const[a,q]of[['ls','rs'],['ls','le'],['le','lw'],['rs','re'],['re','rw'],['ls','lh'],['rs','rh'],['lh','rh'],['lh','lk'],['lk','la'],['rh','rk'],['rk','ra']]){if(b.vis[a]===false||b.vis[q]===false)continue;g.beginPath();g.moveTo(...P(a));g.lineTo(...P(q));g.stroke()}
+      g.beginPath();g.arc(...P('head'),k*.32,0,7);g.fill()});
+    if(this.pen){g.fillStyle=this.pen.grip?'#18a957':'#ffd02e';g.beginPath();g.arc(W-this.pen.x*W,this.pen.y*H,11,0,7);g.fill()}}
   sketch(all){
     const c=this.b,g=c.getContext('2d');c.width=320;c.height=Math.round(320*this.v.videoHeight/this.v.videoWidth);
     all.forEach((o,i)=>{const r=o?.r;if(!r)return;g.strokeStyle=i?'#ff9b5e':'#ffd02e';g.lineWidth=5;g.lineCap='round';

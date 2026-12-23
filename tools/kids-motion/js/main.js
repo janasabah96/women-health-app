@@ -16,6 +16,7 @@ import{PaintGame,COLORS,SIZES}from'./paint.js';
 import{T,split,fitView}from'./world.js';
 import{LOOK}from'./kid.js';
 import{sfx,unlock,speak,hush}from'./sound.js';
+import{Link}from'./link.js';
 
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],home=$('#home'),menu=$('#menu'),play=$('#play'),stage=$('#stage'),hud=$('#hud'),panel=$('#panel'),camBox=$('#cam');
 const cam=new Camera($('#video'),$('#bones')),hands=[$('#hand0'),$('#hand1')];
@@ -25,7 +26,7 @@ document.body.style.setProperty('--meadow',`url("${file('img/bg-meadow.webp')}")
 all('[data-img]').forEach(i=>i.src=file(i.dataset.img));
 // Every line exists for a boy and for a girl.
 const w=(boy,girl)=>S.who=='jana'?girl:boy;
-const say=(line,t)=>speak(S.who,line,t,S.level=='adult');
+const say=(line,t)=>S.quiet||S.link=='cam'&&line!='hello'||speak(S.who,line,t,S.level=='adult');
 // Games for grown-ups, and for two people of any age.
 const GROWN=['ten','coach','yoga','rope','forest','fight','tennis','hoop'],grown=()=>GROWN.includes(S.kind),other=who=>who=='jana'?'anas':'jana';
 
@@ -53,18 +54,56 @@ $('#start').onclick=()=>{unlock();sfx.go();showMenu();say('menu','شنو نلع�
 
 /* ---------- games menu ---------- */
 const best=(k,v)=>{const id=`best_${S.who}_${S.level}_${k}${S.duo?'_2':''}`;if(v!=null)store.set(id,v);return+store.get(id)||0};
-function show(name){S.screen=name;home.hidden=name!='home';menu.hidden=name!='menu';play.hidden=name=='home'||name=='menu'}
+function show(name){S.screen=name;const tv=$('#tv');tv.textContent=S.link?'افصل الربط':'لعب على الشاشة';home.hidden=name!='home';menu.hidden=name!='menu';play.hidden=name=='home'||name=='menu'}
 function showMenu(){
   dress($('#buddy'),S.who);const set=S.duo?'adult':S.level;all('[data-for]').forEach(b=>b.hidden=!b.dataset.for.split(' ').includes(set));$('.games').className='games g-'+set;$('#kilo').hidden=set!='adult';$('#kg').textContent=kilo();
   all('[data-game]').forEach(b=>{const n=best(b.dataset.game);b.querySelector('em').textContent=n?w('رقمك ','رقمج ')+n:''});
   $('#hey').textContent=S.duo?'شنو نلعب سوه؟':'شنو نلعب اليوم؟';$('#back').textContent=w('غيّر اللاعب','غيّري اللاعب');setMode(S.mode);show('menu')}
 function setMode(m){S.mode=m;store.set('mode',m);all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==m));
   $('#how').textContent=S.duo?m=='camera'?'واحد يوكف باليسار والثاني باليمين. الصورة تبقى داخل الجهاز.':'كل واحد يلمس نصه من الشاشة. بالكيبورد: الأول A و D و W و S والمسافة، والثاني الأسهم وEnter.':m=='camera'?'صورة الكاميرا تبقى داخل الجهاز، ما تنحفظ ولا تنرسل.':w('حرّك الماوس أو إصبعك على الشاشة.','حرّكي الماوس أو إصبعج على الشاشة.');
-  if(m=='camera'&&S.screen!='home')loadModel('pose').catch(()=>{})}
+  if(S.link)$('#how').textContent=S.link=='screen'?'الموبايل هو الكاميرا. اللعبة تنختار من هنا أو من الموبايل.':'الموبايل كاميرا وريموت: اللعبة اللي تنختار هنا تطلع بالشاشة.';
+  $('#modes').hidden=!!S.link;$('#unlink').hidden=!S.link;
+  if(m=='camera'&&S.link!='screen'&&S.screen!='home')loadModel('pose').catch(()=>{})}
 S.mode=window.__FILES?'mouse':store.get('mode')=='mouse'?'mouse':'camera';
 all('[data-mode]').forEach(b=>b.onclick=()=>{unlock();sfx.pick();setMode(b.dataset.mode)});
 $('#back').onclick=()=>{hush();show('home')};
 all('[data-game]').forEach(b=>b.onclick=()=>{unlock();open(b.dataset.game)});
+
+/* ---------- phone and big screen ---------- */
+const tell=t=>{const m=$('#msg');if(m&&t)m.textContent=t;if(S.link=='screen'&&S.told!=t){S.told=t;link.send({msg:t||null})}};
+const waitPhone=async live=>{const t=performance.now();while(live()&&!(link.frame&&link.frame.at>cam.at2)){await sleep(100);if(S.trouble){S.trouble=null;throw Error('phone')}if(performance.now()-t>45000)throw Error('phone')}};
+const badge=(t,bad)=>{const b=$('#linked');b.hidden=!t;b.textContent=t||'';b.classList.toggle('bad',!!bad)};
+const link=new Link({
+  found(){if(!S.link)return;sfx.star();badge(S.link=='screen'?'الموبايل مربوط':'الشاشة مربوطة');if(S.screen=='pair'){if(S.link=='screen'){play.className='';panel.hidden=true;setMode('camera');if(S.who)showMenu();else show('home')}else after()}},
+  lost(){badge(S.link=='screen'?'انقطع الموبايل':'انقطعت الشاشة',true);if(S.link=='cam'&&S.screen=='cast'){stopCast();S.who?showMenu():show('home')}},
+  trouble(m){S.trouble=m},
+  // the screen: the phone chose something
+  cmd(c){
+    if(c.do=='menu'){if(!play.hidden&&S.screen!='pair'){if(S.who)toMenu()}return}
+    if(c.do!='play'||!document.querySelector(`[data-game="${CSS.escape(String(c.kind))}"]`))return;S.quiet=true;choose(c.who=='jana'?'jana':'anas');S.quiet=false;setLevel(['hard','adult'].includes(c.level)?c.level:'easy');setDuo(!!c.duo,c.second=='child'?'child':'adult');const kg=+c.kg;if(kg>11&&kg<181)store.set('kg_'+S.level,Math.round(kg));
+    const o=S.opt[c.kind]={};for(const[k,,v]of OPT[c.kind]||[]){const q=v.find(x=>x[0]==c.opt?.[k]);o[k]=(q||v[0])[0]}setMode('camera');showMenu();open(c.kind,true)},
+  // the phone: the screen needs the camera, or does not need it any more
+  want(q,msg){if(!q){if(S.screen=='cast'&&S.live){stopCast();showMenu()}return}S.live=true;film(q.kind=='hand'?'hand':'pose',!!q.two);const m=$('#castmsg');if(m)m.textContent=msg||'خلي الموبايل ثابت، والعبوا على الشاشة'}});
+function pair(){
+  S.run++;endGame();hud.innerHTML='';camBox.hidden=true;show('pair');play.className='pick';
+  card(`<h2>لعب على الشاشة</h2><p>هذا الرابط ينفتح على الجهازين بنفس حساب Claude: التلفزيون أو الحاسبة، والموبايل. الموبايل ينحط ثابت كدام اللاعب ويشوف حركته، واللعبة تطلع بالشاشة الكبيرة.</p>`,[['هذا الموبايل، كاميرا',()=>join('cam')],['هذي الشاشة الكبيرة',()=>join('screen')],['رجوع',()=>{play.className='';show('home')}]],false)}
+async function join(role){
+  unlock();sfx.pick();const run=++S.run;card(`<h2>${role=='screen'?'ننتظر الموبايل':'ندوّر على الشاشة'}</h2><p id="msg">لحظة…</p>`,[['رجوع',unlink]],false);
+  const ok=await link.open(role);if(run!=S.run)return ok&&link.close();
+  if(!ok)return card(`<h2>الربط ما اشتغل هنا</h2><p>${window.__FILES?'هذا الملف للتجربة بس. الربط يشتغل من رابط اللعبة.':'لازم الجهازين يفتحون رابط اللعبة من Safari أو Chrome، بنفس حساب Claude.'}</p>`,[['رجوع',unlink]],false);
+  S.link=role;cam.remote=role=='screen'?link:null;$('#msg')&&($('#msg').textContent=role=='screen'?'افتح نفس الرابط بالموبايل، وبعدها: لعب على الشاشة، هذا الموبايل كاميرا.':'افتح نفس الرابط بالشاشة، وبعدها: لعب على الشاشة، هذي الشاشة الكبيرة.');if(link.up)link.on.found()}
+function unlink(){S.run++;hush();cam.stop();link.close();cam.remote=null;S.link=null;S.live=false;endGame();badge('');play.className='';panel.hidden=true;camBox.hidden=true;camBox.classList.remove('wide');hud.innerHTML='';setMode(S.mode);S.who&&S.screen!='pair'?showMenu():show('home')}
+// the phone, after it found the screen
+function after(){play.className='';panel.hidden=true;setMode('camera');S.who?showMenu():show('home');loadModel('pose').catch(()=>{})}
+function cast(kind){
+  S.live=false;S.kind=kind;endGame();castView();link.cmd({do:'play',kind,who:S.who,level:S.level,duo:S.duo,second:S.second,kg:kilo(),opt:S.opt[kind]||{}});film(kind=='draw'?'hand':'pose',S.duo&&grown())}
+function castView(){show('cast');play.className='camera setup cast';panel.hidden=true;camBox.hidden=false;camBox.classList.add('wide');hud.innerHTML=`<div class="bar"><div class="sp"></div>${EXIT}</div><div id="castmsg" role="status">نجهّز الكاميرا…</div>`;$('#exit').onclick=toMenu}
+async function film(kind,two){
+  if(S.screen!='cast')castView();const key=kind+two;if(S.film==key&&cam.stream)return;S.film=key;const run=S.run;
+  try{if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'NotAllowedError'});if(cam.stream)cam.stop();await cam.start(kind,two);if(run!=S.run)return cam.stop();await loadModel(kind);try{S.lock=await navigator.wakeLock?.request('screen')}catch{}}
+  catch(e){console.warn(e);if(run!=S.run)return;S.film=null;cam.stop();link.send({msg:e.name||'error'});setTimeout(()=>link.send({msg:null}),1500);const m=$('#castmsg');if(m)m.textContent=e.name=='NotAllowedError'?'الكاميرا مو مسموحة. لازم تنسمح من المتصفح، والرابط ينفتح من Safari أو Chrome.':'ما كدرنا نشغّل كاميرا الموبايل. جرب مرة ثانية.'}}
+function stopCast(){S.run++;S.film=null;S.live=false;cam.stop();link.send({f:null,pen:null});try{S.lock?.release()}catch{}S.lock=null;camBox.hidden=true;camBox.classList.remove('wide');hud.innerHTML='';play.className=''}
+$('#tv').onclick=()=>{unlock();sfx.pick();S.link?unlink():pair()};$('#unlink').onclick=unlink;
 
 /* ---------- panels ---------- */
 // Buttons work by tap, or by holding a hand over them.
@@ -73,7 +112,7 @@ function card(html,actions=[],face=true){
   const f=panel.querySelector('.face');if(f)f.style.backgroundImage=`url("${file(`img/${look(S.who)}.webp`)}")`;
   panel.querySelectorAll('.air').forEach((b,i)=>b.onclick=actions[i][1]);panel.hidden=false}
 function endGame(){if(S.pl.length)S.pl.forEach(p=>p.game.end());else S.game?.end?.();S.game=null;S.pl=[];split.half=null}
-const toMenu=()=>{S.run++;hush();cam.stop();endGame();play.className='';camBox.hidden=true;camBox.classList.remove('wide');panel.hidden=true;hud.innerHTML='';hands.forEach(h=>h.hidden=true);showMenu()};
+const toMenu=()=>{if(S.link=='cam'&&S.screen=='cast')link.cmd({do:'menu'});S.run++;hush();cam.stop();endGame();play.className='';camBox.hidden=true;camBox.classList.remove('wide');S.film=null;panel.hidden=true;hud.innerHTML='';hands.forEach(h=>h.hidden=true);showMenu()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const PEN='فلنمسك القلم لنرسم معا';
 
@@ -86,18 +125,18 @@ function choices(kind){
   panel.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{sfx.pick();o[b.dataset.o]=b.dataset.v;panel.querySelectorAll(`[data-o=${b.dataset.o}]`).forEach(q=>q.setAttribute('aria-pressed',q==b))});return true}
 
 async function open(kind,ready){
-  if(!ready&&choices(kind))return;const run=++S.run,live=()=>run==S.run,two=S.duo;S.kind=kind;endGame();hud.innerHTML='';panel.hidden=true;camBox.hidden=true;show('setup');play.className=S.mode+' k-'+kind+(kind=='draw'?' desk draw':'');
+  if(!ready&&choices(kind))return;if(S.link=='cam')return cast(kind);const run=++S.run,live=()=>run==S.run,two=S.duo;S.kind=kind;endGame();hud.innerHTML='';panel.hidden=true;camBox.hidden=true;show('setup');play.className=S.mode+' k-'+kind+(kind=='draw'?' desk draw':'');
   if(S.mode=='mouse'){
     if(kind!='draw')return intro(live);
     card(`<h2>${PEN}</h2><p>${w('اضغط','اضغطي')} على الورقة و${w('اسحب','اسحبي')}، والقلم يرسم. ${w('ارفع إيدك','ارفعي إيدج')} والقلم يوقف.</p>`,[["مسكت القلم",begin],['رجوع',toMenu]]);return say('pen',PEN)}
   card(`<h2>نجهّز اللعبة</h2><p id="msg">إذا طلع سؤال الكاميرا، ${w('اضغط','اضغطي')} سماح.</p><progress id="pg" max="1" value="0"></progress>`,[['رجوع',toMenu]]);
   const tick=setInterval(()=>{const p=$('#pg');if(p)p.value=load.progress},150),track=kind=='draw'?'hand':'pose';
   try{
-    if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'NotAllowedError'});
+    if(!cam.remote&&!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'NotAllowedError'});
     await cam.start(track,two);if(!live())return cam.stop();
-    await loadModel(track);if(!live())return;
+    if(cam.remote){$('#msg').textContent='ننتظر كاميرا الموبايل';await waitPhone(live)}else await loadModel(track);if(!live())return;
   }catch(e){
-    if(!live())return;cam.stop();console.warn(e);
+    if(!live())return;cam.stop();console.warn(e);if(cam.remote)return card('<h2>كاميرا الموبايل ما وصلت</h2><p>لازم الموبايل يبقى مفتوح على اللعبة، والكاميرا مسموحة.</p>',[[w('جرب مرة ثانية','جربي مرة ثانية'),()=>open(kind,true)],['رجوع',toMenu]]);
     const why={NotAllowedError:'الكاميرا مو مسموحة هنا. لازم تنسمح من المتصفح. إذا الرابط مفتوح من داخل تطبيق Claude، ينفتح من Safari أو Chrome.',NotFoundError:'ما لكينا كاميرا بهذا الجهاز.',NotReadableError:'الكاميرا مشغولة ببرنامج ثاني. لازم ينسد أول.'}[e.name]||'ما كدرنا نحمّل تتبع الحركة. لازم نتأكد من الإنترنت.';
     return card(`<h2>الكاميرا ما اشتغلت</h2><p>${why}</p>`,[[w('العب بالماوس أو اللمس','العبي بالماوس أو اللمس'),()=>{setMode('mouse');open(kind)}],[w('جرب مرة ثانية','جربي مرة ثانية'),()=>open(kind)],['رجوع',toMenu]]);
   }finally{clearInterval(tick)}
@@ -105,12 +144,12 @@ async function open(kind,ready){
   if(kind=='draw'){
     // Nothing is drawn until the fingers really hold a pen.
     card(`<h2>${PEN}</h2><p id="msg"></p>`,[['رجوع',toMenu]]);say('pen',PEN);
-    while(live()&&good<6){await sleep(110);const p=cam.pen;good=p?.grip?good+1:0;$('#msg').textContent=good?'ممتاز! مسكنا القلم':p?w('ضم إصبعك على الإبهام، مثل مسكة القلم','ضمّي إصبعج على الإبهام، مثل مسكة القلم'):w('ارفع إيدك والقلم كدام الكاميرا','ارفعي إيدج والقلم كدام الكاميرا')}
+    while(live()&&good<6){await sleep(110);const p=cam.pen;good=p?.grip?good+1:0;tell(good?'ممتاز! مسكنا القلم':p?w('ضم إصبعك على الإبهام، مثل مسكة القلم','ضمّي إصبعج على الإبهام، مثل مسكة القلم'):w('ارفع إيدك والقلم كدام الكاميرا','ارفعي إيدج والقلم كدام الكاميرا'))}
   }else{
     const up=w('ارجع ليورا وارفع إيديك','ارجعي ليورا وارفعي إيديج'),legs=kind=='penalty'||['ten','coach','yoga','rope','forest'].includes(kind),see=two?'لازم نشوفكم الاثنين: واحد باليسار وواحد باليمين':legs?w('لازم نشوفك كلك، من راسك لرجليك','لازم نشوفج كلج، من راسج لرجليج'):w('لازم نشوف راسك وإيديك الثنين','لازم نشوف راسج وإيديج الثنين');card(`<h2>${two?'ارجعوا ليورا وارفعوا إيديكم':up}</h2><p id="msg">${see}</p>`,[['رجوع',toMenu]]);say('back',up);
     const fit=b=>!!b&&(!legs||b.vis.lk&&b.vis.rk),hi=b=>b.vis.head&&b.j.lw[1]<.3&&b.j.rw[1]<.3&&b.vis.lw&&b.vis.rw;
-    while(live()&&good<8){await sleep(120);const B=two?cam.bodies:[cam.body],n=B.filter(Boolean).length,ok=B.every(fit);good=ok&&B.every(hi)?good+1:0;$('#msg').textContent=good?two?'ممتاز! ابقوا هيچ':w('ممتاز! ابقى هيچ','ممتاز! ابقي هيچ'):two&&n<2?see:n&&!ok?w('بعد شوية ليورا، حتى تبين رجليك','بعد شوية ليورا، حتى تبين رجليج'):n?w('ارفع إيديك الثنين فوق','ارفعي إيديج الثنين فوق'):see}}
-  if(!live())return;play.classList.remove('setup');camBox.classList.remove('wide');
+    while(live()&&good<8){await sleep(120);const B=two?cam.bodies:[cam.body],n=B.filter(Boolean).length,ok=B.every(fit);good=ok&&B.every(hi)?good+1:0;tell(good?two?'ممتاز! ابقوا هيچ':w('ممتاز! ابقى هيچ','ممتاز! ابقي هيچ'):two&&n<2?see:n&&!ok?w('بعد شوية ليورا، حتى تبين رجليك','بعد شوية ليورا، حتى تبين رجليج'):n?w('ارفع إيديك الثنين فوق','ارفعي إيديج الثنين فوق'):see)}}
+  if(!live())return;tell('');play.classList.remove('setup');camBox.classList.remove('wide');
   if(kind=='draw'){sfx.go();return begin()}
   intro(live)}
 
@@ -262,7 +301,7 @@ function grownFrame(g,W,H,dt,on,now){
   split.half=null;if(on&&S.pl.every(p=>p.game.done))finish()}
 function frame(now){
   requestAnimationFrame(frame);const real=(now-prev)/1000,dt=Math.min(.05,real);prev=now;
-  if(S.screen=='home'||S.screen=='menu')return;
+  if(S.screen=='home'||S.screen=='menu'||S.screen=='pair')return;if(S.screen=='cast'){if(cam.stream){cam.update(now);link.push(cam)}return}
   const[W,H]=fit(stage),g=stage.getContext('2d');if(!W)return;g.clearRect(0,0,W,H);
   const camOn=S.mode=='camera',body=camOn?cam.update(now):null,p=S.ptr,q=S.game,on=S.screen=='play',k=S.kind;
   const pts=camOn?(k=='draw'?[cam.pen&&{...cam.pen},null]:body?['l','r'].map(s=>body.vis[s+'w']?reach(body.j[s+'i']):null):[null,null]):[null,null];
@@ -286,5 +325,5 @@ function frame(now){
   if(S.screen=='end')airButtons(pts,dt);
   if(S.screen=='end'||on&&k=='draw'&&pts[0]?.over)showHands(pts);else hands.forEach(h=>h.hidden=true)}
 requestAnimationFrame(frame);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!play.hidden&&S.mode=='camera')toMenu()});
-window.__S=S;window.__cam=cam;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!play.hidden&&S.mode=='camera'&&S.screen!='pair')toMenu()});
+window.__S=S;window.__link=link;window.__cam=cam;

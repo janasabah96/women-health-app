@@ -15,13 +15,13 @@ export function rig(o,X=0,Z=0,away=false){
   const f=away?-1:1,hop=o.hop||0,H=V(o.hx||0,(o.h??HIP)+hop,o.hz||0),L=o.lean||0,S=o.side||0,w=o.twist||0,u=V(Math.sin(S)*Math.cos(L),Math.cos(S)*Math.cos(L),Math.sin(L)),C=H.clone().addScaledVector(u,TOR),r=V(Math.cos(w)*Math.cos(S),-Math.sin(S)*Math.cos(L),-Math.sin(w)),J={};
   J.head=C.clone().addScaledVector(u,.25).add(V(0,L*.03,.03));if(o.nod)J.head.y-=o.nod*.08;
   const hw=(o.htwist||0),hr=V(Math.cos(hw),0,-Math.sin(hw));
-  for(const s of'lr'){const d=s=='l'?-1:1,a=o.arms?.[s]||[.1,-.5,.05],q=o.feet?.[s]||[.11,0,0],s0=J[s+'s']=C.clone().addScaledVector(r,d*.185);
+  for(const s of'lr'){const d=s=='l'?-1:1,a=o.arms?.[s]||[.075,-.49,.09],q=o.feet?.[s]||[.11,0,0],s0=J[s+'s']=C.clone().addScaledVector(r,d*.185);
     const e=V(d*Math.cos(w)*a[0]+Math.sin(w)*a[2],a[1],a[2]*Math.cos(w)-d*a[0]*Math.sin(w)),l=e.length();if(l>.535)e.multiplyScalar(.535/l);const W=J[s+'w']=s0.clone().add(e),pe=o.el?.[s]||o.el?.b||[.45,-1,-.35];
     J[s+'e']=bend(s0,W,.285,.262,V(d*pe[0],pe[1],pe[2]));const di=W.clone().sub(J[s+'e']).normalize();J[s+'i']=W.clone().addScaledVector(di,.1);
     const h=J[s+'h']=H.clone().addScaledVector(hr,d*.1),A=J[s+'a']=V(d*q[0],.085+q[1]+hop,q[2]),pk=o.kn?.[s]||[.22,0,1];J[s+'k']=bend(h,A,.43,.42,V(d*pk[0],pk[1],pk[2]))}
   for(const k in J){const v=J[k];v.x=v.x*(o.k||1)+X;v.y*=o.k||1;v.z=v.z*f*(o.k||1)+Z}
   return J}
-export const mixSpec=(a,b,t)=>{const o={},n=k=>k=='h'?HIP:0,A={l:[.1,-.5,.05],r:[.1,-.5,.05]},F={l:[.11,0,0],r:[.11,0,0]},E={l:[.45,-1,-.35],r:[.45,-1,-.35]},K={l:[.22,0,1],r:[.22,0,1]},g=(x,k,d,s)=>x[k]?.[s]||x[k]?.b||d[s];for(const k of['h','hx','hz','lean','side','twist','htwist','hop','nod'])o[k]=mix(a[k]??n(k),b[k]??n(k),t);for(const[k,d]of[['arms',A],['feet',F],['el',E],['kn',K]]){o[k]={};for(const s of'lr'){const x=g(a,k,d,s),y=g(b,k,d,s);o[k][s]=x.map((v,i)=>mix(v,y[i],t))}}return o};
+export const mixSpec=(a,b,t)=>{const o={},n=k=>k=='h'?HIP:0,A={l:[.075,-.49,.09],r:[.075,-.49,.09]},F={l:[.11,0,0],r:[.11,0,0]},E={l:[.45,-1,-.35],r:[.45,-1,-.35]},K={l:[.22,0,1],r:[.22,0,1]},g=(x,k,d,s)=>x[k]?.[s]||x[k]?.b||d[s];for(const k of['h','hx','hz','lean','side','twist','htwist','hop','nod'])o[k]=mix(a[k]??n(k),b[k]??n(k),t);for(const[k,d]of[['arms',A],['feet',F],['el',E],['kn',K]]){o[k]={};for(const s of'lr'){const x=g(a,k,d,s),y=g(b,k,d,s);o[k][s]=x.map((v,i)=>mix(v,y[i],t))}}return o};
 // The size of a friend: 4 to 7, 8 to 12, or grown up. Grown-up poses are scaled down for children.
 export const tall=who=>/3$/.test(who)||/^foe/.test(who)?1:/2$/.test(who)?BIG/TALL:SHY/TALL;
 /* A real person in metres. Uses the 3D joints when the tracker gives them, else the flat ones. */

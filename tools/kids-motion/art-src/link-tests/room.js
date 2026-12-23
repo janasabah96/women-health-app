@@ -1,0 +1,6 @@
+// a stand-in for the artifact room, for two pages of one browser
+window.claude={use:async n=>{if(n!='room')return null;const ch=new BroadcastChannel('room'),me='p'+Math.random().toString(36).slice(2),P=new Map,L=new Set;let mine={},dirty=false;
+const list=()=>[...P].map(([peer,q])=>({peer,by:null,isMe:q.isMe??true,sameTab:peer==me,kind:'viewer',guest:false,presence:q.d,updatedAt:q.t}));P.set(me,{d:mine,t:Date.now()});let pend=false;const fire=()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;for(const f of L)f({peers:list(),joined:[],left:[],updated:[]})},16)};
+ch.onmessage=e=>{const m=e.data;if(m.bye)P.delete(m.peer);else P.set(m.peer,{d:m.d,t:Date.now(),isMe:m.isMe});if(m.hi)ch.postMessage({peer:me,d:mine});fire()};ch.postMessage({peer:me,d:mine,hi:1});
+setInterval(()=>{if(dirty){dirty=false;const s=JSON.stringify(mine);window.__max=Math.max(window.__max||0,s.length);setTimeout(()=>ch.postMessage({peer:me,d:JSON.parse(s)}),40+Math.random()*50)}},33);addEventListener('pagehide',()=>ch.postMessage({peer:me,bye:1}));
+return{presence:async o=>{mine={...mine};for(const k in o)o[k]===null?delete mine[k]:mine[k]=o[k];if(JSON.stringify(mine).length>4096)throw Error('too big');P.set(me,{d:mine,t:Date.now()});dirty=true;fire()},onPeers:f=>{L.add(f);fire();return()=>L.delete(f)}}}};

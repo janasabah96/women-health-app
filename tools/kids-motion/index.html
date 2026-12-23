@@ -19,6 +19,7 @@
       <button data-level="easy">4 إلى 7</button><button data-level="hard">8 إلى 12</button><button data-level="adult">فوق 12</button></div>
     <div class="seg" role="group" aria-label="اللعب"><span>اللعب</span><button data-duo="no">لوحدي</button><button data-duo="yes">لعب مزدوج</button></div>
     <div class="seg" id="second" role="group" aria-label="اللاعب الثاني" hidden><span>الثاني</span><button data-second="child">طفل</button><button data-second="adult">كبير</button></div>
+    <button id="tv">لعب على الشاشة</button>
     <button class="big" id="start" disabled>يلا نلعب</button>
   </div>
 </main>
@@ -27,9 +28,10 @@
   <aside>
     <span class="fig" id="buddy"><img alt=""><img class="arm" alt=""></span>
     <h2 id="hey"></h2>
-    <div class="seg" role="group" aria-label="طريقة اللعب"><button data-mode="camera">بالكاميرا</button><button data-mode="mouse">بالماوس أو اللمس</button></div>
+    <div class="seg" id="modes" role="group" aria-label="طريقة اللعب"><button data-mode="camera">بالكاميرا</button><button data-mode="mouse">بالماوس أو اللمس</button></div>
     <div class="seg" id="kilo" role="group" aria-label="الوزن" hidden><span>الوزن</span><button data-kg="-1" aria-label="أقل">−</button><b><span id="kg">70</span> كغم</b><button data-kg="1" aria-label="أكثر">+</button></div>
     <p id="how"></p>
+    <button class="plain" id="unlink" hidden>افصل الموبايل عن الشاشة</button>
     <button class="plain" id="back">غيّر اللاعب</button>
   </aside>
   <div class="games">
@@ -60,6 +62,8 @@
   <div id="cam" hidden><video id="video" playsinline muted></video><canvas id="bones"></canvas></div>
   <div class="hand" id="hand0" hidden></div><div class="hand" id="hand1" hidden></div>
 </section>
+
+<div id="linked" role="status" hidden></div>
 
 <script type="module" src="js/main.js"></script>
 </body></html>

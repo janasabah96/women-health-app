@@ -1,24 +1,26 @@
-# Cuts one recording into the 21 lines and lifts the pitch, the way cartoon voices are made. cut.py who factor
-import subprocess,re,sys,numpy as np
-who,k=sys.argv[1],float(sys.argv[2]);q=float(sys.argv[3]) if len(sys.argv)>3 else k
-N='hello menu pen back colour goal basket fruit penalty penalty2 boxing boxing2 run run2 dance dance2 ninja ninja2 well picture cool'.split()
-R=44100
-def pcm(f,af='anull'):return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-af',af,'-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True,check=True).stdout,'f4')
-def f0(x):
-    out=[]
-    for i in range(0,len(x)-2048,1024):
-        w=x[i:i+2048]*np.hanning(2048)
-        if np.sqrt((w*w).mean())<.02:continue
-        a=np.fft.irfft(abs(np.fft.rfft(w,8192))**2);lo,hi=R//600,R//80;j=lo+a[lo:hi].argmax()
-        if a[j]>.45*a[0]:out.append(R/j)
-    return np.percentile(out,[10,50,90]).round() if out else None
-src=f'voice/{who}.mp3';x=pcm(src)
-e=subprocess.run(['ffmpeg','-hide_banner','-i',src,'-af','silencedetect=n=-38dB:d=0.35','-f','null','-'],capture_output=True,text=True).stderr
-S=[(float(a),float(b)) for a,b in re.findall(r'silence_end: ([\d.]+) \| silence_duration: ([\d.]+)',e)]
-S=[(a-b,a) for a,b in S if a<len(x)/R-.15 and a-b>.05]
-S=sorted(sorted(S,key=lambda s:s[0]-s[1])[:20]);print('shortest gap kept',round(min(b-a for a,b in S),2),'raw f0',f0(x))
-t=[0]+[b for a,b in S];u=[a for a,b in S]+[len(x)/R]
-for n,a,b in zip(N,t,u):
-    a=max(0,a-.06);b=min(len(x)/R,b+.12);af=f'atrim={a}:{b},asetpts=PTS-STARTPTS,rubberband=pitch={k/q}:formant=preserved:pitchq=quality,rubberband=pitch={q}:formant=shifted:pitchq=quality,silenceremove=start_periods=1:start_threshold=-45dB,loudnorm=I=-15:TP=-1.5:LRA=7,afade=t=in:d=0.01'
-    subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-af',af,'-ac','1','-ar','44100','-b:a','64k',f'site/snd/{who}-{n}.mp3'],check=True)
-    y=pcm(f'site/snd/{who}-{n}.mp3');print(n,round(len(y)/R,2),'s peak',round(float(abs(y).max()),2),f0(y))
+# Cuts the recordings into lines. Natural pitch for Jana and the grown Anas; the boy is only a little lighter (no "cartoon" effect).
+import subprocess,re
+R=44100;N='hello menu pen back colour goal basket fruit penalty penalty2 boxing boxing2 run run2 dance dance2 ninja ninja2 well picture cool'.split()
+C='go spine knees arms deeper slow rest done'.split()
+W={'anas':[(0,.64),(.88,2),(2.08,3.2),(3.28,4.4),(4.44,5.52),(5.6,6.72),(6.96,7.52),(7.64,9.56)],'jana':[(0,.72),(.8,2.24),(2.32,3.52),(3.6,4.8),(4.84,5.92),(6,7.28),(7.36,8.16),(8.28,10.18)]}
+def dur(f):return float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout)
+def gaps(f,db,d):
+    e=subprocess.run(['ffmpeg','-hide_banner','-i',f,'-af',f'silencedetect=n={db}dB:d={d}','-f','null','-'],capture_output=True,text=True).stderr
+    return [(float(a)-float(b),float(a)) for a,b in re.findall(r'silence_end: ([\d.]+) \| silence_duration: ([\d.]+)',e)]
+def cut(f,a,b,out,shift=None):
+    sh=f'rubberband=pitch={shift}:formant=preserved:pitchq=quality,' if shift else ''
+    # a gentle warmth, even loudness, soft ends; nothing that changes who is speaking
+    af=f'atrim={a}:{b},asetpts=PTS-STARTPTS,{sh}silenceremove=start_periods=1:start_threshold=-48dB,highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=9,afade=t=in:d=0.012,areverse,afade=t=in:d=0.05,areverse'
+    subprocess.run(['ffmpeg','-v','error','-y','-i',f,'-af',af,'-ac','1','-ar',str(R),'-b:a','96k',f'site/snd/{out}.mp3'],check=True)
+for who in('anas','jana'):
+    f=f'voice/{who}.mp3';L=dur(f);S=[g for g in gaps(f,-38,.35) if g[1]<L-.15 and g[0]>.05];S=sorted(sorted(S,key=lambda s:s[0]-s[1])[:20])
+    t=[0]+[b for a,b in S];u=[a for a,b in S]+[L]
+    for n,a,b in zip(N,t,u):
+        a=max(0,a-.06);b=min(L,b+.14)
+        if who=='anas':cut(f,a,b,f'anas-{n}',1.14);cut(f,a,b,f'anas3-{n}')
+        else:cut(f,a,b,f'jana-{n}')
+    f=f'voice/{who}-coach.mp3';L=dur(f);Q=gaps(f,-34,.05);w=W[who];ed=[0]
+    for i in range(len(w)-1):                            # the quietest place between two lines
+        x,y=w[i][1],w[i+1][0];c=[g for g in Q if g[1]>x-.16 and g[0]<y+.16];g=max(c,key=lambda g:g[1]-g[0]) if c else None;ed.append((g[0]+g[1])/2 if g else (x+y)/2);print(who,C[i],'gap' if g else 'NO GAP',round(ed[-1],2),(x,y))
+    ed.append(L)
+    for i,n in enumerate(C):cut(f,ed[i],ed[i+1],f"{who}{'3' if who=='anas' else ''}-{n}")

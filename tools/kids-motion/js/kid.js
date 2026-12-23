@@ -1,10 +1,10 @@
 // A 3D child whose joints can be placed anywhere, so it can copy the player's body.
-import{T,mat,paint,ink,picture}from'./world.js';
+import{T,mat,paint,ink,picture,clamp}from'./world.js';
 const UP=new T.Vector3(0,1,0),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export const SW=.36;                        // shoulder width in metres
 export const LOOK={
   anas:{shirt:'#ee7a2c',dark:'#c65c17',shorts:'#36405f',hair:'#46322a',skin:'#efb27c',name:'أنس',glove:'#ffd45a',plain:true},
-  jana:{shirt:'#9a72b8',dark:'#7a549a',shorts:'#36405f',hair:'#46322a',skin:'#f0b682',name:'جنى',glove:'#8fd6dc',long:true,girl:true,plain:true},
+  jana:{shirt:'#a57fc4',dark:'#7a549a',shorts:'#5d4d78',dress:true,shoe:'#ecc3d0',hair:'#46322a',skin:'#f0b682',name:'جنى',glove:'#8fd6dc',long:true,girl:true,plain:true},
   rival:{shirt:'#4a86cf',dark:'#2f66ab',shorts:'#f3ead8',hair:'#33241f',skin:'#dc9c68',name:'',glove:'#dc9c68',no:'10'},
   keeper:{shirt:'#4f9f6b',dark:'#357a4e',shorts:'#36405f',hair:'#33241f',skin:'#dc9c68',name:'',glove:'#e8604f',no:'1',long:true},
   coach:{shirt:'#4aa7a3',dark:'#2f807e',shorts:'#36405f',hair:'#33241f',skin:'#e0a572',name:'',glove:'#e0a572',no:'★',long:true}};
@@ -31,24 +31,51 @@ export class Kid{
   constructor(scene,look,back=true,hands=look!='rival'&&look!='coach',line=.007){
     const L=LOOK[look],g=this.g=new T.Group();scene.add(g);this.back=back;this.L=L;
     const add=(geo,m)=>{const o=new T.Mesh(geo,m);o.castShadow=true;g.add(o);return o};
-    const skin=mat(L.skin,{roughness:.55}),shirt=mat(L.shirt,{roughness:.5}),shorts=L.plain?L.shorts=='#2c2a33'?mat(L.shorts):mat('#fff',{map:this.cloth(2,L)}):mat(L.shorts),sock=mat('#fff'),shoe=mat('#f3ead8'),sole=mat('#d9cdb8');
+    const skin=mat(L.skin,{roughness:.55}),shirt=mat(L.shirt,{roughness:.5}),shorts=L.plain?L.shorts=='#2c2a33'||L.dress?mat(L.shorts):mat('#fff',{map:this.cloth(2,L)}):mat(L.shorts),sock=mat('#fff'),shoe=mat(L.shoe||'#f3ead8'),sole=mat('#d9cdb8');
     const tube=(a,b,m)=>add(new T.CylinderGeometry(b,a,1,18),m),ball=(r,m)=>add(new T.SphereGeometry(r,18,14),m);
-    const cloth=mat(L.shirt),dark=mat(L.dark),prof=[[0,-.09],[.2,-.085],[.207,-.06],[.192,.2],[.176,.5],[.182,.8],[.176,.91],[.125,.99],[.06,1.03],[.05,1.04]].map(p=>new T.Vector2(...p));
+    const cloth=mat(L.shirt),dark=mat(L.dark),prof=(L.dress?[[0,.02],[.14,.03],[.143,.2],[.138,.34],[.152,.55],[.168,.74],[.163,.84],[.142,.91],[.1,.965],[.06,1.01],[.048,1.03]]:[[0,-.09],[.2,-.085],[.205,-.06],[.187,.2],[.17,.45],[.176,.7],[.17,.83],[.148,.905],[.105,.965],[.062,1.01],[.05,1.03]]).map(p=>new T.Vector2(...p));
     this.body=add(new T.LatheGeometry(prof,32,Math.PI),mat('#fff',{map:this.jersey(L,back)}));
-    this.hip=add(new T.SphereGeometry(.165,22,14),shorts);this.neck=tube(.046,.042,skin);
+    const under=L.dress?mat('#a17bb2'):shorts;this.hip=add(new T.SphereGeometry(.165,22,14),under);this.neck=tube(.046,.042,skin);
     this.parts={};
+    if(L.dress)this.gown(L);
+    // sleeves and shoulders are slim, so relaxed arms hang from the shoulder instead of standing next to the neck
+    const lg=L.long,dr=L.dress,sl=lg?dr?.046:.054:.066,le=dr?.86:1;
     for(const s of'lr'){this.parts[s]={
-      sl:tube(L.long?.056:.078,.078,shirt),up:tube(L.long?.056:.04,L.long?.062:.045,L.long?shirt:skin),fo:tube(L.long?.054:.031,L.long?.06:.04,L.long?shirt:skin),cu:tube(.036,.042,L.long?dark:skin),sh:ball(.078,shirt),el:ball(L.long?.06:.041,L.long?shirt:skin),hand:this.glove(L,s,hands,skin),
-      sho:tube(.074,.09,shorts),th:tube(.068,.086,L.long||L.pants?shorts:skin),kn:ball(.066,L.long||L.pants?shorts:skin),ca:tube(.06,.066,L.long||L.pants?shorts:skin),so:L.pants?tube(.07,.068,shorts):tube(.045,.052,sock),foot:this.shoe(shoe,sole)}}
+      sl:tube(lg?sl:.072,sl+.002,shirt),up:tube(lg?sl*.94:.037,lg?sl:.044,lg?shirt:skin),fo:tube(lg?dr?.056:.048:.028,lg?sl*.94:.037,lg?shirt:skin),cu:tube(.034,.039,lg?dark:skin),sh:ball(sl+.002,shirt),el:ball(lg?sl*.95:.037,lg?shirt:skin),hand:this.glove(L,s,hands,skin),
+      sho:tube(.074*le,.088*le,under),th:tube(.062*le,.086*le,shorts),kn:ball(.061*le,shorts),ca:tube((dr?.046:.055),.061*le,shorts),so:tube(dr?.048:.064,dr?.05:.061,shorts),foot:this.shoe(shoe,sole)}}
     ink(g,line);this.head=this.face(HEAD[look][back?1:0]);if(L.adult)this.head.scale.setScalar(.88);g.add(this.head)}
   // cloth with its painted folds: 0 orange, 1 purple, 2 navy trousers
   cloth(n,L){const t=paint(256,256,g=>{g.fillStyle=[L.shirt,L.shirt,L.shorts][n];g.fillRect(0,0,256,256)});picture('cloth.webp',p=>{const g=t.image.getContext('2d');g.drawImage(p,n*256,0,256,256,0,0,256,256);t.needsUpdate=true});return t}
-  jersey(L,back){if(L.plain&&L.shorts!='#2c2a33')return this.cloth(L.girl?1:0,L);if(L.plain)return paint(256,256,(g,w,h)=>{g.fillStyle=L.shirt;g.fillRect(0,0,w,h);g.strokeStyle=L.dark;g.lineCap='round';g.lineWidth=5;for(const x of[.3,.7]){g.beginPath();g.moveTo(w*x,h*.55);g.quadraticCurveTo(w*x+8,h*.7,w*.5,h*.86);g.stroke()}g.lineWidth=14;g.beginPath();g.moveTo(0,h*.9);g.lineTo(w,h*.9);g.stroke()});return paint(512,256,(g,w,h)=>{
+  // a girl's dress: painted lilac cloth with small flowers, a cream collar with a bow, a belt and a skirt that moves with the legs
+  flowers(L){const t=paint(512,512,g=>{g.fillStyle=L.shirt;g.fillRect(0,0,512,512)});picture('cloth.webp',p=>{const g=t.image.getContext('2d');for(const x of[0,256])for(const y of[0,256])g.drawImage(p,256,0,256,256,x,y,256,256);g.globalAlpha=.5;g.fillStyle='#b793d6';g.fillRect(0,0,512,512);g.globalAlpha=1;
+      [[60,70],[190,150],[320,60],[450,140],[110,290],[250,340],[390,280],[60,430],[330,450],[470,410],[200,480]].forEach(([x,y],i)=>{g.save();g.translate(x,y);g.rotate(i);g.fillStyle='#fbefe6';for(let k=0;k<5;k++){g.rotate(Math.PI*.4);g.beginPath();g.ellipse(0,-10,6.5,9,0,0,7);g.fill()}g.fillStyle='#f0b64e';g.beginPath();g.arc(0,0,5,0,7);g.fill();g.restore()});t.needsUpdate=true});t.wrapS=t.wrapT=T.RepeatWrapping;return t}
+  gown(L){
+    const cream=mat('#fbf1e4',{side:T.DoubleSide}),belt=mat(L.dark),pin=mat('#fbf1e4'),lathe=(p,m)=>{const o=new T.Mesh(new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),32,Math.PI),m);o.castShadow=true;this.body.add(o);return o};
+    lathe([[.158,.885],[.15,.915],[.108,.972],[.064,1.02]],cream);lathe([[.143,.2],[.15,.215],[.149,.29],[.14,.305]],belt);
+    // the bow: at the collar in front, on the belt behind
+    const put=(y,z,k,m)=>{for(const d of[-1,1]){const o=new T.Mesh(new T.SphereGeometry(.03,14,10),m);o.scale.set(1.15*k,1.5*k,.5*k);o.position.set(d*.032*k,y,z);o.rotation.z=d*.35;this.body.add(o)}const c=new T.Mesh(new T.SphereGeometry(.014*k,10,8),m);c.scale.y=1.8;c.position.set(0,y,z+Math.sign(z)*.012);this.body.add(c)};const f=this.back?-1:1;put(.9,.158*f,.8,belt);put(.25,-.165*f,1.6,belt);
+    const t=this.flowers(L);t.repeat.set(3,1);const n=this.SG=30,m=this.SR=7,G=new T.BufferGeometry(),uv=[],ix=[];for(let i=0;i<=m;i++)for(let j=0;j<=n;j++)uv.push(j/n,1-i/m);for(let i=0;i<m;i++)for(let j=0;j<n;j++){const a=i*(n+1)+j,b=a+n+1;ix.push(a,b,a+1,b,b+1,a+1)}
+    G.setAttribute('position',new T.BufferAttribute(new Float32Array((m+1)*(n+1)*3),3));G.setAttribute('normal',new T.BufferAttribute(new Float32Array((m+1)*(n+1)*3),3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(ix);
+    const q=this.skirt=new T.Mesh(G,mat('#fff',{map:t,side:T.DoubleSide}));q.castShadow=true;q.frustumCulled=false;this.g.add(q)}
+  // The skirt hangs from the waist and goes round both thighs, wherever they are.
+  drape(J,h,x,y,z,k){
+    const n=this.SG,m=this.SR,P=this.skirt.geometry.attributes.position,N=this.skirt.geometry.attributes.normal,top=h.clone().addScaledVector(y,.13*k),leg=(s,f)=>J[s+'h'].clone().lerp(J[s+'k'],f),a=V(),v=V(),u=V(),up={},low={};
+    // cloth lies on top of a lifted thigh
+    for(const s of'lr'){const e=J[s+'k'].clone().sub(J[s+'h']);low[s]=e;up[s]=.12*k*(1-Math.min(1,Math.abs(e.y)/(e.length()||1)))}
+    const out=(o,e,rad)=>{const q=clamp(a.copy(v).sub(o).dot(e)/(e.lengthSq()||1),0,1);a.copy(v).sub(o).addScaledVector(e,-q);const n=a.length();if(n<rad){if(n<.01)a.copy(y);a.y=Math.abs(a.y)*.5+a.y*.5;a.normalize();v.copy(o).addScaledVector(e,q).addScaledVector(a,rad)}},none=V();
+    const sway=this.sway??={p:h.clone(),v:V()};a.copy(h).sub(sway.p);sway.p.copy(h);if(a.length()>.4)a.set(0,0,0);sway.v.multiplyScalar(.82).addScaledVector(a,-.9);if(sway.v.length()>.1)sway.v.setLength(.1);
+    for(let i=0;i<=m;i++){const t=i/m,f=Math.max(0,t*1.1-.16),l=leg('l',f),r=leg('r',f),c=l.clone().add(r).multiplyScalar(.5),hang=h.y+.13*k-t*.5*k,R=(.142+.105*Math.min(1,t*1.9)**.8*(1-t*.25)+t*.05)*k;if(t<.16)c.lerp(top,1-t/.16);
+      for(let j=0;j<=n;j++){const o=j/n*Math.PI*2+Math.PI,sx=Math.sin(o),cz=Math.cos(o),fold=1+Math.cos(o*9)*.035*t;u.copy(x).multiplyScalar(sx).addScaledVector(z,cz*.86);u.y=0;
+        const w=1/(1+Math.exp(-sx*4)),ly=(r.y+up.r*Math.min(1,f*4))*w+(l.y+up.l*Math.min(1,f*4))*(1-w),reach=Math.max(0,l.x*u.x+l.z*u.z-c.x*u.x-c.z*u.z,r.x*u.x+r.z*u.z-c.x*u.x-c.z*u.z);
+        v.copy(c).addScaledVector(u,(Math.max(R,reach+.095*k)*fold));if(t<.16)v.addScaledVector(y,0);v.y=t<.16?c.y+0:Math.max(ly+cz*.02,Math.min(J.la.y,J.ra.y))*.75+Math.min(ly,hang)*.25;if(i==0){v.copy(top).addScaledVector(x,sx*.142*k).addScaledVector(z,cz*.142*.8*k)}if(i){out(h,none,.158*k);out(J.lh,low.l,.094*k);out(J.rh,low.r,.094*k)}v.addScaledVector(sway.v,t*t);P.setXYZ(i*(n+1)+j,v.x,v.y,v.z)}}
+    P.needsUpdate=true;this.skirt.geometry.computeVertexNormals();for(let i=0;i<=m;i++){const p=i*(n+1),q=p+n;a.set(N.getX(p)+N.getX(q),N.getY(p)+N.getY(q),N.getZ(p)+N.getZ(q)).normalize();N.setXYZ(p,a.x,a.y,a.z);N.setXYZ(q,a.x,a.y,a.z)}N.needsUpdate=true}
+  jersey(L,back){if(L.dress){const t=this.flowers(L);t.repeat.set(2,1);return t}if(L.plain&&L.shorts!='#2c2a33')return this.cloth(L.girl?1:0,L);if(L.plain)return paint(256,256,(g,w,h)=>{g.fillStyle=L.shirt;g.fillRect(0,0,w,h);g.strokeStyle=L.dark;g.lineCap='round';g.lineWidth=5;for(const x of[.3,.7]){g.beginPath();g.moveTo(w*x,h*.55);g.quadraticCurveTo(w*x+8,h*.7,w*.5,h*.86);g.stroke()}g.lineWidth=14;g.beginPath();g.moveTo(0,h*.9);g.lineTo(w,h*.9);g.stroke()});return paint(512,256,(g,w,h)=>{
     g.fillStyle=L.shirt;g.fillRect(0,0,w,h);g.strokeStyle=L.dark;g.lineCap='round';g.lineWidth=5;for(const x of[.31,.69,.08,.92]){g.beginPath();g.moveTo(w*x,h*.62);g.quadraticCurveTo(w*x+7,h*.76,w*x+(x<.5?16:-16),h*.88);g.stroke()}
     g.fillStyle='#fff6e2';g.textAlign='center';g.font='400 100px Lalezar,Tahoma';g.translate(w/2,back?176:160);g.scale(1.5,1);g.fillText(L.no||'1',0,0)})}
   glove(L,s,big,skin){
     const g=new T.Group(),m=big?mat(L.glove,{roughness:.6}):skin,k=big?1.35:.8,d=s=='l'?1:-1,put=(geo,x,y,z,rz=0,mm=m)=>{const o=new T.Mesh(geo,mm);o.position.set(x*k,y*k,z*k);o.rotation.z=rz;o.scale.multiplyScalar(k);o.castShadow=true;g.add(o);return o};
     const p=put(new T.SphereGeometry(.052,16,12),0,.045,0);p.scale.set(.95*k,1.1*k,.5*k);
+    if(!big){[-.03,-.0105,.0105,.03].forEach((x,i)=>{const o=put(new T.CapsuleGeometry(.0128,[.026,.036,.034,.024][i],4,8),x,.096,.012);o.rotation.x=.42});put(new T.CapsuleGeometry(.0135,.03,4,8),d*.047,.062,.02,-d*.42);this.g.add(g);return g}
     [-.033,-.011,.011,.033].forEach((x,i)=>put(new T.CapsuleGeometry(.0125,[.036,.05,.05,.036][i],4,8),x*1.15,.115+[0,.008,.008,0][i],0,-x*5));
     put(new T.CapsuleGeometry(.014,.034,4,8),d*.058,.06,0,-d*.8);if(big)put(new T.CylinderGeometry(.036,.036,.045,16),0,-.02,0,0,mat('#1d2a3a'));
     this.g.add(g);return g}
@@ -64,12 +91,13 @@ export class Kid{
     const c=J.ls.clone().add(J.rs).multiplyScalar(.5),h=J.lh.clone().add(J.rh).multiplyScalar(.5),d=c.clone().sub(h),l=d.length()||.01,B=this.body;
     const top=c.clone().addScaledVector(d.normalize(),.045);B.position.copy(h);B.scale.set(1,l+.045,.8);
     const x=J.rs.clone().sub(J.ls);x.addScaledVector(d,-x.dot(d)).normalize();if(x.lengthSq()<.1)x.set(1,0,0);const z=x.clone().cross(d);
-    B.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,d,z));this.hip.position.copy(h).addScaledVector(d,-.01);this.hip.quaternion.copy(B.quaternion);this.hip.scale.set(1,.62,.72);
+    B.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,d,z));this.hip.position.copy(h).addScaledVector(d,-.01);this.hip.quaternion.copy(B.quaternion);this.hip.scale.set(1,.62,.72);if(this.skirt)this.hip.scale.multiplyScalar(.86);
     this.span(this.neck,top,J.head,-.05,.7);
     const tilt=J.head.clone().sub(top),r=-Math.atan2(tilt.x,Math.max(.05,tilt.y))*.6;this.head.rotation.z=r;this.head.position.copy(J.head);this.head.position.x+=Math.sin(-r)*-.18;this.head.position.y-=.175;
-    const ft=this.back?-1:1;
-    for(const s of'lr'){const p=this.parts[s],S=J[s+'s'],E=J[s+'e'],W=J[s+'w'],H=J[s+'h'],K=J[s+'k'],A=J[s+'a'];
-      p.sh.position.copy(S);p.el.position.copy(E);this.span(p.sl,E,S,.45,1);this.span(p.up,E,S);this.span(p.fo,W,E,this.L.long?.12:0);this.span(p.cu,W,E,0,.16);
+    const ft=this.back?-1:1,k=clamp(l/.52,.6,1.1),tm=this.tm=(this.tm||Math.random()*9)+dt,br=Math.sin(tm*1.9);B.scale.x=1+br*.008;B.scale.z=.8+br*.014;this.head.position.y+=br*.003;
+    if(this.skirt)this.drape(J,h,x,d,z,k);
+    for(const s of'lr'){const p=this.parts[s],S=J[s+'s'].clone(),q0=J[s+'e'].clone().sub(S).normalize().dot(d),lift=clamp(q0*.8+.35,0,1);S.addScaledVector(d,-(.062-.05*lift)*k).addScaledVector(x,(s=='l'?1:-1)*(this.L.dress?.04:.026)*k);const E=J[s+'e'].clone().addScaledVector(S,.45).addScaledVector(J[s+'s'],-.45),W=J[s+'w'],H=J[s+'h'],K=J[s+'k'],A=J[s+'a'];
+      p.sh.position.copy(S);p.el.position.copy(E);this.span(p.sl,E,S,.45,1);this.span(p.up,E,S);this.span(p.fo,W,E,this.L.long?.1:0);this.span(p.cu,W,E,0,.13);
       p.hand.position.copy(W);const u=J[s+'i'].clone().sub(W);if(u.lengthSq()<1e-5)u.set(0,1,0);p.hand.quaternion.setFromUnitVectors(UP,u.normalize());
       this.span(p.sho,K,H,.42,1.04);this.span(p.th,K,H);p.kn.position.copy(K);this.span(p.ca,A,K);this.span(p.so,A,K,0,this.L.pants?.3:.55);
       p.foot.position.set(A.x,A.y-.035,A.z+ft*.045);p.foot.rotation.y=(s=='l'?-1:1)*ft*.18}}

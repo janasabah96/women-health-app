@@ -76,7 +76,7 @@ export class Counter{
   constructor(id,girl){this.id=id;this.m=MOVES[id];this.girl=girl;this.st={};this.p=0;this.top=0;this.n=0;this.clean=0;this.t=0;this.wrong={};this.dirty=false}
   // returns {rep, clean, say, kind}
   step(b,dt,slow){
-    this.t+=dt;this.p+=((this.m.go(b,this.st)||0)-this.p)*Math.min(1,dt*22);const p=this.p,out={};
+    this.t+=dt;this.p+=((this.m.go(b,this.st)||0)-this.p)*Math.min(1,dt*(this.id=='twist'?11:22));const p=this.p,out={};
     this.m.bad.forEach(([f,him,her],i)=>{const on=f(b,p,this.st)&&(this.up||p>.25||/^(row|triceps|pull|crunch|rise|jack)$/.test(this.id));const w=this.wrong[i]=on?(this.wrong[i]||0)+dt:0;if(w>.28){this.dirty=true;if(!this.told||this.t-this.told>2.6){this.told=this.t;out.say=this.girl?her:him;out.kind='bad'}}});
     if(!this.up){this.top=Math.max(this.top,p);if(p>.76){this.up=true;const fast=this.at!=null&&this.t-this.at<(slow?.9:.24);this.fast=fast}else if(p<.22&&this.top>.42){if(!out.say)out.say=this.m.shallow[this.girl?1:0],out.kind='bad';this.told=this.t;this.top=0;this.dirty=false}else if(p<.12)this.top=0}
     else if(p<.32){this.up=false;this.top=0;const q=this.t-(this.at??-9);this.at=this.t;if(q>.2){this.n++;out.rep=true;out.clean=!this.dirty;if(out.clean)this.clean++;if(slow&&q<1&&!out.say){out.say='على كيفك، أبطأ';out.kind='bad'}}this.dirty=false}

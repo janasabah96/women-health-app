@@ -6,7 +6,7 @@ def sample(p,sx,sy):
     p=p.copy();p[...,:3]*=p[...,3:]/255;x0=np.clip(np.floor(sx),0,638).astype(int);y0=np.clip(np.floor(sy),0,638).astype(int);fx=np.clip(sx-x0,0,1)[...,None];fy=np.clip(sy-y0,0,1)[...,None]
     r=(p[y0,x0]*(1-fx)+p[y0,x0+1]*fx)*(1-fy)+(p[y0+1,x0]*(1-fx)+p[y0+1,x0+1]*fx)*fy;a=np.maximum(r[...,3:],1)/255;r[...,:3]=np.clip(r[...,:3]/a,0,255);return r
 def soft(m,b):return np.asarray(Image.fromarray((np.clip(m,0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(b))).astype(float)/255
-def head(cell,eyes,mouth,chin,cx,beard=0,hair=None,band=None,eye=.8,lip=.84,long=1.17,slim=.93,frown=0):
+def head(cell,eyes,mouth,chin,cx,beard=0,hair=None,band=None,eye=.8,lip=.84,long=1.17,slim=.93,frown=0,trim=None):
     c=S.crop((cell%4*320,cell//4*320,cell%4*320+320,cell//4*320+320)).resize((640,640),Image.LANCZOS);p=np.asarray(c).astype(float)
     # where every new point comes from: longer lower face, slimmer, smaller eyes and mouth
     ey=sum(e[1] for e in eyes)/2;up=(chin-ey)*(long-1);y=Y+up;sy=np.where(y>ey,ey+(y-ey)/long,y);k=slim+(1-slim)*np.clip((ey-60-y)/120,0,1);sx=cx+(X-cx)/k
@@ -32,9 +32,11 @@ def head(cell,eyes,mouth,chin,cx,beard=0,hair=None,band=None,eye=.8,lip=.84,long
         l=o[...,:3].max(-1);t=(np.clip((112-l)/30,0,1)*(sy<ey-8))[...,None];o[...,:3]=o[...,:3]*(1-t)+(np.array(hair)*(l/62)[...,None])*t
     im=Image.fromarray(np.clip(o,0,255).astype('uint8'),'RGBA')
     d=ImageDraw.Draw(im);nx,ny=mouth[0]-2,ey+(mouth[1]-30-ey)*long-up;d.line([(nx+7,ny-34),(nx+11,ny-12),(nx+4,ny-5)],fill=(176,104,62,255),width=3,joint='curve')
+    if trim:
+        A=np.asarray(im).copy();Q=(Y>trim[2])&((X<trim[0])|(X>trim[1]));A[Q]=0;im=Image.fromarray(A,'RGBA')
     return im
-H=[head(2,[(264,365),(386,353)],(333,447),500,325,beard=.34),
-   head(3,[(253,374),(372,346)],(328,443),497,315,eye=.86,long=1.12,slim=.94),
+H=[head(2,[(264,365),(386,353)],(333,447),500,325,beard=.34,trim=(301,367,488)),
+   head(3,[(253,374),(372,346)],(328,443),497,315,eye=.86,long=1.12,slim=.94,trim=(150,420,560)),
    head(8,[(250,350),(390,350)],(319,436),495,320,beard=.93,hair=(38,32,34),band=(196,58,48),eye=.72,lip=.7,long=1.2,slim=.98,frown=13),
    head(10,[(262,352),(384,352)],(320,440),498,320,beard=.55,hair=(48,40,40),eye=.72,lip=.66,long=1.2,slim=.93,frown=13)]
 o=Image.new('RGBA',(1280,320))

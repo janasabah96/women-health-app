@@ -1,0 +1,2 @@
+const fs=require('fs'),http=require('http'),path=require('path');const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.wasm':'application/wasm','.webp':'image/webp','.mp3':'audio/mpeg'};
+module.exports=port=>new Promise(k=>http.createServer((q,r)=>{const f=path.join(__dirname,'site',q.url=='/'?'index.html':q.url.split('?')[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(port,k));
