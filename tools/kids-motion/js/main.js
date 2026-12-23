@@ -54,7 +54,7 @@ $('#start').onclick=()=>{unlock();sfx.go();showMenu();say('menu','شنو نلع�
 
 /* ---------- games menu ---------- */
 const best=(k,v)=>{const id=`best_${S.who}_${S.level}_${k}${S.duo?'_2':''}`;if(v!=null)store.set(id,v);return+store.get(id)||0};
-function show(name){S.screen=name;const tv=$('#tv');tv.textContent=S.link?'افصل الربط':'لعب على الشاشة';home.hidden=name!='home';menu.hidden=name!='menu';play.hidden=name=='home'||name=='menu'}
+function show(name){S.screen=name;$('#tv').setAttribute('aria-pressed',!!S.link);$('#solo').setAttribute('aria-pressed',!S.link);home.hidden=name!='home';menu.hidden=name!='menu';play.hidden=name=='home'||name=='menu'}
 function showMenu(){
   dress($('#buddy'),S.who);const set=S.duo?'adult':S.level;all('[data-for]').forEach(b=>b.hidden=!b.dataset.for.split(' ').includes(set));$('.games').className='games g-'+set;$('#kilo').hidden=set!='adult';$('#kg').textContent=kilo();
   all('[data-game]').forEach(b=>{const n=best(b.dataset.game);b.querySelector('em').textContent=n?w('رقمك ','رقمج ')+n:''});
@@ -86,12 +86,12 @@ const link=new Link({
   want(q,msg){if(!q){if(S.screen=='cast'&&S.live){stopCast();showMenu()}return}S.live=true;film(q.kind=='hand'?'hand':'pose',!!q.two);const m=$('#castmsg');if(m)m.textContent=msg||'خلي الموبايل ثابت، والعبوا على الشاشة'}});
 function pair(){
   S.run++;endGame();hud.innerHTML='';camBox.hidden=true;show('pair');play.className='pick';
-  card(`<h2>لعب على الشاشة</h2><p>هذا الرابط ينفتح على الجهازين بنفس حساب Claude: التلفزيون أو الحاسبة، والموبايل. الموبايل ينحط ثابت كدام اللاعب ويشوف حركته، واللعبة تطلع بالشاشة الكبيرة.</p>`,[['هذا الموبايل، كاميرا',()=>join('cam')],['هذي الشاشة الكبيرة',()=>join('screen')],['رجوع',()=>{play.className='';show('home')}]],false)}
+  card(`<h2>لعب على شاشة كبيرة</h2><p>هذا اختياري. اللعبة تشتغل وحدها على الموبايل والآيباد والحاسبة.</p><p>للشاشة الكبيرة: ينفتح الرابط على الجهازين بنفس حساب Claude. الموبايل ينحط ثابت كدام اللاعب ويصير كاميرا، واللعبة تطلع بالشاشة.</p>`,[['هذا الموبايل، كاميرا',()=>join('cam')],['هذي الشاشة الكبيرة',()=>join('screen')],['ألعب على هذا الجهاز',()=>{play.className='';show('home')}]],false)}
 async function join(role){
   unlock();sfx.pick();const run=++S.run;card(`<h2>${role=='screen'?'ننتظر الموبايل':'ندوّر على الشاشة'}</h2><p id="msg">لحظة…</p>`,[['رجوع',unlink]],false);
   const ok=await link.open(role);if(run!=S.run)return ok&&link.close();
   if(!ok)return card(`<h2>الربط ما اشتغل هنا</h2><p>${window.__FILES?'هذا الملف للتجربة بس. الربط يشتغل من رابط اللعبة.':'لازم الجهازين يفتحون رابط اللعبة من Safari أو Chrome، بنفس حساب Claude.'}</p>`,[['رجوع',unlink]],false);
-  S.link=role;cam.remote=role=='screen'?link:null;$('#msg')&&($('#msg').textContent=role=='screen'?'افتح نفس الرابط بالموبايل، وبعدها: لعب على الشاشة، هذا الموبايل كاميرا.':'افتح نفس الرابط بالشاشة، وبعدها: لعب على الشاشة، هذي الشاشة الكبيرة.');if(link.up)link.on.found()}
+  S.link=role;cam.remote=role=='screen'?link:null;$('#msg')&&($('#msg').textContent=role=='screen'?'افتح نفس الرابط بالموبايل، وبعدها: شاشة كبيرة، هذا الموبايل كاميرا.':'افتح نفس الرابط بالشاشة، وبعدها: شاشة كبيرة، هذي الشاشة الكبيرة.');if(link.up)link.on.found()}
 function unlink(){S.run++;hush();cam.stop();link.close();cam.remote=null;S.link=null;S.live=false;endGame();badge('');play.className='';panel.hidden=true;camBox.hidden=true;camBox.classList.remove('wide');hud.innerHTML='';setMode(S.mode);S.who&&S.screen!='pair'?showMenu():show('home')}
 // the phone, after it found the screen
 function after(){play.className='';panel.hidden=true;setMode('camera');S.who?showMenu():show('home');loadModel('pose').catch(()=>{})}
@@ -103,7 +103,7 @@ async function film(kind,two){
   try{if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(Error(),{name:'NotAllowedError'});if(cam.stream)cam.stop();await cam.start(kind,two);if(run!=S.run)return cam.stop();await loadModel(kind);try{S.lock=await navigator.wakeLock?.request('screen')}catch{}}
   catch(e){console.warn(e);if(run!=S.run)return;S.film=null;cam.stop();link.send({msg:e.name||'error'});setTimeout(()=>link.send({msg:null}),1500);const m=$('#castmsg');if(m)m.textContent=e.name=='NotAllowedError'?'الكاميرا مو مسموحة. لازم تنسمح من المتصفح، والرابط ينفتح من Safari أو Chrome.':'ما كدرنا نشغّل كاميرا الموبايل. جرب مرة ثانية.'}}
 function stopCast(){S.run++;S.film=null;S.live=false;cam.stop();link.send({f:null,pen:null});try{S.lock?.release()}catch{}S.lock=null;camBox.hidden=true;camBox.classList.remove('wide');hud.innerHTML='';play.className=''}
-$('#tv').onclick=()=>{unlock();sfx.pick();S.link?unlink():pair()};$('#unlink').onclick=unlink;
+$('#tv').onclick=()=>{unlock();sfx.pick();S.link||pair()};$('#solo').onclick=()=>{sfx.pick();if(S.link)unlink()};$('#unlink').onclick=unlink;
 
 /* ---------- panels ---------- */
 // Buttons work by tap, or by holding a hand over them.

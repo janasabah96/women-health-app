@@ -1,12 +1,12 @@
 # Paints Jana's outfit on the full-length pictures: src/jana*.webp -> site/img/jana*.webp
-# Cream blouse with full sleeves, a lavender pinafore with a gathered skirt, a sash with a bow, light stockings, strap shoes.
+# One soft dress in lilac that turns to pink at the hem: full sleeves, a gathered waist, a light skirt in three tiers, white trainers.
 from PIL import Image,ImageDraw,ImageFilter,ImageChops
 import numpy as np,math,random
 K=3;W,H=480,1140;INK=(74,48,44)
-LAV=(188,160,217);LIT=(209,186,232);SHD=(157,127,192);DEEP=(131,100,168);SASH=(122,86,160);SASHD=(96,64,134);CREAM=(252,243,230);CSH=(222,205,206);PINK=(240,170,176);GOLD=(243,190,92);STOCK=(247,236,228);STSH=(219,201,204);SHOE=(134,98,158);SHOED=(104,72,128)
-P={'jana':dict(l=((108,436),(98,560),(90,716)),r=((299,430),(318,560),(346,712)),arm=478,waist=566,half=74,hem=892,flare=(34,384),cx=207,neck=(383,70,26),sh=404,strap=62,feet=(118,298),foot=1062,wing=1,tier=1),
- 'jana2':dict(l=((126,345),(122,480),(112,655)),r=((300,335),(312,480),(332,640)),arm=392,waist=486,half=62,hem=846,flare=(62,376),cx=215,neck=(322,58,24),sh=338,strap=54,feet=(134,302),foot=1066,wing=1,tier=1),
- 'jana3':dict(l=((126,345),(122,480),(112,655)),r=((300,335),(312,480),(332,640)),arm=392,waist=478,half=57,hem=906,flare=(66,370),cx=215,neck=(322,56,24),sh=338,strap=52,feet=(134,302),foot=1066,wing=0,tier=0)}
+LAV=(188,160,217);LIT=(209,186,232);SHD=(157,127,192);DEEP=(131,100,168);SASH=(122,86,160);SASHD=(96,64,134);CREAM=(205,184,236);CSH=(170,144,212);PINK=(240,170,176);GOLD=(243,190,92);STOCK=(247,236,228);STSH=(219,201,204);SHOE=(134,98,158);SHOED=(104,72,128)
+P={'jana':dict(l=((108,436),(98,560),(90,716)),r=((299,430),(318,560),(346,712)),arm=478,waist=566,half=74,hem=898,flare=(30,388),cx=207,neck=(383,70,26),sh=404,strap=62,feet=(118,298),foot=1062,wing=1,tier=1),
+ 'jana2':dict(l=((126,345),(122,480),(112,655)),r=((300,335),(312,480),(332,640)),arm=392,waist=486,half=62,hem=868,flare=(52,384),cx=215,neck=(322,58,24),sh=338,strap=54,feet=(134,302),foot=1066,wing=1,tier=1),
+ 'jana3':dict(l=((126,345),(122,480),(112,655)),r=((300,335),(312,480),(332,640)),arm=392,waist=478,half=57,hem=948,flare=(62,374),cx=215,neck=(322,56,24),sh=338,strap=52,feet=(134,302),foot=1066,wing=0,tier=0)}
 def spline(p,n=20):
     p=[p[0]]+list(p)+[p[-1]];o=[]
     for i in range(1,len(p)-2):
@@ -65,64 +65,53 @@ for n,q in P.items():
     zone=Image.fromarray(((cloth&keep)*255).astype('uint8')).filter(ImageFilter.MaxFilter(5)).resize((W*K,H*K));zone=np.asarray(zone).copy();zone[:(ny-4)*K]=0
     hr=np.asarray(base).copy();Z=zone>128;ring=Z&(np.asarray(ha)>0)&(np.asarray(inn_)==0);hr[Z,3]=np.asarray(ha)[Z];hr[ring,:3]=INK;base=Image.fromarray(hr,'RGBA')
     p=Paper()
-    # legs and strap shoes
-    fy=q['foot']
+    # legs and trainers
+    fy=q['foot'];kid=n=='jana';WHITE=(253,250,247);WSH=(222,214,226);LEG=(238,228,246);LEGS=(212,196,228);INKV=(92,62,118)
+    TOP=np.array((205,184,236));MID=np.array((221,190,232));LOW=np.array((246,203,219));mixc=lambda v:tuple(int(z) for z in (TOP+(MID-TOP)*min(1,v*2) if v<.5 else MID+(LOW-MID)*(v*2-1)));dark=lambda c,k=.84:(int(c[0]*k),int(c[1]*(k-.03)),int(c[2]*min(1,k+.05)))
     for d,x in((-1,q['feet'][0]),(1,q['feet'][1])):
-        top=cx+d*(40 if n=='jana' else 36);w1,w2=(27,19) if n=='jana' else (23,15);t0=hem-30;ax=x-d*(16 if n=='jana' else 14)
-        sh=spline([(top-w1,t0),(top-w1*.98+(ax-top)*.4,(t0+fy)/2),(ax-w2,fy-26),(ax-w2,fy)])+spline([(ax+w2,fy),(ax+w2,fy-26),(top+w1*.98+(ax-top)*.4,(t0+fy)/2),(top+w1,t0)]);m=p.fill(sh,STOCK);p.fill([(top-60,t0),(top+60,t0),(top+60,hem+26),(top-60,hem+20)],STSH,m,3);p.fill(spline([(top+w1*.35,t0),(ax+w2*.45,(t0+fy)/2),(ax+w2*.3,fy)])+[(ax+60,fy),(top+60,t0)],STSH,m,2,.75);p.line(sh[:len(sh)//2],2.6);p.line(sh[len(sh)//2:],2.6)
-        F=lambda pts:[(ax+d*u*(1 if n=='jana' else .92),fy+v) for u,v in pts]
-        p.fill(F([(-22,-12),(16,-12),(18,12),(-22,14)]),STOCK)
-        s=spline([(-24,-10),(-31,14),(-29,38),(-6,46),(28,46),(53,42),(55,24),(42,8),(24,-3),(15,-8)])+spline([(15,-8),(4,8),(-10,8),(-24,-10)]);m=p.fill(F(s),SHOE);p.fill(F([(-40,26),(10,34),(60,26),(60,60),(-40,60)]),SHOED,m,2);p.fill(F(spline([(26,8),(38,12),(46,22),(38,20),(27,13)])),(172,138,196),m,1.5)
-        so=spline([(-30,34),(-4,42),(28,42),(55,34)])+spline([(56,42),(28,51),(-6,51),(-31,42)]);p.fill(F(so),(232,214,200));p.line(F(so+[so[0]]),2);p.line(F(s+[s[0]]),2.6)
-        st=spline([(-22,-6),(-4,-13),(17,-9)])+spline([(19,1),(-3,-3),(-24,4)]);p.fill(F(st),SHOE);p.line(F(st+[st[0]]),1.9);u=F([(15,-4)])[0];ImageDraw.Draw(p.im).ellipse(((u[0]-4)*K,(u[1]-4)*K,(u[0]+4)*K,(u[1]+4)*K),fill=GOLD+(255,),outline=INK+(255,),width=4)
-    # skirt: full from a small waist
-    N=7;hl=[(fl+(fr-fl)*t,hem-14*(1-math.sin(t*math.pi))+5*math.sin(t*N*math.tau+.6)) for t in np.linspace(0,1,N*16+1)]
-    if q['tier']:lace=scallop([(x,y+3) for x,y in hl],22,9);z=lace+hl[::-1];p.fill(z,CREAM);p.line(lace,1.8)
-    ls=spline([(cx-hf,wy),(cx-hf-20,wy+34),(fl+22,wy+(hem-wy)*.55),hl[0]]);rs=spline([(cx+hf,wy),(cx+hf+20,wy+34),(fr-22,wy+(hem-wy)*.55),hl[-1]]);sk=ls+hl+rs[::-1];M=p.fill(sk,LAV)
-    p.fill([(fl-9,hem-120),(fr+9,hem-120),(fr+9,hem+30),(fl-9,hem+30)],SHD,M,34,.45);p.fill(spline([(cx-hf,wy),(cx-hf+18,wy+80),(cx-70,hem-60),(cx-90,hem)])+spline([(cx-40,hem),(cx-26,hem-90),(cx-hf+44,wy+60),(cx-hf+22,wy)]),LIT,M,9,.9)
-    at=lambda t,v,o=0:(cx-hf+2*hf*t+((fl+(fr-fl)*t)-(cx-hf+2*hf*t))*(v**.72)+o,wy+(hem-wy)*v)
-    for i in range(1,N):                                    # deep folds: thin at the sash, wide at the hem
-        t=(i-.12)/N;w=.024+.012*(i%2);v0=(.0,.12,.04)[i%3];A=spline([at(t,v0),at(t,.35,-2),at(t-w*.5,.7),at(t-w,1.04)]);B=spline([at(t+w,1.04),at(t+w*.25,.7),at(t,.35,2),at(t,v0)]);p.fill(A+B,SHD,M);p.fill(A+[at(t-w*.2,1.04),at(t,.6)],DEEP,M,1,.55);p.line(A[:-6],1.7,taper=True)
-    p.fill(spline([(fr-46,wy+90),(fr-34,hem-60),(fr-30,hem+20)])+[(fr+40,hem+20),(fr+40,wy)],SHD,M,3,.8)
-    for i in range(13):                                     # gathers under the sash
-        t=(i+.5)/13;ln=(26,44,20,36)[i%4];x,y=at(t,0);x2,y2=at(t,ln/(hem-wy));p.line(spline([(x,y),((x+x2)/2,(y+y2)/2),(x2,y2)]),1.5,(104,74,138),True)
-    p.fill([(cx-hf-20,wy-4),(cx+hf+20,wy-4),(cx+hf+30,wy+20),(cx-hf-30,wy+20)],DEEP,M,5,.55)
-    hy=lambda t:hem-14*(1-math.sin(t*math.pi))
-    if q['tier']:                                           # gathered frill
-        up=[(fl+7+(fr-fl-14)*t,hy(t)-46+3*math.sin(t*20)) for t in np.linspace(0,1,60)];p.fill([(x,y-7) for x,y in up]+[(x,y+9) for x,y in up][::-1],DEEP,M,2,.6)
-        for i in range(24):t=(i+.5)/24;x,y=up[int(t*59)];p.line([(x,y),(x+(t-.5)*5,y+(17,26,13)[i%3])],1.4,(104,74,138),True)
-        p.line(up,2);fb=up;off=17
-    else:fb=[(fl+5+(fr-fl-10)*t,hy(t)-26) for t in np.linspace(0,1,60)];p.line([(x,y+13) for x,y in fb],1.6,CREAM);p.line([(x,y+18) for x,y in fb],1.2,CREAM);off=6
-    for i in range(9 if q['tier'] else 11):                 # one row of embroidered flowers with leaves
-        c=9 if q['tier'] else 11;t=(i+.5)/c;x,y=fb[int(t*59)];y-=off;d=ImageDraw.Draw(p.im)
-        for s in(-1,1):p.fill(spline([(x+s*6,y+1),(x+s*11,y-4),(x+s*16,y),(x+s*11,y+3),(x+s*6,y+1)]),(147,170,132),M)
-        p.flower(x,y,1.25 if i%2 else 1.5,i,CREAM if i%2 else (250,214,216))
-    for ln in(ls,hl,rs):p.line(ln,2.8)
-    # blouse body, then the pinafore top
-    al_,ar_=edge('l',ay),edge('r',ay);T=Paper();sl=spline([(al_+1,ay-6),(cx-hf-9,(ay+wy)/2),(cx-hf,wy)]);sr=spline([(ar_-1,ay-6),(cx+hf+9,(ay+wy)/2),(cx+hf,wy)])
-    bl=sl+sr[::-1];T.fill(bl,CREAM);stp=q['strap'];ty=ny+rh+(46 if n=='jana' else 40);sy=q['sh'];sw=15
-    def side(d):g_=7 if q['wing'] else 1;e=(al_+g_ if d<0 else ar_-g_);return spline([(cx+d*(stp+sw),sy-4),(cx+d*(stp+sw+1),ty-8),((cx+d*(stp+sw)+e)/2,ay-2),(e,ay+16)])[:-1]+spline([(e,ay+16),(cx+d*(hf+8),(ay+16+wy)/2),(cx+d*hf,wy+2)])
-    inn=lambda d:spline([(cx+d*(stp-sw),sy-7),(cx+d*(stp-sw-3),ty-16),(cx+d*(stp-sw-11),ty-1),(cx+d*8,ty+5),(cx,ty+1)])
-    bod=side(-1)+side(1)[::-1]+inn(1)+inn(-1)[::-1];m=T.fill(bod,LAV)
-    T.fill([(cx-hf,ty+16),(cx-14,ty+14),(cx-20,wy),(cx-hf+10,wy)],LIT,m,8,.8);T.fill([(cx+hf*.55,ty),(ar_+20,ty),(ar_+20,wy+10),(cx+hf*.4,wy+10)],SHD,m,5,.85)
-    for d in(-1,1):T.line(spline([(cx+d*(hf*.62),ty+26),(cx+d*hf*.52,(ty+wy)/2+12),(cx+d*hf*.46,wy)]),1.5,(120,88,152),True);q['wing'] and T.line(sl if d<0 else sr,2.6);T.line(side(d),2.3)
-    T.line(inn(-1)+inn(1)[::-1],2.3);T.line([(x,y+5) for x,y in inn(-1)[42:]+inn(1)[::-1][:-42]],1.5,CREAM)
-    for k in range(3):y=ty+24+k*(wy-ty-34)/2.4;ImageDraw.Draw(T.im).ellipse(((cx-3.6)*K,(y-3.6)*K,(cx+3.6)*K,(y+3.6)*K),fill=CREAM+(255,),outline=INK+(255,),width=4)
-    if q['wing']:                                           # frills over the shoulders
-        for d in(-1,1):
-            i=spline([(cx+d*(stp+sw-2),sy-7),(cx+d*(stp+sw),ty-10),(cx+d*(hf*.98),ay+18)]);k=len(i);out=[]
-            for j,(x,y) in enumerate(i):t=j/(k-1);wd=25*math.sin(math.pi*min(1,.14+t*.86))**.8+1;s=1+.12*math.sin(t*17);out.append((x+d*wd*s,y+wd*.10*math.sin(t*17)-2+4*t))
-            z=i+out[::-1];m=T.fill(z,LIT);T.fill(i+[(x-d*9,y) for x,y in out][::-1],LAV,m,2)
-            for j in range(3,k-4,6):x,y=i[j];x2,y2=out[j];T.line([(x,y),(x+(x2-x)*.62,y+(y2-y)*.62)],1.4,(120,88,152),True)
-            T.line(z+[z[0]],2.2)
-    hole=Image.new('L',T.im.size,255);ImageDraw.Draw(hole).ellipse(((cx-rw-12)*K,(ny-60)*K,(cx+rw+12)*K,(ny+rh+10)*K),fill=0);T.im.putalpha(ImageChops.multiply(T.im.getchannel('A'),hole))
-    # round collar and a small ribbon
-    C=Paper()
-    for d in(-1,1):
-        ins=[(cx+d*rw*math.sin(t),ny+rh*math.cos(t)) for t in np.linspace(.02,1.38,24)];ou=[(cx+d*(rw+20)*math.sin(t),ny+(rh+25)*math.cos(t)+2) for t in np.linspace(1.4,.26,24)];ou=[(x,y+2.2*abs(math.sin(j*.9))) for j,(x,y) in enumerate(ou)];z=ins+ou+[(cx+d*7,ny+rh+15)];m=C.fill(z,(255,250,242));C.fill(ou+[(x*.93+cx*.07,y-6) for x,y in ou][::-1],CSH,m,1.5,.7);C.line(z+[z[0]],2.1)
-    bow(C,cx,ny+rh+7,.52,0,1)
-    B=Paper();sa=spline([(cx-hf-1,wy-11),(cx,wy-5),(cx+hf+1,wy-11)])+spline([(cx+hf+3,wy+11),(cx,wy+18),(cx-hf-3,wy+11)]);m=B.fill(sa,SASH);B.fill(spline([(cx-hf-6,wy+4),(cx,wy+10),(cx+hf+6,wy+4)])+[(cx+hf+9,wy+30),(cx-hf-9,wy+30)],SASHD,m,1);B.line(sa+[sa[0]],2.2);bow(B,cx+hf*.62,wy+5,1.0 if n!='jana3' else .8,-.1,1)
-    out=Image.new('RGBA',(W*K,H*K));ba=np.asarray(base).copy();YY,XX=np.mgrid[0:H*K,0:W*K];arm=np.asarray(Image.fromarray(((left|right)*255).astype('uint8')).resize((W*K,H*K),Image.LANCZOS));fr_=ba.copy();fr_[...,3]=np.minimum(fr_[...,3],arm);fr_[YY[:,0]<(ay+(20 if q['wing'] else 4))*K]=0
+        top=cx+d*(40 if kid else 34);w1,w2=(27,19) if kid else (22,15);t0=hem-60;ax=x-d*(16 if kid else 14)
+        sh=spline([(top-w1,t0),(top-w1*.98+(ax-top)*.4,(t0+fy)/2),(ax-w2,fy-26),(ax-w2,fy)])+spline([(ax+w2,fy),(ax+w2,fy-26),(top+w1*.98+(ax-top)*.4,(t0+fy)/2),(top+w1,t0)]);m=p.fill(sh,LEG);p.fill([(top-60,t0),(top+60,t0),(top+60,hem+30),(top-60,hem+22)],LEGS,m,4);p.fill(spline([(top+w1*.35,t0),(ax+w2*.45,(t0+fy)/2),(ax+w2*.3,fy)])+[(ax+60,fy),(top+60,t0)],LEGS,m,2,.75);p.line(sh[:len(sh)//2],2.5);p.line(sh[len(sh)//2:],2.5)
+        F=lambda pts:[(ax+d*u*(1.05 if kid else .97),fy+v) for u,v in pts]       # trainers
+        s=spline([(-24,-14),(-33,10),(-32,36),(-6,42),(28,42),(56,38),(59,22),(46,8),(28,-4),(19,-15)])+spline([(19,-15),(-2,-20),(-24,-14)]);m=p.fill(F(s),WHITE);p.fill(F([(-40,20),(0,30),(64,20),(64,60),(-40,60)]),WSH,m,3);p.fill(F(spline([(-26,-16),(-36,8),(-34,30),(-17,31),(-13,6),(-15,-16)])),(205,184,236),m);p.line(F(spline([(-15,-17),(-12,4),(-16,31)])),1.6)
+        p.fill(F(spline([(-22,-15),(-2,-20),(18,-15)])+spline([(17,-9),(-2,-13),(-22,-8)])),(246,203,219),m);p.line(F(spline([(17,-9),(-2,-13),(-22,-8)])),1.5)
+        for k in range(3):p.line(F(spline([(10+k*8,-4+k*6),(19+k*8,-5+k*6),(28+k*7,1+k*6)])),2.1)
+        p.line(F(spline([(35,30),(43,22),(57,21)])),1.6)
+        so=spline([(-34,31),(-4,38),(28,38),(60,30)])+spline([(61,41),(30,51),(-6,51),(-35,43)]);p.fill(F(so),WHITE);p.fill(F([(-40,44),(0,47),(64,42),(64,56),(-40,56)]),WSH,mask(F(so)),1);p.line(F(so+[so[0]]),2);p.line(F(s+[s[0]]),2.5)
+    # three light tiers, drawn from the lowest up; every tier falls over the next
+    wl=lambda v:cx-hf+((fl)-(cx-hf))*v**.62;wr=lambda v:cx+hf+((fr)-(cx+hf))*v**.62;yy=lambda v:wy+(hem-wy)*v;rnd=random.Random(5+len(n)+int(n[-1]) if n[-1].isdigit() else 5)
+    tiers=[(.60,1.0),(.29,.68),(0,.36)]
+    for ti,(v0,v1) in enumerate(tiers):
+        a0,b0,a1,b1=wl(v0)+(9 if v0 else 0),wr(v0)-(9 if v0 else 0),wl(v1)-3,wr(v1)+3;y0,y1=yy(v0),yy(v1);N=[6,5,4][ti];ph=[.4,2.1,3.6][ti];bow_=12*(b1-a1)/330
+        edgeh=[(a1+(b1-a1)*t,y1-bow_*(1-math.sin(t*math.pi))+(6.2 if ti<2 else 5)*math.sin(t*N*math.tau+ph)) for t in np.linspace(0,1,N*18+1)]
+        A=spline([(a0,y0),((a0*1.25+a1*.75)/2,(y0*1.15+y1*.85)/2),edgeh[0]]);B=spline([(b0,y0),((b0*1.25+b1*.75)/2,(y0*1.15+y1*.85)/2),edgeh[-1]]);poly=A+edgeh+B[::-1]
+        if ti:p.fill([(x,y+13) for x,y in poly],dark(mixc(v1+.08),.80),M0,6,.75)
+        M0=p.fill(poly,mixc((v0+v1)/2)) if 1 else None
+        for s_ in range(6):u=s_/5;p.fill([(0,y0+(y1-y0)*u),(480,y0+(y1-y0)*u),(480,y1+30),(0,y1+30)],mixc(min(1,v0+(v1-v0)*u+.04)),M0,7,.55)
+        at=lambda t,v,o=0:(a0+(b0-a0)*t+((a1+(b1-a1)*t)-(a0+(b0-a0)*t))*v+o,y0+(y1-y0+4)*v)
+        c1,c2=dark(mixc((v0+v1)/2),.86),tuple(min(255,int(z*1.075)) for z in mixc((v0+v1)/2))
+        for i in range(N):                                # soft folds start where the hem dips
+            t=((i+.75)-ph/math.tau)/N%1
+            if not .06<t<.95:continue
+            w=.052/ (N/5);v2=.12+.3*rnd.random();L=spline([at(t-.004,v2),at(t-w*.35,.6),at(t-w,1.05)]);R_=spline([at(t+w*.7,1.05),at(t+w*.2,.6),at(t+.004,v2)]);p.fill(L+R_,c1,M0,2.2,.85);p.fill(spline([at(t+w*1.2,1.04),at(t+w*.8,.6),at(t+.02,v2)])+spline([at(t+.03,v2),at(t+w*1.5,.6),at(t+w*2.4,1.04)]),c2,M0,4,.9);p.line(spline([at(t,max(v2,.45)),at(t-w*.3,.75),at(t-w*.5,.9)]),1.5,INKV,True,190)
+        p.fill([(b1-26,y0),(b1+30,y0),(b1+30,y1+20),(b1-44,y1+20)],c1,M0,9,.8)
+        for i in range([26,20,15][ti]):                   # tiny gathers under the seam
+            t=(i+.5+.3*rnd.random())/[26,20,15][ti];p.line([at(t,0),at(t+(t-.5)*.01,.08+.13*rnd.random())],1.2,INKV,True,150)
+        for ln in(A,edgeh,B):p.line(ln,2.5)
+        p.line([(x,y-6) for x,y in edgeh],1.2,(255,244,250),False,170)
+        if ti<2:                                          # a few small sparkles
+            for i in range([22,12][ti]):
+                x,y=at(.05+.9*rnd.random(),.42+.45*rnd.random());r_=1.1+1.5*rnd.random();q4=[(x,y-r_*2),(x+r_*.5,y-r_*.5),(x+r_*2,y),(x+r_*.5,y+r_*.5),(x,y+r_*2),(x-r_*.5,y+r_*.5),(x-r_*2,y),(x-r_*.5,y-r_*.5)];p.fill(q4,(255,250,253),M0,0,.95)
+    # the top: smooth over the shoulders, softly gathered to the waist
+    al_,ar_=edge('l',ay),edge('r',ay);T=Paper();sl=spline([(al_+1,ay-4),(cx-hf-8,(ay+wy)/2),(cx-hf,wy+3)]);sr=spline([(ar_-1,ay-4),(cx+hf+8,(ay+wy)/2),(cx+hf,wy+3)])
+    up=ny+rh+14;pt=sl+sr[::-1]+[(ar_-4,up),(al_+4,up)];m=T.fill(sl+sr[::-1],CREAM);gr=np.clip((np.arange(H*K)/K-ay-2)/46,0,1)[:,None]*255;m=ImageChops.multiply(m,Image.fromarray(np.broadcast_to(gr,(H*K,W*K)).astype('uint8')))
+    base_=Paper();BD=pt
+    T.fill([(cx+hf*.5,ay-30),(ar_+30,ay-30),(ar_+30,wy+10),(cx+hf*.36,wy+10)],CSH,m,7,.6);T.fill([(cx-hf+6,ay),(cx-12,ay),(cx-16,wy),(cx-hf+12,wy)],(222,206,246),m,8,.8)
+    for i in range(9):t=(i+.5)/9;x=cx-hf+2*hf*t;T.line(spline([(x,wy-4),(x+(t-.5)*7,wy-20),(x+(t-.5)*16,wy-(34+18*rnd.random()))]),1.4,INKV,True,190)
+    for ln in(sl,sr):T.line(ln,2.5)
+    C=Paper();B=Paper()
+    # a narrow satin waist, a shade deeper, with no bow
+    sa=spline([(cx-hf-1,wy-6),(cx,wy-1),(cx+hf+1,wy-6)])+spline([(cx+hf+2,wy+8),(cx,wy+13),(cx-hf-2,wy+8)]);m=B.fill(sa,(168,138,212));B.fill(spline([(cx-hf,wy-2),(cx-hf*.3,wy+2),(cx,wy+2)])+spline([(cx,wy+5),(cx-hf*.3,wy+5),(cx-hf,wy+1)]),(196,170,232),m,1);B.line(sa+[sa[0]],2)
+    out=Image.new('RGBA',(W*K,H*K));ba=np.asarray(base).copy();YY,XX=np.mgrid[0:H*K,0:W*K];arm=np.asarray(Image.fromarray(((left|right)*255).astype('uint8')).resize((W*K,H*K),Image.LANCZOS));fr_=ba.copy();fr_[...,3]=np.minimum(fr_[...,3],arm);fr_[YY[:,0]<(ay+4)*K]=0
     nk=skin&(Y<ny+rh+4)&(Y>ny-60)&(abs(X-cx)<rw+8);nb=ba.copy();nb[...,3]=np.minimum(nb[...,3],np.asarray(Image.fromarray((nk*255).astype('uint8')).resize((W*K,H*K),Image.LANCZOS)));nb=Image.fromarray(nb,'RGBA')
     for z in(p.im,base,T.im,nb,C.im,B.im):out.alpha_composite(z)
     out.alpha_composite(Image.fromarray(fr_,'RGBA'))
