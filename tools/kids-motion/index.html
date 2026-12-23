@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>يلا نتحرك</title>
-<meta name="claude:search" content="Arabic motion games for kids aged 4 to 12, played with the device camera or with a mouse or finger. The child picks a friend, Anas or Jana, then plays 3D goalkeeper, drawing with a pen, catching falling balls in a basket, or slicing falling fruit with a sword. Ages 8 to 12 also get penalty kicks, boxing pads, a running escape, dance and a ninja sword game.">
+<meta name="claude:search" content="Arabic motion games for kids aged 4 to 12, played with the device camera or with a mouse or finger. The child picks a friend, Anas or Jana, then plays 3D goalkeeper, drawing with a pen, catching falling balls in a basket, or slicing falling fruit with a sword. Ages 8 to 12 also get penalty kicks, boxing pads, a running escape, dance and a ninja sword game. Over 12 there are workouts with a trainer that count repetitions, a 10 minute challenge, yoga, a skipping rope, a forest run, a street fight, tennis and basketball, with a calorie estimate, for one or two players.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -16,7 +16,9 @@
   <div class="dock">
     <span class="ask" id="ask">منو يلعب وياك؟</span>
     <div class="seg" role="group" aria-label="العمر"><span>العمر</span>
-      <button data-level="easy">4 إلى 7</button><button data-level="hard">8 إلى 12</button><button disabled>فوق 12 قريباً</button></div>
+      <button data-level="easy">4 إلى 7</button><button data-level="hard">8 إلى 12</button><button data-level="adult">فوق 12</button></div>
+    <div class="seg" role="group" aria-label="اللعب"><span>اللعب</span><button data-duo="no">لوحدي</button><button data-duo="yes">لعب مزدوج</button></div>
+    <div class="seg" id="second" role="group" aria-label="اللاعب الثاني" hidden><span>الثاني</span><button data-second="child">طفل</button><button data-second="adult">كبير</button></div>
     <button class="big" id="start" disabled>يلا نلعب</button>
   </div>
 </main>
@@ -26,19 +28,28 @@
     <span class="fig" id="buddy"><img alt=""><img class="arm" alt=""></span>
     <h2 id="hey"></h2>
     <div class="seg" role="group" aria-label="طريقة اللعب"><button data-mode="camera">بالكاميرا</button><button data-mode="mouse">بالماوس أو اللمس</button></div>
+    <div class="seg" id="kilo" role="group" aria-label="الوزن" hidden><span>الوزن</span><button data-kg="-1" aria-label="أقل">−</button><b><span id="kg">70</span> كغم</b><button data-kg="1" aria-label="أكثر">+</button></div>
     <p id="how"></p>
     <button class="plain" id="back">غيّر اللاعب</button>
   </aside>
   <div class="games">
+    <button class="game" data-game="ten" data-for="adult"><img data-img="img/card-ten.webp" alt=""><span><b>تحدي 10 دقايق</b><em></em></span></button>
+    <button class="game" data-game="coach" data-for="adult"><img data-img="img/card-coach.webp" alt=""><span><b>تمارين ويه مدرب</b><em></em></span></button>
+    <button class="game" data-game="fight" data-for="adult"><img data-img="img/card-fight.webp" alt=""><span><b>قتال الشوارع</b><em></em></span></button>
+    <button class="game" data-game="forest" data-for="adult"><img data-img="img/card-forest.webp" alt=""><span><b>جري بالغابة</b><em></em></span></button>
+    <button class="game" data-game="rope" data-for="adult"><img data-img="img/card-rope.webp" alt=""><span><b>نط الحبل</b><em></em></span></button>
+    <button class="game" data-game="yoga" data-for="adult"><img data-img="img/card-yoga.webp" alt=""><span><b>يوغا</b><em></em></span></button>
+    <button class="game" data-game="tennis" data-for="adult"><img data-img="img/card-tennis.webp" alt=""><span><b>تنس</b><em></em></span></button>
+    <button class="game" data-game="hoop" data-for="adult"><img data-img="img/card-hoop.webp" alt=""><span><b>كرة السلة</b><em></em></span></button>
     <button class="game" data-game="penalty" data-for="hard"><img data-img="img/card-penalty.webp" alt=""><span><b>ضربات جزاء</b><em></em></span></button>
     <button class="game" data-game="boxing" data-for="hard"><img data-img="img/card-boxing.webp" alt=""><span><b>بوكسنك</b><em></em></span></button>
     <button class="game" data-game="run" data-for="hard"><img data-img="img/card-run.webp" alt=""><span><b>الهروب</b><em></em></span></button>
     <button class="game" data-game="dance" data-for="hard"><img data-img="img/card-dance.webp" alt=""><span><b>رقص</b><em></em></span></button>
     <button class="game" data-game="ninja" data-for="hard"><img data-img="img/card-ninja.webp" alt=""><span><b>نينجا</b><em></em></span></button>
-    <button class="game" data-game="goal"><img data-img="img/card-goal.webp" alt=""><span><b>حارس المرمى</b><em></em></span></button>
-    <button class="game" data-game="fruit"><img data-img="img/card-fruit.webp" alt=""><span><b>سيف الفواكه</b><em></em></span></button>
-    <button class="game" data-game="basket"><img data-img="img/card-basket.webp" alt=""><span><b>سلة الكرات</b><em></em></span></button>
-    <button class="game" data-game="draw"><img data-img="img/card-draw.webp" alt=""><span><b>نرسم معا</b><em></em></span></button>
+    <button class="game" data-game="goal" data-for="easy hard"><img data-img="img/card-goal.webp" alt=""><span><b>حارس المرمى</b><em></em></span></button>
+    <button class="game" data-game="fruit" data-for="easy hard"><img data-img="img/card-fruit.webp" alt=""><span><b>سيف الفواكه</b><em></em></span></button>
+    <button class="game" data-game="basket" data-for="easy hard"><img data-img="img/card-basket.webp" alt=""><span><b>سلة الكرات</b><em></em></span></button>
+    <button class="game" data-game="draw" data-for="easy hard"><img data-img="img/card-draw.webp" alt=""><span><b>نرسم معا</b><em></em></span></button>
   </div>
 </main>
 

@@ -34,16 +34,16 @@ export const sfx={
 const LINES=['hello','menu','pen','back','colour','goal','basket','fruit','penalty','penalty2','boxing','boxing2','run','run2','dance','dance2','ninja','ninja2','well','picture','cool'],clips={};
 let talking=null,turn=0;
 const clip=(who,line)=>clips[who+line]??=bytes(file(`snd/${who}-${line}.mp3`)).then(b=>ac.decodeAudioData(b));
-export async function speak(who,line,text){
-  hush();if(!ac)return;const mine=turn;for(const l of LINES)clip(who,l).catch(()=>{});
+export async function speak(who,line,text,grown){
+  hush();if(!LINES.includes(line)||grown&&line=='hello')return read(text,who=='jana',true);if(!ac)return;const mine=turn;for(const l of LINES)clip(who,l).catch(()=>{});
   try{const b=await clip(who,line);if(mine!=turn)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();talking=s}catch{if(mine==turn)read(text,who=='jana')}}
 export const hush=()=>{turn++;try{talking?.stop()}catch{}talking=null;window.speechSynthesis?.cancel()};
 let voices=[];const scan=()=>voices=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^ar/i.test(v.lang));
 scan();window.speechSynthesis?.addEventListener?.('voiceschanged',scan);
-function read(text,girl){
+function read(text,girl,grown){
   if(!voices.length)return;const u=new SpeechSynthesisUtterance(text);
   u.voice=voices.find(v=>girl?/laila|mariam|zariyah|salma|hoda|female/i.test(v.name):/maged|majed|tarik|hamed|shakir|naayf|male/i.test(v.name)&&!/female/i.test(v.name))||voices.find(v=>v.localService)||voices[0];
-  u.lang=u.voice.lang;u.pitch=girl?1.6:1.4;speechSynthesis.speak(u)}
+  u.lang=u.voice.lang;u.pitch=grown?girl?1.15:.95:girl?1.6:1.4;speechSynthesis.speak(u)}
 
 /* ---------- dance music, made here so nothing has to be licensed ---------- */
 export const audioNow=()=>ac&&ac.state=='running'?ac.currentTime:null;

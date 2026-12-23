@@ -118,3 +118,18 @@ body.old .face{background-size:175%;background-position:61.7% 3.9%}body.old.jana
 @media(min-aspect-ratio:1/1){#play.setup .card{display:flex;align-items:center;gap:4px 20px;max-width:none}#play.setup .row{margin:0}#play.setup #panel{padding-top:10px}#play.setup .card h2{font-size:clamp(20px,3vw,34px)}#play.setup .card p{font-size:17px}
 #cam.wide{top:106px;width:min(76vw,calc((100dvh - 122px)*1.333))}}
 @media(max-width:600px){.old .games{grid-template:none/1fr 1fr;grid-auto-rows:minmax(130px,1fr)}.old .game:first-child{grid-column:1/-1}}
+/* over 12, and two players */
+.games.g-adult{grid-template:repeat(2,1fr)/repeat(4,1fr)}.g-adult .game{min-height:130px}.g-adult .game b{font-size:clamp(21px,2.1vw,34px)}.g-adult .game span{padding:8px 16px 3px 14px}
+#kilo b{font:700 18px/1 "Baloo Bhaijaan 2",Tahoma,sans-serif;min-width:74px;text-align:center}#kilo button{font-size:24px;min-width:48px;background:#fff}
+.half{position:absolute;inset:0}.half .bar{gap:8px}.duo .half{inset-inline:auto;width:50%}.duo .h0{left:0}.duo .h1{right:0}
+.duo.tall .half{width:100%;left:0;right:0}.duo.tall .h0{bottom:50%}.duo.tall .h1{top:50%}.duo .chip{padding:2px 12px;min-height:46px;font-size:15px;gap:6px}.duo .chip .num{font-size:24px}
+.line{position:absolute;background:#fffaf0;left:50%;top:0;bottom:0;width:6px;margin-left:-3px}.duo.tall .line{left:0;right:0;width:auto;top:50%;bottom:auto;height:6px;margin:-3px 0 0}
+#play.duo #cam:not(.wide){inset-inline-start:50%;transform:translateX(50%);width:min(17vw,170px)}#play.duo.tall #cam:not(.wide){bottom:auto;top:calc(50% - 60px);inset-inline-start:14px;transform:none}
+#play.pick{background:var(--meadow) 50% 50%/cover}.pick .seg{margin:10px auto;width:fit-content}.pick .seg button{min-width:76px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.pair div{background:#f3eee2;border-radius:20px;padding:12px}.pair .won{background:var(--sun)}.pair b{font:400 26px/1.2 Lalezar,Tahoma,sans-serif}.pair h3{margin:2px 0;font-size:20px}.pair p{margin:2px 0;font-size:16px}
+.card .note{font-size:15px;margin:4px 0;color:#5f5147}.kcal{font:400 28px/1.2 Lalezar,Tahoma,sans-serif!important}
+body.grown .face{background-size:205%;background-position:60% 7%}body.grown.jana .face{background-position:40% 9%}
+@media(max-aspect-ratio:1/1){.games.g-adult{grid-template:repeat(4,1fr)/1fr 1fr}#buddy{grid-row:1/6}}
+@media(max-width:600px){.games.g-adult{grid-template:none/1fr 1fr;grid-auto-rows:minmax(130px,1fr)}.g-adult .game:first-child{grid-column:auto}.dock{gap:6px}.dock .seg{padding:2px}.half .chip{padding:2px 9px;font-size:14px;gap:5px}.half .chip .num{font-size:21px}}
+@media(max-height:460px) and (min-aspect-ratio:1/1){.dock .seg>span{display:none}.dock .seg button{min-height:44px;padding:0 10px}.dock .big{font-size:22px;padding:6px 22px 3px}.dock{gap:6px 10px}}
+@media(min-aspect-ratio:1/1){[data-game=ten] img,[data-game=coach] img,[data-game=yoga] img,[data-game=rope] img{object-position:21% 50%}[data-game=hoop] img{object-position:42% 50%}[data-game=fight] img{object-position:44% 50%}}

@@ -32,46 +32,59 @@ export function loadModel(kind='pose'){
     const [V,task]=await Promise.all([import('../lib/vision.js'),grab(kind=='hand'?'hand.task':'pose_lite.task'),files??=grab('vision_wasm_internal.wasm')]);
     const set={wasmLoaderPath:lib('vision_wasm_internal.js'),wasmBinaryPath:lib('vision_wasm_internal.wasm')};
     const make=delegate=>{const o={baseOptions:{modelAssetBuffer:task.slice(),delegate},runningMode:'VIDEO'};
-      return kind=='hand'?V.HandLandmarker.createFromOptions(set,{...o,numHands:1,minHandDetectionConfidence:.4,minTrackingConfidence:.4}):V.PoseLandmarker.createFromOptions(set,{...o,numPoses:1})};
+      return kind=='hand'?V.HandLandmarker.createFromOptions(set,{...o,numHands:1,minHandDetectionConfidence:.4,minTrackingConfidence:.4}):V.PoseLandmarker.createFromOptions(set,{...o,numPoses:2,minPoseDetectionConfidence:.5})};
     try{models[kind]=await make('GPU')}catch{models[kind]=await make('CPU')}
   })().catch(e=>{ready[kind]=null;files=null;throw e});
 }
 
+// One tracked person: remembers the size of the shoulders and the resting height.
+class Person{
+  constructor(){this.f={};this.seen=0;this.body=null}
+  s(k,v,dt,a,b){return(this.f[k]??=new Smooth(a,b)).next(v,dt)}
+  lost(now){if(now-this.seen>700){this.body=null;this.f={};this.sw=this.rest=null}return this.body}
+  // r: points in the picture, q: the same points in metres. lane: [middle, width] of this player's part of the picture.
+  read(r,q,ar,now,dt,lane=[.5,1]){
+    this.seen=now;const P=i=>[(1-r[i].x)*ar,r[i].y],a=P(11),b=P(12),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    let w=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(r[23].visibility>.5&&r[24].visibility>.5){const l=P(23),m=P(24);w=Math.max(w,Math.hypot((l[0]+m[0])/2-c[0],(l[1]+m[1])/2-c[1])*.62)}
+    w=Math.max(w,.04);this.sw=this.sw?this.sw+(w-this.sw)*Math.min(1,dt*3):w;
+    this.rest=this.rest==null?c[1]:this.rest+(c[1]-this.rest)*Math.min(1,dt*.5);
+    const body={w:this.sw/ar/lane[1],x:this.s('x',.5+(c[0]/ar-lane[0])/lane[1],dt,1.6,6),lift:this.s('y',(this.rest-c[1])/this.sw,dt),y:-c[1]/this.sw,j:{},vis:{},p:{},t:now/1000};
+    for(const k in JOINTS){const i=JOINTS[k],p=P(i);
+      body.j[k]=[this.s(k+0,(p[0]-c[0])/this.sw,dt),this.s(k+1,(p[1]-c[1])/this.sw,dt)];
+      body.vis[k]=r[i].visibility>.45&&r[i].y<1.02;
+      if(q)body.p[k]=[this.s(k+2,-q[i].x/.36,dt),this.s(k+3,-q[i].y/.36,dt),this.s(k+4,-q[i].z/.36,dt)]}
+    return this.body=body}
+}
 export class Camera{
-  constructor(video,bones){this.v=video;this.b=bones;this.body=null;this.last=-1;this.f={};this.seen=0;this.pen=null}
-  async start(kind='pose'){
-    this.kind=kind;
-    this.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}});
+  // two: two people play next to each other, the left one is player 1
+  constructor(video,bones){this.v=video;this.b=bones;this.two=false;this.men=[new Person,new Person];this.last=-1;this.pen=null}
+  get body(){return this.men[0].body}get bodies(){return this.men.map(m=>m.body)}
+  async start(kind='pose',two=false){
+    this.kind=kind;this.two=two;
+    this.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:two?960:640},height:{ideal:two?540:480},frameRate:{ideal:30}}});
     this.v.srcObject=this.stream;await this.v.play();
   }
-  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.v.srcObject=null;this.body=null;this.pen=null;this.f={};this.sw=null;this.rest=null;this.last=-1}
-  s(k,v,dt,a,b){return(this.f[k]??=new Smooth(a,b)).next(v,dt)}
+  stop(){this.stream?.getTracks().forEach(t=>t.stop());this.stream=null;this.v.srcObject=null;this.men=[new Person,new Person];this.pen=null;this.f={};this.last=-1}
+  s(k,v,dt,a,b){return((this.f??={})[k]??=new Smooth(a,b)).next(v,dt)}
   update(now){
     const v=this.v,model=models[this.kind];
     if(!this.stream||!model||v.readyState<2||v.currentTime===this.last)return this.body;
     this.last=v.currentTime;
     const dt=Math.min(.2,Math.max(.008,(now-(this.t||now-33))/1000));this.t=now;
-    const r=model.detectForVideo(v,now).landmarks[0];
-    if(this.kind=='hand')return this.fingers(r,now,dt);
-    this.sketch(r);
-    const ok=r&&r[11].visibility>.5&&r[12].visibility>.5;
-    if(!ok){if(now-this.seen>700){this.body=null;this.f={}}return this.body}
-    this.seen=now;
-    const ar=v.videoWidth/v.videoHeight,P=i=>[(1-r[i].x)*ar,r[i].y];
-    const a=P(11),b=P(12),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    let w=Math.hypot(a[0]-b[0],a[1]-b[1]);
-    if(r[23].visibility>.5&&r[24].visibility>.5){const l=P(23),m=P(24);w=Math.max(w,Math.hypot((l[0]+m[0])/2-c[0],(l[1]+m[1])/2-c[1])*.62)}
-    w=Math.max(w,.04);this.sw=this.sw?this.sw+(w-this.sw)*Math.min(1,dt*3):w;
-    this.rest=this.rest==null?c[1]:this.rest+(c[1]-this.rest)*Math.min(1,dt*.5);
-    const body={w:this.sw/ar,x:this.s('x',c[0]/ar,dt,1.6,6),lift:this.s('y',(this.rest-c[1])/this.sw,dt),j:{},vis:{}};
-    for(const k in JOINTS){const i=JOINTS[k],p=P(i);
-      body.j[k]=[this.s(k+0,(p[0]-c[0])/this.sw,dt),this.s(k+1,(p[1]-c[1])/this.sw,dt)];
-      body.vis[k]=r[i].visibility>.45&&r[i].y<1.02}
-    return this.body=body;
+    const res=model.detectForVideo(v,now);if(this.kind=='hand')return this.fingers(res.landmarks[0],now,dt);
+    const ar=v.videoWidth/v.videoHeight,mid=r=>1-(r[11].x+r[12].x)/2,size=r=>Math.hypot((r[11].x-r[12].x)*ar,r[11].y-r[12].y)+Math.hypot(((r[11].x+r[12].x-r[23].x-r[24].x)/2)*ar,(r[11].y+r[12].y-r[23].y-r[24].y)/2);
+    let all=res.landmarks.map((r,i)=>({r,q:res.worldLandmarks?.[i],x:mid(r),n:size(r)})).filter(o=>o.r[11].visibility>.5&&o.r[12].visibility>.5).sort((a,b)=>b.n-a.n);
+    // alone: the person who already plays, else the biggest one. Together: who stands left and who stands right.
+    if(!this.two){const was=this.at;if(was!=null&&this.men[0].body)all.sort((a,b)=>Math.abs(a.x-was)-Math.abs(b.x-was));all=all.slice(0,1);this.at=all[0]?.x??was;if(!all.length&&!this.men[0].lost(now))this.at=null}
+    else{all=all.slice(0,2).sort((a,b)=>a.x-b.x);if(all.length==1)all=all[0].x<.5?[all[0]]:[null,all[0]]}
+    this.sketch(all);const max=this.two?2:1;
+    for(let i=0;i<max;i++)all[i]?this.men[i].read(all[i].r,all[i].q,ar,now,dt,this.two?[i?.75:.25,.5]:undefined):this.men[i].lost(now);
+    return this.body;
   }
   // The pen is "held" while thumb and first finger are pinched together, with a real pen or without one.
   fingers(r,now,dt){
-    this.sketch(null);
+    this.sketch([]);
     if(!r){if(now-this.seen>350){this.pen=null;this.f={}}else if(this.pen)this.pen.grip=false;return null}
     this.seen=now;const v=this.v,ar=v.videoWidth/v.videoHeight,d=(a,b)=>Math.hypot((r[a].x-r[b].x)*ar,r[a].y-r[b].y);
     const palm=Math.max(d(0,9),d(5,17)*1.2,.02),was=this.pen?.grip;
@@ -84,13 +97,12 @@ export class Camera{
     this.pen={grip,x:this.s('px',fit(x,1.35),dt,1.3,5),y:this.s('py',fit(y,1.45),dt,1.3,5)};
     const c=this.b,g=c.getContext('2d');g.fillStyle=grip?'#18a957':'#ffd02e';for(const i of[4,8]){g.beginPath();g.arc(r[i].x*c.width,r[i].y*c.height,9,0,7);g.fill()}
     return null}
-  sketch(r){
+  sketch(all){
     const c=this.b,g=c.getContext('2d');c.width=320;c.height=Math.round(320*this.v.videoHeight/this.v.videoWidth);
-    if(!r)return;
-    g.strokeStyle='#ffd02e';g.lineWidth=5;g.lineCap='round';
+    all.forEach((o,i)=>{const r=o?.r;if(!r)return;g.strokeStyle=i?'#ff9b5e':'#ffd02e';g.lineWidth=5;g.lineCap='round';
     for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]]){
       if(r[a].visibility<.45||r[b].visibility<.45)continue;
-      g.beginPath();g.moveTo(r[a].x*c.width,r[a].y*c.height);g.lineTo(r[b].x*c.width,r[b].y*c.height);g.stroke()}
+      g.beginPath();g.moveTo(r[a].x*c.width,r[a].y*c.height);g.lineTo(r[b].x*c.width,r[b].y*c.height);g.stroke()}})
   }
 }
 

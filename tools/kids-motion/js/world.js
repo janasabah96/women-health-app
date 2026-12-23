@@ -8,11 +8,15 @@ export function renderer(){
   if(!R){const c=document.querySelector('#gl');R=new T.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'});
     R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.LinearToneMapping;R.toneMappingExposure=.86}
   return R}
+// Two players: each game draws in its own half. half: null, 0 (player 1) or 1 (player 2). Tall screens are split top and bottom.
+export const split={half:null,tall:false};
 export function fitView(cam){
   const r=renderer(),c=r.domElement,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return false;
   const d=Math.min(devicePixelRatio||1,1.5),s=r.getSize(new T.Vector2());
   if(s.x!=w||s.y!=h||r.getPixelRatio()!=d){r.setPixelRatio(d);r.setSize(w,h,false)}
-  if(cam.aspect!=w/h){cam.aspect=w/h;cam.updateProjectionMatrix();return'new'}return true}
+  const q=split.half,v=split.tall,W=q==null||v?w:w/2,H=q==null||!v?h:h/2;
+  r.setScissorTest(q!=null);if(q==null)r.setViewport(0,0,w,h);else{const x=v?0:q*W,y=v?(1-q)*H:0;r.setViewport(x,y,W,H);r.setScissor(x,y,W,H)}
+  if(cam.aspect!=W/H){cam.aspect=W/H;cam.updateProjectionMatrix();return'new'}return true}
 export function sun(scene,x,y,z,box){
   scene.add(new T.HemisphereLight('#eef6ff','#b9c79a',1.55));
   const l=new T.DirectionalLight('#fff1d2',2.3);l.position.set(x,y,z);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.0008;l.shadow.normalBias=.02;
