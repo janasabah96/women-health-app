@@ -1,4 +1,5 @@
 import{T,ink,renderer,fitView,sun,paint,mat,Sparks,drop,rnd,clamp,mix}from'./world.js';
+import{Friend,LOOK}from'./kid.js';
 import{sfx}from'./sound.js';
 const LEVEL={easy:{fall:2.1,every:1.35,bad:.16,r:1.15,near:.42},hard:{fall:3.1,every:.95,bad:.25,r:1,near:.2}},ROUND=60,HIGH=10;
 const dots=(g,w,h,n,c,a,b)=>{g.fillStyle=c;for(let i=0;i<n;i++){g.beginPath();g.arc(rnd(0,w),rnd(0,h),rnd(a,b),0,7);g.fill()}};
@@ -18,14 +19,14 @@ export const FRUIT={
 export const GOOD=Object.keys(FRUIT).filter(k=>!FRUIT[k].bad&&!FRUIT[k].only);
 
 export class FruitGame{
-  constructor(level){
+  constructor(level,who){
     this.L=LEVEL[level];this.score=0;this.cuts=0;this.lives=3;this.left=ROUND;this.clock=0;this.next=.5;this.items=[];this.blades=[];this.need=2.5;this.flash=0;this.marks=[];this.lib={};
     const s=this.scene=new T.Scene(),c=this.cam=new T.PerspectiveCamera(34,1.6,.1,80);c.position.set(0,0,16.4);
     sun(s,-5,8,12,11);const wood=paint(1024,1024,(g,w,h)=>{const n=6,H=h/n;for(let i=0;i<n;i++){const y=i*H;g.fillStyle=i%2?'#5f9a94':'#669f98';g.fillRect(0,y,w,H);g.lineCap='round';for(let j=0;j<9;j++){g.strokeStyle=j%2?'#4f867f66':'#86b8b066';g.lineWidth=rnd(2,5);const Y=y+rnd(18,H-18),x=rnd(-100,w*.7),l=rnd(120,420);g.beginPath();g.moveTo(x,Y);g.quadraticCurveTo(x+l/2,Y+rnd(-9,9),x+l,Y);g.stroke()}g.fillStyle='#365f5b';g.fillRect(0,y,w,5)}});
     wood.wrapS=wood.wrapT=T.RepeatWrapping;wood.repeat.set(2.4,1.3);const wall=this.wall=new T.Mesh(new T.PlaneGeometry(44,24),mat('#fff',{map:wood,roughness:.75}));wall.position.z=-2.6;wall.receiveShadow=true;s.add(wall);
     this.scenery?.(s);const lamp=new T.PointLight('#fff0cf',12,26,1.7);lamp.position.set(0,3,5);s.add(lamp);
     this.blot=paint(256,256,(g)=>{g.translate(128,128);g.fillStyle='#fff';g.beginPath();for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,r=52+18*Math.sin(a*5)+13*Math.sin(a*9+1);g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.fill();for(let i=0;i<16;i++){const a=rnd(0,7),r=rnd(70,118);g.beginPath();g.arc(Math.cos(a)*r,Math.sin(a)*r,rnd(3,10),0,7);g.fill()}});
-    this.sparks=new Sparks(s,260);for(const k in FRUIT)this.make(k)}
+    this.me=new Friend(s,who,who.endsWith('2')?2.75:3.05,-4.9,1.5);this.skin=LOOK[who].skin;this.sparks=new Sparks(s,260);for(const k in FRUIT)this.make(k)}
   // Every fruit is two halves from the start; the sword only lets them go.
   make(k){
     const f=FRUIT[k],pts=[...Array(33)].map((_,i)=>{const[x,y]=f.profile(i/32);return new T.Vector2(Math.max(0,i==0||i==32?0:x),y)}),peel=mat('#fff',{map:paint(512,256,f.skin),roughness:f.bad?.95:k=='kiwi'?.95:.32});
@@ -50,6 +51,7 @@ export class FruitGame{
       const p={x:(tip.x-.5)*2*W,y:(.5-tip.y)*HIGH,t:0},l=B.tip;B.speed=l?Math.hypot(p.x-l.x,p.y-l.y)/Math.max(dt,.008):0;const a=l?Math.atan2(p.y-l.y,p.x-l.x):0;
       if(l&&dt&&B.speed>this.need)for(const o of this.items)if(!o.cut&&this.hits(o,l,p)&&this.may(o,a))this.slice(o,a);
       if(l&&B.speed>.6)B.dir=a;B.tip=p;B.trail.push(p);this.on=true});
+    this.hold(dt,W);
     if(dt&&this.on){this.left-=dt;if(this.left<=0||this.lives<=0){this.left=Math.max(0,this.left);this.over=(this.over||0)+dt;if(this.over>.7)this.done=true}
       else if((this.next-=dt)<0){this.next=this.L.every/(1+(ROUND-this.left)/ROUND)*rnd(.8,1.2);this.spawn()}}
     for(const o of this.items){o.t+=dt;
@@ -57,6 +59,17 @@ export class FruitGame{
       else if(!this.pieces?.(o,dt)){o.v-=13*dt;o.g.position.y+=o.v*dt;o.h.forEach((q,i)=>{const d=i?-1:1;q.position.x+=d*dt*2.1/o.r;q.rotation.y=d*Math.min(1.35,Math.abs(q.rotation.y)+dt*.9);q.rotation.z+=d*dt*.9});if(o.g.position.y<-HIGH/2-3)o.dead=true}}
     this.items=this.items.filter(o=>!o.dead||(this.scene.remove(o.g),false));
     for(const m of this.marks){m.t+=dt;m.o.material.opacity=Math.max(0,.6-m.t*.16)}this.marks=this.marks.filter(m=>m.t<3.7||(this.scene.remove(m.o),m.o.material.dispose(),false));this.sparks.step(dt,12)}
+  // The friend walks and jumps after the swords. Each arm points at its sword's tip, so the hand is always on the handle.
+  hold(dt,W){
+    const m=this.me,S=m.S,sh=m.floor+m.shy*S,reach=.56*S,B=this.blades.map((b,i)=>({b,i,t:b.tip})).filter(q=>q.t),two=B.length>1;let x=m.x,up=0;const at=[null,null];
+    if(B.length){
+      if(!two)this.side=(this.side??1)>0?B[0].t.x<-1?-1:1:B[0].t.x>1?1:-1;
+      const lim=Math.max(.1,W-.55*S);x=clamp(two?(B[0].t.x+B[1].t.x)/2:B[0].t.x-this.side*(.2*S+1.3),-lim,lim);up=clamp(Math.max(...B.map(q=>q.t.y))-sh-reach-2.4,0,2.6)}
+    x=m.x+(x-m.x)*Math.min(1,dt*9);up=m.up+(up-m.up)*Math.min(1,dt*13);
+    for(const q of B){
+      const d=two?(q.i?1:-1):this.side,X=x+d*.17*S,Y=sh+up,a=q.t.x-X,b=q.t.y-Y,D=Math.hypot(a,b)||1,k=Math.min(reach,Math.max(D-3.05,.22*S),D-1.9)/D,hx=X+a*k,hy=Math.max(m.floor+.35*S,Y+b*k),l=Math.hypot(q.t.x-hx,q.t.y-hy);
+      q.b.lean=Math.atan2(q.t.x-hx,q.t.y-hy);q.b.len=Math.max(.8,l-.55);at[d>0?1:0]=m.at(hx,hy,.3)}
+    m.pose(dt,x,up,...at)}
   hits(o,a,b){const p=o.g.position,x=b.x-a.x,y=b.y-a.y,t=clamp(((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1),0,1);return Math.hypot(p.x-a.x-x*t,p.y-a.y-y*t)<o.r*.95+this.L.near*(o.f.bad?0:1)}
   slice(o,a){
     o.cut=true;o.v=2.6;o.g.rotation.set(.18,0,a-Math.PI/2);o.h.forEach((q,i)=>q.position.x=(i?-1:1)*.08);const p=o.g.position;
@@ -75,10 +88,11 @@ export class FruitGame{
       for(let i=0;i<3;i++){const a=this.clock*(3+i)+i*2.1,x=X(p.x+Math.cos(a)*o.r*1.35),y=Y(p.y+Math.sin(a*1.3)*o.r*.8);g.fillStyle='#fff9';g.beginPath();g.ellipse(x-u*.05,y-u*.05,u*.07,u*.035,.6,0,7);g.ellipse(x+u*.05,y-u*.05,u*.07,u*.035,-.6,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc(x,y,u*.06,0,7);g.fill()}}
     for(const S of this.blades){
     const t=S.trail;if(t.length>2){const A=[],B=[];t.forEach((p,i)=>{const q=t[Math.min(i+1,t.length-1)],r=t[Math.max(i-1,0)],a=Math.atan2(q.y-r.y,q.x-r.x)+Math.PI/2,w=.15*i/t.length;A.push([X(p.x+Math.cos(a)*w),Y(p.y+Math.sin(a)*w)]);B.unshift([X(p.x-Math.cos(a)*w),Y(p.y-Math.sin(a)*w)])});g.save();g.shadowColor='#7fe9ff';g.shadowBlur=u*.45;g.fillStyle='#f3fdff';g.beginPath();[...A,...B].forEach(q=>g.lineTo(...q));g.fill();g.restore()}
-    if(S.tip){g.save();g.translate(X(S.tip.x),Y(S.tip.y));S.lean=mix(S.lean??-.5,clamp(-Math.cos(S.dir??0)*.45,-.6,.6)+.55,.15);g.rotate(S.lean);const l=u*2.5,w=u*.17;
+    if(S.tip){g.save();g.translate(X(S.tip.x),Y(S.tip.y));g.rotate(S.lean??.5);const l=u*(S.len??2.5),w=u*.17;
       let q=g.createLinearGradient(-w,0,w,0);q.addColorStop(0,'#8fa3b5');q.addColorStop(.48,'#f7fbff');q.addColorStop(.52,'#b4c4d2');q.addColorStop(1,'#e9f1f7');g.fillStyle=q;g.strokeStyle='#40566a';g.lineWidth=u*.03;g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(w*1.2,l*.12,w,l*.3);g.lineTo(w*.85,l);g.lineTo(-w*.85,l);g.lineTo(-w,l*.3);g.quadraticCurveTo(-w*1.2,l*.12,0,0);g.fill();g.stroke();
-      q=g.createLinearGradient(0,l,0,l+u*.24);q.addColorStop(0,'#ffe58a');q.addColorStop(1,'#c98a14');g.fillStyle=q;g.strokeStyle='#6b4708';g.beginPath();g.roundRect(-u*.46,l,u*.92,u*.22,u*.1);g.fill();g.stroke();g.fillStyle='#a3262b';g.beginPath();g.roundRect(-u*.11,l+u*.22,u*.22,u*.7,u*.08);g.fill();g.strokeStyle='#ffd98a';g.lineWidth=u*.035;for(let i=1;i<5;i++){g.beginPath();g.moveTo(-u*.11,l+u*(.22+i*.14));g.lineTo(u*.11,l+u*(.15+i*.14));g.stroke()}g.fillStyle='#e2ab2d';g.beginPath();g.arc(0,l+u*.98,u*.15,0,7);g.fill();g.restore()}
+      q=g.createLinearGradient(0,l,0,l+u*.24);q.addColorStop(0,'#ffe58a');q.addColorStop(1,'#c98a14');g.fillStyle=q;g.strokeStyle='#6b4708';g.beginPath();g.roundRect(-u*.46,l,u*.92,u*.22,u*.1);g.fill();g.stroke();g.fillStyle='#a3262b';g.beginPath();g.roundRect(-u*.11,l+u*.22,u*.22,u*.7,u*.08);g.fill();g.strokeStyle='#ffd98a';g.lineWidth=u*.035;for(let i=1;i<5;i++){g.beginPath();g.moveTo(-u*.11,l+u*(.22+i*.14));g.lineTo(u*.11,l+u*(.15+i*.14));g.stroke()}g.fillStyle='#e2ab2d';g.beginPath();g.arc(0,l+u*.98,u*.15,0,7);g.fill();if(!S.bare)this.fist(g,l+u*.55,u);g.restore()}
     }
     if(this.flash){g.fillStyle=`rgba(110,125,30,${this.flash*.35})`;g.fillRect(0,0,W,H)}}
+  fist(g,y,u){g.fillStyle=this.skin;g.strokeStyle='#3a251c';g.lineWidth=u*.035;g.beginPath();g.roundRect(-u*.24,y-u*.24,u*.48,u*.5,u*.17);g.fill();g.stroke();g.lineWidth=u*.025;for(const q of[-.1,.03,.15]){g.beginPath();g.moveTo(-u*.2,y+u*q);g.lineTo(u*.07,y+u*q);g.stroke()}}
   end(){for(const k in this.lib)for(const h of this.lib[k])drop(h);drop(this.scene)}
 }

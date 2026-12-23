@@ -78,7 +78,7 @@ h1{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);backgro
 .air[aria-pressed=true]{outline:5px solid var(--ink)}
 /* drawing table: the sheet has its own place, tools sit around it */
 .table{position:absolute;inset:0;display:grid;gap:12px;padding:12px 14px;grid-template:auto minmax(0,1fr)/clamp(150px,15vw,210px) minmax(0,1fr) clamp(150px,15vw,210px);grid-template-areas:"bar bar bar" "colors paper tools"}
-.table .bar{position:static;grid-area:bar}#paper{grid-area:paper}
+.table .bar{position:static;grid-area:bar}#paper{grid-area:paper}.table .bar .face{width:62px;height:62px;margin:0;flex:none;border-width:4px}
 .pots{grid-area:colors;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start}
 .pot{position:relative;aspect-ratio:1;min-height:0;max-height:min(66px,14vh);justify-self:center;width:min(100%,66px,14vh);padding:0;border-radius:50%;border:5px solid #fff}
 .pot[aria-pressed=true]{outline:5px solid var(--ink);transform:scale(1.06)}

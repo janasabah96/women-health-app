@@ -4,7 +4,7 @@ import{FruitGame,FRUIT,GOOD}from'./fruit.js';
 import{sfx}from'./sound.js';
 FRUIT.lantern={only:1,size:.95,juice:['#ffd36b','#ff6a3d'],profile:t=>{const a=t*Math.PI;return[Math.pow(Math.sin(a),.55)*.95,-Math.cos(a)*1.02]},skin:(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#d4503f');q.addColorStop(.5,'#ee7a4c');q.addColorStop(1,'#d4503f');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#7c0f12';for(let y=14;y<h;y+=21)g.fillRect(0,y,w,4);g.fillStyle='#e8b43a';g.fillRect(0,0,w,18);g.fillRect(0,h-18,w,18)},flesh:(g,R)=>{for(const[r,c]of[[1,'#a81618'],[.93,'#ffb84d'],[.6,'#ffe29a'],[.3,'#fffbe8']]){g.fillStyle=c;g.beginPath();g.arc(0,0,R*r,0,7);g.fill()}}};
 export class NinjaGame extends FruitGame{
-  constructor(){super('hard');this.L={...this.L,every:1.5};this.need=3.4;this.wordAt=[.24,.75];this.wave=1}
+  constructor(level,who){super('hard',who);this.L={...this.L,every:1.5};this.need=3.4;this.wordAt=[.24,.75];this.wave=1}
   scenery(){
     this.wall.material.map.dispose();this.wall.material=new T.MeshBasicMaterial({map:paint(2048,1024,(g,w,h)=>{
       const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#131a45');q.addColorStop(.6,'#4a3a86');q.addColorStop(1,'#d9708a');g.fillStyle=q;g.fillRect(0,0,w,h);for(let i=0;i<230;i++){g.fillStyle=`rgba(255,255,255,${rnd(.2,.9)})`;g.beginPath();g.arc(rnd(0,w),rnd(0,h*.55),rnd(.7,2.4),0,7);g.fill()}

@@ -1,4 +1,5 @@
 import{T,renderer,fitView,sun,paint,mat,backdrop,ink,footballTexture,Sparks,drop,rnd,clamp}from'./world.js';
+import{Friend}from'./kid.js';
 import{sfx}from'./sound.js';
 const LEVEL={easy:{size:1.25,fall:2.6,every:1.5},hard:{size:.95,fall:3.7,every:1.05}},ROUND=60,HIGH=10;
 const COL=['#e8604f','#f2b13c','#5fae66','#4a90d0','#9a72b8','#ea86a6'];
@@ -6,12 +7,12 @@ const beach=c=>paint(256,128,(g,w,h)=>{for(let i=0;i<6;i++){g.fillStyle=i%2?'#ff
 const hoop=()=>paint(256,128,(g,w,h)=>{g.fillStyle='#e8762c';g.fillRect(0,0,w,h);for(let i=0;i<2500;i++){g.fillStyle='#7a330822';g.fillRect(rnd(0,w),rnd(0,h),2,2)}g.strokeStyle='#33180a';g.lineWidth=3;g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);for(const x of[0,.25,.5,.75,1]){g.moveTo(x*w,0);g.lineTo(x*w,h)}g.stroke()});
 const tennis=()=>paint(256,128,(g,w,h)=>{g.fillStyle='#cfe83a';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){g.fillStyle='#ffffff22';g.fillRect(rnd(0,w),rnd(0,h),1,3)}g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();for(let x=0;x<=w;x+=4)g.lineTo(x,h/2+Math.sin(x/w*Math.PI*4)*h*.27);g.stroke()});
 export class BasketGame{
-  constructor(level){
+  constructor(level,who){
     this.L=LEVEL[level];this.score=0;this.left=ROUND;this.clock=0;this.next=.6;this.balls=[];this.speed=1;this.x=0;this.y=0;this.streak=0;this.bump=0;
     const s=this.scene=new T.Scene();backdrop(s);const c=this.cam=new T.PerspectiveCamera(34,1.6,.1,120);c.position.set(0,.6,16.4);c.lookAt(0,.1,0);
     sun(s,-7,13,9,12);
     const f=new T.Mesh(new T.PlaneGeometry(120,60),new T.ShadowMaterial({color:'#2f4a1c',opacity:.35}));f.rotation.x=-Math.PI/2;f.position.set(0,-4.7,-10);f.receiveShadow=true;s.add(f);
-    this.b=this.basket();s.add(this.b);
+    this.b=this.basket();s.add(this.b);this.me=new Friend(s,who,who.endsWith('2')?3.35:3.75,-4.6,2.7);this.me.grip=true;
     this.skins=[...COL.map(c=>mat('#fff',{map:beach(c),roughness:.35})),mat('#fff',{map:footballTexture(),roughness:.4}),mat('#fff',{map:hoop(),roughness:.7}),mat('#fff',{map:tennis(),roughness:.9})];
     this.geo=new T.SphereGeometry(1,28,20);this.star=mat('#ffc414',{metalness:.8,roughness:.22,emissive:'#7a4a00'});const p=new T.Shape();for(let i=0;i<10;i++){const a=i*Math.PI/5+Math.PI/2,r=i%2?.5:1.1;p.lineTo(Math.cos(a)*r,Math.sin(a)*r)}this.sgeo=new T.ExtrudeGeometry(p,{depth:.3,bevelSize:.12,bevelThickness:.12,bevelSegments:3});this.sgeo.center();
     this.sparks=new Sparks(s)}
@@ -31,7 +32,7 @@ export class BasketGame{
       if(pts){tx=(pts.x-.5)*2*W;ty=clamp((.5-pts.y)*HIGH,-3.3,-1.6)}
       else{const a=body.vis.lw,b=body.vis.rw,h=a&&b?(body.j.lw[0]+body.j.rw[0])/2:0,y=a&&b?(body.j.lw[1]+body.j.rw[1])/2:1;tx=((body.x-.5)*1.7+h*.16)*2*W;ty=clamp(-2.2-y*.8,-3.3,-1.6)}
       const lim=Math.max(.2,W-1.5*k);tx=clamp(tx,-lim,lim);const q=Math.min(1,dt*18),old=this.x;this.x+=(tx-this.x)*q;this.y+=(ty-this.y)*q;this.b.rotation.z+=(clamp((old-this.x)/Math.max(dt,.008)*.016,-.28,.28)-this.b.rotation.z)*Math.min(1,dt*10);this.seen=true}
-    this.bump=Math.max(0,this.bump-dt*5);this.b.position.set(this.x,this.y-Math.sin(this.bump*Math.PI)*.16,0);this.b.scale.set(1+this.bump*.05,1-this.bump*.07,1+this.bump*.05);this.b.rotation.x=.32;
+    this.bump=Math.max(0,this.bump-dt*5);this.b.position.set(this.x,this.y-Math.sin(this.bump*Math.PI)*.16,0);this.b.scale.set(1+this.bump*.05,1-this.bump*.07,1+this.bump*.05);this.b.rotation.x=.32;{const h=1.72*k,a=this.b.rotation.z,y=this.b.position.y+.42*k,q=d=>this.me.at(this.x+Math.cos(a)*h*d,y+Math.sin(a)*h*d,.6);this.me.pose(dt,this.x,(this.y+3)*.55,q(-1),q(1))}
     if(dt&&(body||pts)){
       this.left-=dt;const sp=1+Math.floor((ROUND-this.left)/10);if(sp>this.speed&&this.left>1){this.speed=sp;this.word={text:'أسرع!',c:'#ffd02e',life:1};sfx.faster()}
       if(this.left<=0){this.left=0;this.done=true;return}

@@ -25,6 +25,9 @@ const INK={};
 const line=w=>INK[w]??=(()=>{const m=new T.MeshBasicMaterial({color:'#3a251c',side:T.BackSide,polygonOffset:true,polygonOffsetFactor:3,polygonOffsetUnits:6});m.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
   mvPosition.xyz+=normalize(normalMatrix*normal)*${w.toFixed(4)};gl_Position=projectionMatrix*mvPosition;`)};m.customProgramCacheKey=()=>'ink'+w;m.keep=true;return m})();
 export function ink(root,w=.007){const all=[];root.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.plain)all.push(o)});for(const o of all){const l=new T.Mesh(o.geometry,line(w));l.userData.plain=true;o.add(l)}return root}
+// A painted picture as a texture; it appears as soon as the file has loaded.
+const PICS={};
+export function picture(name,then){const p=PICS[name]??=(()=>{const i=new Image();i.src=file('img/'+name);return i})();const t=new T.Texture(p);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const go=()=>{t.needsUpdate=true;then?.(p)};p.complete&&p.naturalWidth?go():p.addEventListener('load',go,{once:true});return t}
 // The painted meadow. region: which part of the picture's height is used, from the bottom (0) to the top (1).
 const photo=new Image();let ready=false;photo.onload=()=>ready=true;photo.src=file('img/bg-meadow.webp');
 const meadow=()=>{const t=new T.Texture(photo);t.colorSpace=T.SRGBColorSpace;if(ready)t.needsUpdate=true;else photo.addEventListener('load',()=>t.needsUpdate=true);return t};

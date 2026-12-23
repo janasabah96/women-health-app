@@ -10,6 +10,7 @@ import{DanceGame}from'./dance.js';
 import{NinjaGame}from'./ninja.js';
 import{PaintGame,COLORS,SIZES}from'./paint.js';
 import{T}from'./world.js';
+import{LOOK}from'./kid.js';
 import{sfx,unlock,speak,hush}from'./sound.js';
 
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],home=$('#home'),menu=$('#menu'),play=$('#play'),stage=$('#stage'),hud=$('#hud'),panel=$('#panel'),camBox=$('#cam');
@@ -104,7 +105,7 @@ async function intro(live){
   for(const n of[3,2,1]){panel.innerHTML=`<div class="count">${n}</div>`;panel.hidden=false;hud.innerHTML=`<div id="tip" style="top:14%">${r}</div>`;sfx.tick();await sleep(850);if(!live())return}
   sfx.go();begin(true)}
 function build(){
-  endGame();try{S.game={goal:()=>new GoalGame(S.level,S.who),basket:()=>new BasketGame(S.level),fruit:()=>new FruitGame(S.level),draw:()=>new PaintGame(),penalty:()=>new PenaltyGame(S.level,look(S.who)),boxing:()=>new BoxingGame(),run:()=>new RunGame(S.level,look(S.who)),dance:()=>new DanceGame(S.level,look(S.who)),ninja:()=>new NinjaGame()}[S.kind]();return true}
+  endGame();try{S.game={goal:()=>new GoalGame(S.level,S.who),basket:()=>new BasketGame(S.level,look(S.who)),fruit:()=>new FruitGame(S.level,look(S.who)),draw:()=>new PaintGame(LOOK[look(S.who)]),penalty:()=>new PenaltyGame(S.level,look(S.who)),boxing:()=>new BoxingGame(S.level,look(S.who)),run:()=>new RunGame(S.level,look(S.who)),dance:()=>new DanceGame(S.level,look(S.who)),ninja:()=>new NinjaGame(S.level,look(S.who))}[S.kind]();return true}
   catch(e){console.warn(e);cam.stop();camBox.hidden=true;card('<h2>هذا الجهاز ما يشغّل اللعبة</h2><p>المتصفح ما يدعم الرسم ثلاثي الأبعاد. جهاز أو متصفح ثاني يحلها.</p>',[['رجوع',toMenu]]);return false}}
 
 const HEART=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 2 7.800 2 4.800 4.300 3 6.800 3 9 3 11 4.200 12 6.200 13 4.200 15 3 17.200 3 19.700 3 22 4.800 22 7.800 22 11 20 15 12 21z" fill="${on?'#ff4b4b':'#dfe5ec'}"/></svg>`;
@@ -118,9 +119,10 @@ function begin(ready){
 
 function table(){
   const p=S.game;
-  hud.innerHTML=`<div class="table"><div class="bar"><div class="sp"></div><button class="air" id="fin"><span>خلصت</span></button>${EXIT}</div>
+  hud.innerHTML=`<div class="table"><div class="bar"><div class="face"></div><div class="sp"></div><button class="air" id="fin"><span>خلصت</span></button>${EXIT}</div>
    <div class="pots" role="group" aria-label="الألوان">${COLORS.map(([n,c])=>`<button class="pot" data-color="${c}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join('')}</div><div id="paper"></div>
    <div class="tools">${SIZES.map(([n,s],i)=>`<button class="air size" data-size="${s}" aria-label="${n}" title="${n}"><i style="width:${[8,18,32][i]}px;height:${[8,18,32][i]}px"></i></button>`).join('')}<button class="air" id="rub"><span>الممحاة</span></button><button class="air" id="undo"><span>رجّع خطوة</span></button><button class="air" id="wipe"><span>امسح الكل</span></button></div></div><div id="tip">${w('اختار لون حتى نبدي','اختاري لون حتى نبدي')}</div>`;
+  hud.querySelector('.face').style.backgroundImage=`url("${file(`img/${look(S.who)}.webp`)}")`;
   const mark=()=>{all('[data-color]').forEach(b=>b.setAttribute('aria-pressed',!p.rub&&b.dataset.color==p.color));all('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size==p.size));$('#rub').setAttribute('aria-pressed',p.rub);$('#tip').hidden=!!p.color||p.rub};mark();
   all('[data-color]').forEach(b=>b.onclick=()=>{p.color=b.dataset.color;p.rub=false;sfx.pick();mark()});
   all('[data-size]').forEach(b=>b.onclick=()=>{p.size=+b.dataset.size;sfx.pick();mark()});
